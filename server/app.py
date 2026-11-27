@@ -153,10 +153,29 @@ def create_app(registry: ModelRegistry | None = None, lesson_directory: Path | N
                 language = config.get("language")
                 if config.get("type") != "start" or language not in ("en", "hi"):
                     raise ProtocolError("Start with language en or hi.")
-                recognizer = await asyncio.to_thread(registry.recognizer, language)
+                # Keep the short connection timeout for a missing host. Opt-in browser
+                # clients get progress while a cold local acoustic model is opening.
+                progress = None
+                if config.get("reportLoading") is True:
+                    await socket.send_json({"type": "loading"})
+                    async def report_loading():
+                        while True:
+                            await asyncio.sleep(5)
+                            await socket.send_json({"type": "loading"})
+                    progress = asyncio.create_task(report_loading())
+                try:
+                    recognizer = await asyncio.to_thread(registry.recognizer, language)
+                finally:
+                    if progress is not None:
+                        progress.cancel()
+                        await asyncio.gather(progress, return_exceptions=True)
                 stream = SpeechStream(recognizer, uuid4().hex)
-                await socket.send_json({"type": "ready", "session": stream.session,
-                                        "language": language, "sampleRate": SAMPLE_RATE})
+                turn_reset = config.get("turnReset") is True
+                ready = {"type": "ready", "session": stream.session,
+                         "language": language, "sampleRate": SAMPLE_RATE}
+                if turn_reset:
+                    ready["turnReset"] = True
+                await socket.send_json(ready)
                 while True:
                     message = await asyncio.wait_for(socket.receive(), timeout=IDLE_SECONDS)
                     if message["type"] == "websocket.disconnect":
@@ -171,7 +190,12 @@ def create_app(registry: ModelRegistry | None = None, lesson_directory: Path | N
                         if control.get("type") == "flush":
                             event = await asyncio.to_thread(stream.flush)
                         elif control.get("type") == "reset":
+                            turn = control.get("turn")
+                            if turn_reset and (not isinstance(turn, str) or not 0 < len(turn) <= 64):
+                                raise ProtocolError("A listening reset needs a short turn identifier.")
                             await asyncio.to_thread(recognizer.Reset)
+                            if turn_reset:
+                                await socket.send_json({"type": "listening", "turn": turn})
                             continue
                         elif control.get("type") == "stop":
                             await socket.close(code=1000)

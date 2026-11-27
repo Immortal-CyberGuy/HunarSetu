@@ -63,6 +63,24 @@ class ProtocolTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(payloads[1]["text"], "repeat")
         self.assertEqual(events[-1]["code"], 1000)
 
+    async def test_browser_receives_loading_before_ready(self):
+        events = await exchange([control({"type": "start", "language": "en", "reportLoading": True}),
+                                 control({"type": "stop"})])
+        self.assertEqual([json.loads(item["text"])["type"] for item in events if "text" in item],
+                         ["loading", "ready"])
+
+    async def test_negotiated_reset_preserves_session_and_orders_finals(self):
+        speech = {"type": "websocket.receive", "bytes": b"\x01\x00"}
+        events = await exchange([control({"type": "start", "language": "en", "turnReset": True}),
+                                 speech, control({"type": "reset", "turn": "2"}), speech,
+                                 control({"type": "stop"})])
+        sent = [json.loads(item["text"]) for item in events if "text" in item]
+        self.assertTrue(sent[0]["turnReset"])
+        self.assertEqual([item["type"] for item in sent], ["ready","final","listening","final"])
+        self.assertEqual(sent[2]["turn"], "2")
+        self.assertEqual(sent[1]["session"], sent[3]["session"])
+        self.assertNotEqual(sent[1]["id"], sent[3]["id"])
+
     async def test_invalid_first_frame_replies_with_help(self):
         for first in [control({"type": "start", "language": "xx"}),
                       {"type": "websocket.receive", "bytes": b"xx"}]:

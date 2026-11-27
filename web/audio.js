@@ -1,53 +1,114 @@
 import {MAX_VIDEO_BYTES as MAX_MEDIA_BYTES, validateVideoClip} from './transfer.js';
 
 export class Playback {
-  constructor() { this.active = null; this.epoch = 0; }
+  constructor() {
+    this.active = null;
+    this.media = null;
+    this.epoch = 0;
+  }
   stop() {
     this.epoch++;
     if (this.active) this.active();
+    else if (this.media) {
+      this.media.removeAttribute('src');
+      this.media.load();
+      this.media = null;
+    }
   }
   async sequence(parts, onStarted) {
     const epoch = this.epoch;
     for (const part of parts) {
       if (epoch !== this.epoch) return false;
-      const ok = await this.one(part, onStarted);
-      if (!ok) return false;
+      try {
+        if (!await this.one(part,onStarted)) return false;
+      } catch (error) {
+        if (epoch !== this.epoch) return false;
+        if (error.name !== 'PlaybackStartTimeout') throw error;
+        // A fresh element can recover a renderer that never began playback.
+        // Replaying an instruction after any audible progress would be ambiguous.
+        if (!await this.one(part,onStarted)) return false;
+      }
     }
     return true;
   }
   one(part, onStarted) {
+    if (this.active) this.active();
     return new Promise((resolve, reject) => {
-      const voice = new Audio();
-      const url = part instanceof Blob ? URL.createObjectURL(part) : part;
-      let finished = false;
+      const media = this.media || new Audio();
+      this.media = media;
+      const isBlob = part instanceof Blob;
+      const url = isBlob ? URL.createObjectURL(part) : part;
+      let finished = false, started = false;
+      let idleTimer, loadTimer;
+      let progressTime = 0, bufferedEnd = -1, readyState = -1;
+      const clear = timer => {if (timer !== undefined) clearTimeout(timer);};
       const finish = (value, error) => {
         if (finished) return;
         finished = true;
-        voice.onended = voice.onerror = voice.onplaying = null;
-        voice.pause(); voice.removeAttribute('src'); voice.load();
-        if (part instanceof Blob) URL.revokeObjectURL(url);
+        clear(idleTimer); clear(loadTimer);
+        media.onplaying = media.ontimeupdate = media.onended = media.onerror = null;
+        media.onprogress = media.onloadedmetadata = media.oncanplay = null;
+        if (!value || isBlob) {
+          media.pause(); media.removeAttribute('src'); media.load();
+          if (!value) this.media = null;
+        }
+        if (isBlob) URL.revokeObjectURL(url);
         if (this.active === cancel) this.active = null;
         if (error) reject(error); else resolve(value);
       };
       const cancel = () => finish(false);
-      this.active = cancel;
-      voice.onended = () => finish(true);
-      voice.onerror = () => finish(false, new Error('Unable to play this audio.'));
-      let started = false;
-      voice.onplaying = () => {
-        if (!started) { started = true; onStarted?.(); }
+      const startTimedOut = () => {
+        const error = new Error('Audio did not start.');
+        if (!started && media.currentTime === 0) error.name = 'PlaybackStartTimeout';
+        finish(false,error);
       };
-      voice.src = url;
-      voice.play().catch(err => finish(false, err));
+      const checkRunning = () => {
+        clear(idleTimer);
+        progressTime = media.currentTime;
+        idleTimer = setTimeout(()=>{
+          idleTimer = undefined;
+          if (media.ended) finish(true);
+          else if (media.currentTime > progressTime) checkRunning();
+          else finish(false,new Error('Audio playback stopped responding.'));
+        },12000);
+      };
+      const checkLoading = () => {
+        if (started || finished) return;
+        const ranges = media.buffered;
+        const end = ranges?.length ? ranges.end(ranges.length-1) : 0;
+        if (end <= bufferedEnd && media.readyState <= readyState) return;
+        bufferedEnd = end; readyState = media.readyState;
+        clear(idleTimer);
+        idleTimer = setTimeout(()=>{idleTimer=undefined;startTimedOut();},25000);
+      };
+      this.active = cancel;
+      media.onprogress = media.onloadedmetadata = media.oncanplay = checkLoading;
+      media.ontimeupdate = () => {if(started && media.currentTime !== progressTime) checkRunning();};
+      media.onended = () => finish(started);
+      media.onerror = () => finish(false,new Error('Unable to play this audio.'));
+      media.onplaying = () => {
+        if (started) return;
+        started = true;
+        clear(loadTimer); loadTimer = undefined;
+        checkRunning();
+        onStarted?.();
+      };
+      media.src = url;
+      loadTimer = setTimeout(()=>{loadTimer=undefined;startTimedOut();},45000);
+      checkLoading();
+      media.play().catch(error=>finish(false,error));
     });
   }
 }
+
 
 export class VoiceInput {
   constructor({onFinal, onProblem, onMode}) {
     this.onFinal = onFinal; this.onProblem = onProblem; this.onMode = onMode;
     this.stream = null; this.socket = null; this.context = null;
-    this.epoch = 0; this.ready = false; this.worklet = null; this.retryTimer = null;
+    this.epoch = 0; this.ready = false; this.worklet = null;
+    this.timer = null; this.wantsInput = false; this.canReset = false;
+    this.turn = null; this.nextTurn = 0; this.language = null;
   }
   async enable() {
     if (this.stream && this.context) { await this.context.resume(); return; }
@@ -84,47 +145,88 @@ export class VoiceInput {
         if (this.stream === stream) { this.stop(); this.onProblem('microphone'); }
       }, {once:true}));
       await context.resume();
-    } catch (e) { this.stop(); throw e; }
+    } catch (e) {
+      // A cancelled worklet can finish loading after another session owns the mic.
+      if (this.stream === stream) this.stop();
+      throw e;
+    }
   }
-  pause() {
+  disconnect() {
     this.epoch++;
-    this.ready = false;
-    clearTimeout(this.retryTimer);
-    const old = this.socket; this.socket = null;
+    this.ready = false; this.canReset = false; this.wantsInput = false; this.turn = null;
+    clearTimeout(this.timer);
+    const old = this.socket;
+    this.socket = null;
     if (old && old.readyState < WebSocket.CLOSING) old.close();
   }
+  pause() {
+    this.ready = false; this.wantsInput = false; this.turn = null;
+    clearTimeout(this.timer);
+    // Older peers need a fresh connection to isolate consecutive utterances.
+    if (!this.canReset) this.disconnect();
+  }
+  failed(ws) {
+    if (this.socket !== ws) return;
+    const report = this.wantsInput;
+    this.disconnect();
+    if (report) this.onProblem('recognizer');
+  }
+  waitForReply(ws, ms) {
+    clearTimeout(this.timer);
+    this.timer = setTimeout(() => this.failed(ws), ms);
+  }
+  acceptInput() {
+    clearTimeout(this.timer);
+    this.ready = true;
+    this.onMode('listening');
+  }
   listen(language) {
-    this.pause();
     if (!this.stream || !this.context) return;
-    const epoch = this.epoch;
+    const existing = this.socket;
+    if (this.canReset && existing?.readyState === WebSocket.OPEN && this.language === language) {
+      this.ready = false; this.wantsInput = true;
+      this.turn = String(++this.nextTurn);
+      this.onMode('connecting');
+      this.waitForReply(existing, 20000);
+      // TCP ordering places the acknowledgement after any old finals in flight.
+      try { existing.send(JSON.stringify({type:'reset',turn:this.turn})); }
+      catch { this.failed(existing); }
+      return;
+    }
+    this.disconnect();
+    this.wantsInput = true; this.language = language;
     const scheme = location.protocol === 'https:' ? 'wss:' : 'ws:';
     const socketTag = globalThis.crypto?.randomUUID?.() || String(Date.now())+'-'+Math.random();
     const ws = new WebSocket(scheme+'//'+location.host+'/ws/commands');
-    this.socket = ws; this.onMode('connecting');
-    const timeout = setTimeout(() => fail('recognizer'), 20000);
-    const fail = reason => {
-      if (epoch !== this.epoch || this.socket !== ws) return;
-      clearTimeout(timeout); this.pause(); this.onProblem(reason);
-    };
+    this.socket = ws;
+    this.onMode('connecting');
+    const loadingDeadline = Date.now() + 5 * 60 * 1000;
+    this.waitForReply(ws, 20000);
     ws.onopen = () => {
-      if (epoch !== this.epoch) return;
-      ws.send(JSON.stringify({type:'start',language}));
+      if (this.socket === ws) ws.send(JSON.stringify({type:'start',language,reportLoading:true,turnReset:true}));
     };
     ws.onmessage = event => {
-      if (epoch !== this.epoch || this.socket !== ws) return;
+      if (this.socket !== ws) return;
       let msg;
-      try { msg = JSON.parse(event.data); } catch { fail('recognizer'); return; }
-      if (msg.type === 'ready') { clearTimeout(timeout); this.ready = true; this.onMode('listening'); }
-      else if (msg.type === 'error') fail('recognizer');
-      else if (msg.type === 'final' && typeof msg.text === 'string' && msg.text.trim()) {
+      try { msg = JSON.parse(event.data); } catch { this.failed(ws); return; }
+      if (msg.type === 'loading' && this.wantsInput && !this.ready && this.turn === null) {
+        this.waitForReply(ws, Math.min(20000, Math.max(0, loadingDeadline - Date.now())));
+        this.onMode('loadingModel');
+      } else if (msg.type === 'ready' && this.wantsInput && this.turn === null) {
+        this.canReset = msg.turnReset === true;
+        this.acceptInput();
+      } else if (msg.type === 'listening' && this.wantsInput && this.turn !== null && msg.turn === this.turn) {
+        this.acceptInput();
+      } else if (msg.type === 'error') {
+        this.failed(ws);
+      } else if (msg.type === 'final' && this.ready && typeof msg.text === 'string' && msg.text.trim()) {
         this.onFinal(msg.text, msg.confidence, String(socketTag)+'/'+String(msg.id));
       }
     };
-    ws.onerror = () => fail('recognizer');
-    ws.onclose = () => { clearTimeout(timeout); fail('recognizer'); };
+    ws.onerror = ws.onclose = () => this.failed(ws);
   }
   stop() {
-    this.pause();
+    this.disconnect();
     this.worklet?.disconnect(); this.worklet = null;
     this.stream?.getTracks().forEach(track=>track.stop()); this.stream = null;
     if (this.context && this.context.state !== 'closed') this.context.close().catch(()=>{});

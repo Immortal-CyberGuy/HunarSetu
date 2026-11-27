@@ -13,8 +13,13 @@ from websockets.asyncio.client import connect
 
 async def recognize(url, language, file):
     async with connect(url, proxy=None, open_timeout=20, ping_timeout=90) as client:
-        await client.send(json.dumps({"type": "start", "language": language}))
-        ready = json.loads(await asyncio.wait_for(client.recv(), 60))
+        await client.send(json.dumps({"type": "start", "language": language, "reportLoading": True}))
+        deadline = asyncio.get_running_loop().time() + 300
+        while True:
+            remaining = deadline - asyncio.get_running_loop().time()
+            ready = json.loads(await asyncio.wait_for(client.recv(), min(60, remaining)))
+            if ready.get("type") != "loading":
+                break
         if ready["type"] != "ready":
             raise RuntimeError(ready)
         with wave.open(str(file), "rb") as audio:

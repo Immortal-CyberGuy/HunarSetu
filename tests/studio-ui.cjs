@@ -1,0 +1,122 @@
+'use strict';
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const axe=process.env.TALIM_AXE || require.resolve('axe-core/axe.min.js');
+const http=require('node:http');
+const web=path.resolve(__dirname,'..','web');
+const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.wav':'audio/wav'};
+async function localSite(){
+  if(process.env.TALIM_STUDIO_URL){
+    const base=new URL(process.env.TALIM_STUDIO_URL);
+    if(!['127.0.0.1','localhost','[::1]'].includes(base.hostname)) throw new Error('Use a local test server.');
+    return {base,close:()=>{}};
+  }
+  const server=http.createServer(async(req,res)=>{
+    const url=new URL(req.url,'http://test.local');
+    const file=path.resolve(web,'.'+(url.pathname==='/'?'/index.html':url.pathname));
+    if(!file.startsWith(web+path.sep)){res.writeHead(404).end();return;}
+    try{
+      const body=await fs.readFile(file);
+      const headers={'Content-Type':types[path.extname(file)] || 'application/octet-stream','Accept-Ranges':'bytes'};
+      const range=/^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
+      if(range){
+        const start=Number(range[1]),end=range[2]?Math.min(Number(range[2]),body.length-1):body.length-1;
+        if(start>end){res.writeHead(416,{'Content-Range':'bytes */'+body.length}).end();return;}
+        res.writeHead(206,{...headers,'Content-Range':'bytes '+start+'-'+end+'/'+body.length,'Content-Length':end-start+1}).end(body.subarray(start,end+1));
+      }else res.writeHead(200,{...headers,'Content-Length':body.length}).end(body);
+    }catch{res.writeHead(404).end();}
+  });
+  await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
+  return {base:new URL('http://127.0.0.1:'+server.address().port),close:()=>new Promise(resolve=>server.close(resolve))};
+}
+const shots=process.env.TALIM_SCREENSHOTS;
+const issues=[],practiceFailures=[];
+let audits=0;
+async function audit(page,name){
+  await page.addScriptTag({path:axe});
+  const result=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
+  audits++;console.log('Audited '+name+' ('+result.violations.length+' rules flagged)');
+  for(const v of result.violations) issues.push({screen:name,rule:v.id,nodes:v.nodes.map(n=>({target:n.target,reason:n.failureSummary}))});
+}
+async function shot(page,name){
+  if(shots){await fs.mkdir(shots,{recursive:true});await page.screenshot({path:path.join(shots,name+'.png'),animations:'disabled',fullPage:true});}
+}
+async function readable(page,label){
+  const widths=await page.evaluate(()=>[document.documentElement.clientWidth,document.documentElement.scrollWidth]);
+  assert.ok(widths[1]<=widths[0]+1,label+' horizontally overflows: '+widths.join('/'));
+  const navFits=await page.locator('#nav').evaluate(el=>el.scrollWidth<=el.clientWidth+1);
+  assert.ok(navFits,label+' clips navigation links');
+}
+async function main(){
+ const {base,close}=await localSite();
+ let browser;
+ try{browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'],...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+  const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
+  context.setDefaultTimeout(30000);context.setDefaultNavigationTimeout(90000);
+  const page=await context.newPage(),errors=[],external=new Set();
+  page.on('pageerror',err=>errors.push(err.message));
+  page.on('request',req=>{const u=new URL(req.url());if(['https:','http:'].includes(u.protocol)&&u.origin!==base.origin)external.add(u.origin);});
+  await page.goto(base.href,{waitUntil:'domcontentloaded'});
+  const guide=page.locator('[data-command-guide]');
+  await guide.waitFor();await page.locator('.tool-grid').waitFor();await page.evaluate(()=>document.fonts.ready);
+  const loadedImages=await page.locator('.studio-main img').evaluateAll(images=>Promise.all(images.map(async img=>{await img.decode();return img.naturalWidth>0;})));
+  assert.deepEqual(loadedImages,[true,true,true,true]);
+  console.log('Artwork, guide and fonts ready.');await readable(page,'Desktop home');await shot(page,'desktop');await audit(page,'desktop home');
+  await guide.focus();await page.keyboard.press('Enter');
+  const dialog=page.getByRole('dialog');await dialog.waitFor();await audit(page,'command dialog');
+  await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(n=>n.contains(document.activeElement)));
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.ok(await guide.evaluate(n=>n===document.activeElement));
+  await page.locator('.tool-card[href="#voice-settings"]').click();assert.ok(await page.locator('#voice-settings').evaluate(n=>n===document.activeElement));
+  await page.locator('#replyLanguage').selectOption('hi');await page.waitForFunction(()=>document.documentElement.lang==='hi');
+  await guide.click();await dialog.waitFor();assert.match(await dialog.innerText(),/[\u0900-\u097f]/);await page.keyboard.press('Escape');
+  await page.locator('#replyLanguage').selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');
+  await page.locator('[data-loom-toggle]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-loom-toggle]')?.getAttribute('aria-pressed')==='true');
+  assert.ok(await page.locator('[data-loom-stage] canvas').count());
+  await page.keyboard.press('ArrowRight');await page.keyboard.press('Home');
+  await page.locator('[data-loom-toggle]').click();assert.equal(await page.locator('[data-loom-stage] canvas').count(),0);
+  await page.route('**/ui-dist/loom-scene.js',route=>route.abort());
+  await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-loom-toggle]').click();
+  await page.waitForFunction(()=>document.querySelector('.art-status')?.textContent.includes('still preview'));
+  assert.ok(await page.locator('[data-action=start]').isEnabled());
+  await page.unroute('**/ui-dist/loom-scene.js');
+  await page.bringToFront();await page.locator('[data-action=manual-start]').click();
+  const played=()=>document.querySelector('#last-played')?.textContent==='1';
+  const playbackSettled=()=>document.querySelector('#last-played')?.textContent==='1' || document.querySelector('#warning')?.textContent.includes('Audio could not play');
+  await page.waitForFunction(playbackSettled,null,{timeout:60000});
+  if(!await page.evaluate(played)){
+    assert.equal(await page.locator('#confirmed').innerText(),'None yet');
+    console.log('First call reported a playback error. Checking the learner’s Repeat recovery.');
+    await page.locator('[data-action=repeat]').click();
+    try{await page.waitForFunction(played,null,{timeout:60000});}
+    catch{practiceFailures.push(await page.locator('main').innerText());}
+  }else console.log('First call played successfully after 3D and fallback checks.');
+  await shot(page,'practice');await audit(page,'practice');
+  await guide.click();await dialog.waitFor();await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Practice paused');
+  await page.locator('nav a[href="#teacher"]').click();await page.locator('#lesson-title').waitFor();
+  await shot(page,'teacher');await audit(page,'teacher');
+  await page.locator('nav a[href="#help"]').click();await page.locator('.help-grid').waitFor();await audit(page,'help');
+  await page.goto(new URL('/workshop.html',base).href,{waitUntil:'domcontentloaded'});await page.locator('#workspace').waitFor();
+  await shot(page,'workshop');await audit(page,'workshop');
+  await page.goto(new URL('/workshop.html?lesson=short',base).href,{waitUntil:'domcontentloaded'});
+  await page.locator('#feedback').filter({hasText:'incomplete'}).waitFor();await audit(page,'learner link error');
+  await page.setViewportSize({width:390,height:844});await page.goto(base.href,{waitUntil:'domcontentloaded'});await page.locator('.tool-card').first().waitFor();await page.evaluate(()=>document.fonts.ready);
+  await shot(page,'mobile');await audit(page,'mobile home');
+  for(const [route,locator] of [['/#home','.lesson-hero'],['/#teacher','#lesson-title'],['/#help','.help-grid'],['/workshop.html','#workspace']]){
+    await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});await page.locator(locator).waitFor();
+    for(const width of [320,375,768,1280]){
+      await page.setViewportSize({width,height:850});
+      await readable(page,width+' '+route);
+    }
+  }
+  assert.deepEqual([...external],[],'All media and UI libraries should come from this host.');
+  assert.deepEqual(errors,[],'Uncaught browser errors');
+  assert.deepEqual(issues,[],JSON.stringify(issues,null,2));
+  assert.deepEqual(practiceFailures,[],'Manual practice must play the first call or recover using Repeat.');
+  console.log('PASS '+audits+' WCAG A/AA axe scans, 16 viewport/screen combinations, Hindi, keyboard focus, reduced motion, 3D and fallback, guide pauses practice, zero external origins or uncaught errors.');
+ }finally{await browser?.close();await close();}
+}
+main().catch(err=>{console.error(err);process.exitCode=1;});

@@ -1,0 +1,24 @@
+# Studio interface validation
+
+Tested on 27 November 2026 using the Windows Desktop checkout. The screenshots below show the application with its bundled artwork, fonts and icons.
+
+[Desktop at 1440 × 1000](../evidence/studio-desktop.png) · [Mobile viewport at 390 × 844](../evidence/studio-mobile.png)
+
+| Check | Observed result |
+|---|---|
+| Screen accessibility | axe-core 4.11.0 reported zero violations of the selected WCAG 2.0/2.1 A and AA rules across eight scans. These covered desktop home, command dialog, practice, teacher recorder, help, workshop, a broken learner link and mobile home. Manual screen-reader acceptance remains open. |
+| Responsive layout | Home, teacher, help and workshop each fit widths of 320, 375, 768 and 1280 CSS pixels. All four navigation links fit their container. The phone screenshot was rendered in a browser viewport. |
+| Keyboard and languages | Enter opened the command reference, Tab stayed inside, and Escape restored focus. Switching the app reply language switched the guide to Hindi. Opening the guide paused practice. Reduced-motion mode was enabled for these checks. |
+| On-demand 3D | A pointer drag and the arrow keys changed the rendered image. Home restored the original view. Closing removed the canvas. Blocking the renderer download, losing the WebGL context or starting without WebGL left the still preview usable. |
+| Local assets | The tested interface requested no cross-origin resources and reported no uncaught JavaScript errors. The Python service delivers the checked-in frontend bundle. |
+| Browser compatibility | Chromium 149 and Microsoft Edge 158 completed manual practice, confirmation and reload recovery in traced runs. Other runs exposed intermittent local audio-output stalls. In the installed Firefox 60 the old loading screen hung. Both entry points now show a tested update prompt. Current Firefox, Safari and physical phone hardware were not available for acceptance. |
+
+## Reproduce
+
+Run `npm ci`, then `npm run build`. The committed frontend assets allow normal app startup without a Node build. For development browser tests, install Playwright and its Chromium as described in [release validation](validation.md).
+
+- `node tests/studio-ui.cjs` opens a temporary loopback server. Set `TALIM_STUDIO_URL=http://127.0.0.1:3000/` to audit the running Python service instead. The successful eight-scan run used this service and exercised actual playback after the 3D checks. `TALIM_SCREENSHOTS` can point to an output folder.
+- `node tests/loom-scene.cjs` exercises actual WebGL input, graphical reset and disposal. The test serves the built scene on its own loopback port.
+- `node tests/browser-startup.cjs` verifies the running app, including manual practice and both capability gates. `TALIM_CHROMIUM` selects a compatible installed browser executable.
+
+[Speech, recovery, recording, sharing, backend and Docker evidence](validation.md) · [Local dependency notices](../web/ui-dist/NOTICE.txt)

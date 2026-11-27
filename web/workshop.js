@@ -1,3 +1,4 @@
+import {navigation} from './studio-view.js';
 import {openStore} from './store.js';
 import {validateAlias,parseCommand} from './core.js';
 import {packLesson,unpackLesson} from './transfer.js';
@@ -5,6 +6,7 @@ import {sampleLesson} from './copy.js';
 import {showSharedLesson, wirePublishing, updateShareSelection} from './lesson-links.js';
 
 const $ = id => document.getElementById(id);
+document.querySelector('#nav').innerHTML=navigation('en','workshop',true);
 const msg = text => { $('feedback').textContent = text; };
 let database, workspace, settings, verifiedPhrase = '';
 const formatName = (item,items) => items.filter(other=>other.title===item.title).length>1 ? item.title+' · '+item.id.slice(0,6) : item.title;

@@ -76,7 +76,7 @@ Use one column on phones, labelled controls with generous touch targets, visible
 
 ## 5. Architecture and dependency register
 
-**Implementation decision.** Use a single-origin web app. Vanilla JavaScript, HTML and CSS render the screens. A Python service serves the UI and transcribes short microphone utterances. The browser interprets commands and owns the sole durable write path. Both a touch action and a spoken command use the same state transition. No account or paid API is required for the release path.
+**Implementation decision.** Use a single-origin web app. HTML, CSS and browser JavaScript render the lesson screens. A React dialog built with shadcn/ui, Radix and Motion provides the bilingual command reference. The home screen offers an on-demand Three.js rug view and a bundled still preview. A Python service serves the UI and transcribes short microphone utterances. The browser interprets commands and saves learner progress locally. Explicitly shared lesson revisions are stored on the application host. Both a touch action and a spoken command use the same state transition. No account or paid API is required for the release path.
 
 | Component | Choice and responsibility | Provisioning, risk and fallback |
 |---|---|---|

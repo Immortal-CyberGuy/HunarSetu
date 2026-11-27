@@ -195,7 +195,7 @@ export async function openStore(sampleLesson) {
     await run('readwrite',async tx => {
       const existing = await tx.get(revisionKey(sampleLesson.id));
       if (!existing) await tx.put(revisionKey(sampleLesson.id),sampleLesson);
-      await tx.put(INCLUDED,sampleLesson.id);
+      if (await tx.get(INCLUDED) !== sampleLesson.id) await tx.put(INCLUDED,sampleLesson.id);
       if (!(await tx.get(LATEST))) await tx.put(LATEST,sampleLesson.id);
     });
   } catch (error) {
@@ -206,9 +206,18 @@ export async function openStore(sampleLesson) {
 }
 
 // Explicitly chosen non-durable practice mode uses the same serialized transaction contract.
-export function makeMemoryStore(sampleLesson) {
+export function makeMemoryStore(sampleLesson, saved = null) {
   validLesson(sampleLesson);
   let records = new Map([[revisionKey(sampleLesson.id),structuredClone(sampleLesson)],[INCLUDED,sampleLesson.id],[LATEST,sampleLesson.id]]);
+  if (saved) {
+    const lesson = validLesson(saved.lesson);
+    const attempt = validateAttempt(saved.attempt);
+    if (attempt.revisionId !== lesson.id || attempt.total !== lesson.groups.length) throw new Error('Attempt does not match this lesson.');
+    records.set(revisionKey(lesson.id), structuredClone(lesson));
+    records.set(LATEST, lesson.id);
+    records.set('active-attempt', structuredClone(attempt));
+    records.set(PREFS, structuredClone(saved.settings));
+  }
   let queue = Promise.resolve();
   function run(mode,operation) {
     const job = queue.then(async () => {

@@ -2,6 +2,12 @@
 
 A voice-first practice companion for individual carpet-weaving apprentices. A teacher records colour-and-count calls. The apprentice repeats, confirms or reviews them by voice and can recover after a break. The app keeps **the last group the learner marked complete** separate from **the last instruction actually played**. Scaler × Wispr Flow · India Runs on Voice · Inclusive education.
 
+## Studio interface
+
+The home screen features an original woven rug that can be rotated with a pointer or arrow keys. Use **View in 3D** to load the renderer and **Home** to reset the view. The still image and lesson controls work on devices without WebGL. **Commands** opens a keyboard-accessible English/Hindi reference. Opening it during practice pauses listening.
+
+The repository includes the built JavaScript, local fonts, icons and artwork under `web/`. Starting the app uses those files directly. After editing the component sources under `ui/`, run `npm ci` and `npm run build`. [Studio screenshots and browser checks](docs/studio-qa.md) Runtime graphics use Three.js. The command dialog uses shadcn/ui, Radix and Motion for React.
+
 ## Run with Docker
 
 From the repository root:

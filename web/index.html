@@ -2,14 +2,19 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#204337"><title>Talim Saathi · Practice loom</title>
-  <link rel="stylesheet" href="/styles.css">
+  <meta name="theme-color" content="#222625"><title>Practice studio · Talim Saathi</title>
+  <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/ui-dist/studio.css"><link rel="stylesheet" href="/styles.css">
 </head>
 <body>
-  <header><a class="brand" href="#home"><span class="loom" aria-hidden="true">▥</span> Talim Saathi</a><nav id="nav" aria-label="Navigation"></nav></header>
-  <main id="app" tabindex="-1"><h1>Opening your practice loom…</h1></main>
+  <a class="skip" href="#app">Skip to content</a>
+  <header class="site-header"><div class="header-inner">
+    <a class="brand" href="#home"><img alt="" src="/assets/brand.svg" width="36" height="36">Talim Saathi</a>
+    <nav class="site-nav" id="nav" aria-label="Workspace"></nav>
+    <div id="command-reference"></div>
+  </div></header>
+  <main class="studio-main" id="app" tabindex="-1"><h1>Opening your practice loom…</h1></main>
   <div id="notices" aria-live="polite" role="status"></div>
   <dialog id="decision"><form method="dialog"><h2 id="dialog-title"></h2><p id="dialog-message"></p><div class="actions"><button value="cancel" id="dialog-cancel"></button><button class="primary" value="yes" id="dialog-yes"></button></div></form></dialog>
-  <script type="module" src="/app.js"></script>
-</body>
-</html>
+  <script src="/bootstrap.js" data-app="/app.js"></script>
+</body></html>

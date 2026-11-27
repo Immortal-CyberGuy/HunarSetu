@@ -1,3 +1,4 @@
+import {closeLoom,heading,icon,navigation,studioText,toggleLoom,toolsSection} from './studio-view.js';
 import {openStore,makeMemoryStore} from './store.js';
 import {transition,parseCommand} from './core.js';
 import {Playback,VoiceInput,microphoneRecorder} from './audio.js';
@@ -10,7 +11,8 @@ const dialog = document.querySelector('#decision');
 const player = new Playback();
 const voice = new VoiceInput({onFinal:voiceCommand,onMode:setMode,onProblem:voiceProblem});
 const esc = val => String(val ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const button = (action,label,cls='',extra='') => '<button type="button" class="'+cls+'" data-action="'+esc(action)+'" '+extra+'>'+esc(label)+'</button>';
+const actionIcons={start:'play',continue:'play','manual-start':'keyboard',repeat:'repeat-2',done:'check',undo:'rotate-ccw',pause:'pause',status:'headphones',enable:'mic','watch-video':'video',publish:'check',teacher:'mic'};
+const button = (action,label,cls='',extra='') => '<button type="button" class="'+cls+'" data-action="'+esc(action)+'" '+extra+'>'+(actionIcons[action]?icon(actionIcons[action]):'')+esc(label)+'</button>';
 let db,lesson=sampleLesson,attempt=null,settings={},screen='home',temporary=false,storageIssue=false;
 let editor=null,rec=null,take=null,recIndex=null,recTime=0,recTick=null,dirty=false,recProm=null,recGeneration=0;
 let session=false,manual=false,busy=false,mode='paused',warning='',response='',heard='',unclear=0,generation=0;
@@ -32,8 +34,11 @@ function statusElements(){
   const h=document.querySelector('#heard'); if(h)h.textContent=heard?t().heard+' · '+heard:'';
 }
 function chrome(){
-  document.documentElement.lang=L();
-  nav.innerHTML='<a href="#home">'+esc(t().home)+'</a><a href="#teacher">'+esc(t().teacher)+'</a><a href="#help">'+esc(t().help)+'</a>';
+  if(document.documentElement.lang!==L())document.documentElement.lang=L();
+  document.body.dataset.screen=screen;
+  document.title=({home:studioText(L()).workspace,teacher:studioText(L()).record,practice:t().practice,help:t().help}[screen] || t().home)+' · Talim Saathi';
+  const activeNav=screen+'-'+L();
+  if(nav.dataset.state!==activeNav){nav.innerHTML=navigation(L(),screen);nav.dataset.state=activeNav;}
 }
 function warningBox(){return '<p id="warning" class="notice" '+(!warning?'hidden':'')+'>'+esc(warning)+'</p>';}
 function keepFocus(html){
@@ -41,6 +46,7 @@ function keepFocus(html){
   const key=app.contains(old)?old?.getAttribute('data-action'):null;
   if(key)pendingFocus={screen,key};
   if(old!==document.body&&!app.contains(old))pendingFocus=null;
+  closeLoom();
   app.innerHTML=html;
   if(pendingFocus?.screen===screen){
     const target=Array.from(app.querySelectorAll('[data-action]')).find(b=>b.dataset.action===pendingFocus.key&&!b.disabled);
@@ -58,34 +64,45 @@ function render(){
   }
   if(screen==='teacher'){renderEditor();return;}
   if(screen==='practice'){renderPractice();return;}
-  if(screen==='help'){keepFocus('<h1>'+esc(t().help)+'</h1><section><h2>'+esc(t().quick)+'</h2><p>'+esc(t().helpText)+'</p><p>'+esc(t().privacy)+'</p><p>'+esc(t().micPrivacy)+'</p><p>'+esc(t().micError)+'</p>'+button('home',t().goHome)+'</section>');return;}
-  const c=t();
-  keepFocus('<p class="eyebrow">'+esc(c.lesson)+'</p><h1>'+esc(title(lesson))+'</h1><p>'+esc(c.firstHint)+'</p>'+warningBox()+
-    (temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
-    '<section><h2>'+esc(lesson.id===sampleLesson.id?c.sample:c.teacherAudio)+'</h2><p>'+lesson.groups.length+' '+esc(c.groups)+(attempt?' · '+esc(c.savedVersion)+' · '+attempt.confirmed+'/'+attempt.total:'')+'</p>'+
-    '<div class="actions">'+button('start',attempt?(attempt.complete?c.review:c.resume):c.start,'primary')+button('teacher',c.teacher)+button('manual-start',c.manual)+(attempt?button('restart',c.restart):'')+'</div></section>'+
-    '<section><h2>'+esc(c.preferences)+'</h2><div class="settings">'+opts('replyLanguage',L())+opts('commandLanguage',lang())+'<label>'+esc(c.appReplies)+'<select data-pref="spokenFeedback"><option value="voice" '+(settings.spokenFeedback!=='text'?'selected':'')+'>'+esc(c.voiceReplies)+'</option><option value="text" '+(settings.spokenFeedback==='text'?'selected':'')+'>'+esc(c.readerReplies)+'</option></select></label></div><p class="muted spacer">'+esc(c.languageHint)+'</p></section>'+
-    '<a href="/workshop.html">'+(L()==='hi'?'कार्यशाला उपकरण':'Workshop tools')+'</a>');
+  if(screen==='help'){
+    const c=t();
+    keepFocus(heading(esc(c.help),'')+'<div class="help-grid"><section class="sheet"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+esc(c.quick)+'</h2></div><p>'+esc(c.helpText)+'</p><p>'+esc(c.videoHelp)+'</p></section><section class="sheet"><div class="panel-heading">'+icon('mic')+'<h2>'+esc(c.mic)+'</h2></div><p>'+esc(c.micError)+'</p><p>'+esc(c.micPrivacy)+'</p></section></div><p class="help-note">'+esc(c.privacy)+'</p>'+button('home',c.goHome));return;
+  }
+  const c=t(),u=studioText(L());
+  const source=lesson.id===sampleLesson.id?c.sample:c.teacherAudio;
+  const progress=attempt?'<span>'+icon('circle-check')+esc(attempt.confirmed)+' / '+esc(attempt.total)+' '+esc(c.groups)+'</span>':'';
+  const startLabel=attempt?(attempt.complete?c.review:c.resume):c.start;
+  keepFocus(heading(u.workspace,u.overview)+warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
+    '<section class="lesson-hero" aria-labelledby="lesson-name"><div class="hero-copy"><div class="hero-label"><i aria-hidden="true"></i>'+u.selected+'</div>'+
+    '<h2 id="lesson-name">'+esc(title(lesson))+'</h2><p class="hero-hint">'+esc(c.firstHint)+'</p>'+
+    '<div class="lesson-meta"><span>'+icon('layers')+lesson.groups.length+' '+u.groupLabel+'</span><span>'+icon('audio-lines')+esc(source)+'</span>'+progress+'</div>'+
+    '<div class="actions hero-actions">'+button('start',startLabel,'primary')+button('manual-start',L()==='hi'?'बटन से अभ्यास':'Manual practice','ghost')+(attempt?button('restart',c.restart,'ghost'):'')+'</div></div>'+
+    '<div class="hero-art"><div data-loom-stage><img fetchpriority="high" src="/assets/studio/loom-hero.webp" width="1000" height="690" alt="'+u.model+'"></div>'+
+    '<div class="art-controls"><span role="status" class="art-status"></span><button type="button" data-loom-toggle aria-pressed="false">'+icon('box')+'<span>'+u.explore+'</span></button></div></div></section>'+
+    toolsSection(u)+'<section class="settings-panel" id="voice-settings" tabindex="-1"><div class="panel-heading">'+icon('settings-2')+'<h2>'+u.language+'</h2></div><div class="settings">'+opts('replyLanguage',L())+opts('commandLanguage',lang())+'<label>'+esc(c.appReplies)+'<select data-pref="spokenFeedback"><option value="voice" '+(settings.spokenFeedback!=='text'?'selected':'')+'>'+esc(c.voiceReplies)+'</option><option value="text" '+(settings.spokenFeedback==='text'?'selected':'')+'>'+esc(c.readerReplies)+'</option></select></label></div><p class="muted spacer">'+esc(c.languageHint)+'</p></section>');
 }
 function renderPractice(){
-  const c=t();const a=attempt;
-  if(!a){keepFocus('<h1>'+esc(c.practice)+'</h1>'+warningBox()+button('start',c.start,'primary'));return;}
+  const c=t(),u=studioText(L()),a=attempt;
+  if(!a){keepFocus(heading(esc(c.practice),'')+warningBox()+button('start',c.start,'primary'));return;}
   const clip=lesson.groups[a.selected-1];
-  const cmd=(name,label,cls='')=> button(name,label,cls,(!session||busy||failedSave)?'disabled':'');
-  keepFocus('<p class="eyebrow">'+esc(title(lesson))+'</p><h1>'+esc(a.complete?c.complete:c.practice)+'</h1>'+
+  const cmd=(name,label,cls='')=>button(name,label,cls,(!session||busy||failedSave)?'disabled':'');
+  const segments=Array.from({length:a.total},(_,i)=>'<i class="'+(i<a.confirmed?'confirmed':i+1===a.selected?'current':'')+'"></i>').join('');
+  keepFocus(heading(esc(a.complete?c.complete:c.practice),esc(title(lesson)))+
     warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
-    '<section><p id="mode" class="mode">'+esc(c[mode]||mode)+'</p><div class="status-grid"><div class="tile"><span>'+esc(c.confirmed)+'</span><strong id="confirmed">'+esc(displayCount(a.confirmed))+'</strong></div><div class="tile"><span>'+esc(c.played)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div>'+
-    '<p class="eyebrow">'+esc(c.selected)+' '+a.selected+' / '+a.total+'</p><p class="call">'+esc(clip?.transcript||c.customTranscript)+'</p><p class="statusline" id="response">'+esc(response)+'</p><small id="heard">'+(heard?esc(c.heard+' · '+heard):'')+'</small></section>'+
-    '<section><h2>'+esc(c.chooseMode)+'</h2><div class="actions">'+cmd('repeat',c.repeat)+cmd('done',c.done,'primary')+cmd('back',c.back)+cmd('status',c.where)+cmd('undo',c.undo)+(clip?.video ? button('watch-video',c.watchVideo,'',busy?'disabled':'') : '')+'</div>'+
-    '<div class="actions spacer">'+(session?button('pause',c.stop):button('continue',c.resume,'primary'))+(session&&manual?button('enable',c.mic):'')+(failedSave?button('reload',c.reload):'')+(a.complete?button('restart',c.restart):'')+'</div>'+
+    '<div class="practice-layout"><section class="call-panel"><div class="call-top"><span class="hero-label"><i aria-hidden="true"></i>'+u.call+'</span><span id="mode" class="mode">'+esc(c[mode]||mode)+'</span></div>'+
+    '<p class="group-index">'+esc(c.selected)+' '+a.selected+' / '+a.total+'</p><p class="call">'+esc(clip?.transcript||c.customTranscript)+'</p>'+
+    '<div class="segments" aria-hidden="true">'+segments+'</div><p class="statusline" id="response">'+esc(response)+'</p><small id="heard">'+(heard?esc(c.heard+' · '+heard):'')+'</small></section>'+
+    '<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+u.progress+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(c.confirmed)+'</span><strong id="confirmed">'+esc(displayCount(a.confirmed))+'</strong></div><div class="tile"><span>'+esc(c.played)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section></div>'+
+    '<section class="controls-panel"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+u.controls+'</h2></div><div class="actions">'+cmd('repeat',c.repeat)+cmd('done',c.done,'primary')+cmd('back',c.back)+cmd('status',c.where)+cmd('undo',c.undo)+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+
+    '<div class="actions spacer">'+(session?button('pause',c.stop):button('continue',c.resume,'primary'))+(session&&manual?button('enable',c.mic):'')+(failedSave?button('reload',c.reload)+(canContinueTemporarily?button('temporary-continue',c.sessionOnly):''):'')+(a.complete?button('restart',c.restart):'')+'</div>'+
     '<details><summary>'+esc(c.quick)+'</summary><p>'+esc(c.helpText)+' '+esc(c.videoHelp)+'</p><p>'+esc(c.privacy)+'</p></details></section>');
 }
 function renderEditor(){
   const c=t();
   if(editorLoading||!editor){keepFocus('<h1>'+esc(c.lessonEditor)+'</h1>'+warningBox()+'<p>'+esc(c.working)+'</p>');return;}
-  keepFocus('<p class="eyebrow">'+esc(c.teacherHint)+'</p><h1>'+esc(c.lessonEditor)+'</h1><p>'+esc(c.editorHint)+'</p>'+warningBox()+
-   '<section><label class="form-grid">'+esc(c.title)+'<input id="lesson-title" maxlength="80" value="'+esc(editor.title)+'"></label>'+
-   editor.groups.map((clip,i)=>'<div class="row"><div><strong>'+esc(c.group)+' '+(i+1)+'</strong><p class="muted">'+esc(clip.source==='teacher'?c.teacherAudio:c.sample)+(clip.transcript?' · '+esc(clip.transcript):'')+'</p></div><div class="actions">'+
+  keepFocus(heading(esc(c.lessonEditor),esc(c.editorHint))+warningBox()+
+   '<section class="editor-sheet"><label class="form-grid title-field">'+esc(c.title)+'<input id="lesson-title" maxlength="80" value="'+esc(editor.title)+'"></label>'+
+   editor.groups.map((clip,i)=>'<div class="row"><div class="row-info"><span class="group-glyph" aria-hidden="true">'+icon(clip.source==='teacher'?'mic':'headphones')+'</span><div><strong>'+esc(c.group)+' '+(i+1)+'</strong><p class="muted">'+esc(clip.source==='teacher'?c.teacherAudio:c.sample)+(clip.transcript?' · '+esc(clip.transcript):'')+'</p></div></div><div class="actions">'+
     button('preview-'+i,c.preview,'',recIndex!==null?'disabled':'')+button('record-'+i,clip.source==='teacher'?c.replace:c.record,'',recIndex!==null?'disabled':'')+'</div>'+
     '<details class="video-author" '+(recIndex===i&&recKind==='video'?'open':'')+'><summary>'+esc(clip.video?c.editVideo:c.addVideo)+'</summary><p class="muted">'+esc(c.videoHint)+'</p><div class="actions">'+
      button('camera-'+i,c.camera,'',recIndex!==null?'disabled':'')+
@@ -94,7 +111,7 @@ function renderEditor(){
     (recIndex===i?'<div class="panel">'+(rec&&recKind==='video'?'<video class="camera-monitor" id="camera-monitor" muted autoplay playsinline></video>':'')+'<p id="rec-status">'+esc(rec?c.recording+' · '+Math.max(0,Math.floor((Date.now()-recTime)/1000))+' '+c.seconds:take?(recKind==='video'?c.videoReady:c.draftPreview):c.working)+'</p><div class="actions">'+
      (rec?button('stop-rec',c.stopRec,'primary'):take?button('preview-take',recKind==='video'?c.previewVideo:c.preview)+button('use-take',recKind==='video'?c.useVideo:c.use,'primary')+button('retake',c.retake):'')+button('discard-take',c.cancel)+'</div></div>':'')+'</div>').join('')+
     '<p class="muted">'+esc(dirty?c.unsaved:c.noneChanges)+'</p><div class="actions">'+button('publish',c.save,'primary',(!dirty||recIndex!==null)?'disabled':'')+button('restore',c.original,'',recIndex!==null?'disabled':'')+'</div></section>'+
-    '<a href="/workshop.html#share">'+esc(L()==='hi'?'सहेजा हुआ पाठ साझा करें':'Share saved lesson')+'</a>');
+    '<a class="share-link" href="/workshop.html#share">'+icon('library')+esc(L()==='hi'?'सहेजा हुआ पाठ साझा करें':'Share saved lesson')+'</a>');
   const monitor=document.querySelector('#camera-monitor');
   if(monitor&&rec)monitor.srcObject=rec.stream;
 }
@@ -114,7 +131,7 @@ function pauseSession(){
 async function writer(){
   if(lockRelease)return true;
   if(lockPending)return false;
-  if(!navigator.locks)return true; // store's version check remains active.
+  if(temporary || !navigator.locks)return true; // In-memory attempts have no shared writer.
   lockPending=true;
   try{
     for(let n=0;n<2;n++){
@@ -167,7 +184,12 @@ async function apply(action,value){
   if(out.attempt!==prev)attempt=await db.saveAttempt(prev,out.attempt);
   return out;
 }
+let canContinueTemporarily = false;
+let resumeManually = false;
+
 function fault(err){
+  canContinueTemporarily = Boolean(attempt && !temporary && err.name !== 'ConflictError');
+  resumeManually = manual;
   pauseSession();failedSave=true;
   setWarning(err.name==='ConflictError'?t().otherTab:t().storeError);
   render();
@@ -183,7 +205,10 @@ async function perform(action,eventId){
       outcome={notice:action==='choice'?'choice':action,play:null};
       if(unclear>=2)setWarning(t().useControls);
     }else{
+      const previous=attempt;
       unclear=0;outcome=await apply(action,eventId?{eventId}:undefined);
+      // An acknowledgement may contain several clips. Show the durable change immediately.
+      if(epoch===generation && (attempt.confirmed!==previous.confirmed || attempt.selected!==previous.selected)) render();
     }
   }catch(err){if(epoch===generation)fault(err);return;}
   try {
@@ -191,8 +216,15 @@ async function perform(action,eventId){
     const fb=feedback(outcome.notice);
     if(fb.text)setResponse(fb.text,fb.keys.length>0);
     if(fb.keys.length&&settings.spokenFeedback!=='text') {
-      const ok=await player.sequence(fb.keys.map(key=>'/assets/prompts/'+L()+'/'+key+'.wav'));
-      if(!ok||epoch!==generation)return;
+      try {
+        const ok=await player.sequence(fb.keys.map(key=>'/assets/prompts/'+L()+'/'+key+'.wav'));
+        if(!ok||epoch!==generation)return;
+      } catch(error) {
+        if(epoch!==generation)return;
+        if(!outcome.play)throw error;
+        // Completion is already saved. A failed acknowledgement must not skip the next instruction.
+        setWarning(t().audioError);
+      }
     }
     if(outcome.play){
       const index=outcome.play;
@@ -328,6 +360,7 @@ async function route(next,push=true,force=false){
   try{
     await refresh();
     if(next==='teacher')await openEditor();else render();
+    if(push){app.focus({preventScroll:true});window.scrollTo(0,0);}
   }catch(e){warning=t().screenError;render();}
 }
 async function handle(action){
@@ -354,6 +387,14 @@ async function handle(action){
       }
       break;
     case 'memory': await boot(true);break;
+    case 'temporary-continue':
+      if (failedSave && canContinueTemporarily) {
+        const memory = makeMemoryStore(sampleLesson, {lesson,attempt,settings});
+        db.close();
+        db=memory;temporary=true;failedSave=false;canContinueTemporarily=false;
+        await startSession(false,resumeManually);
+      }
+      break;
     case 'reload': location.reload();break;
     case 'start':case 'continue': await startSession();break;
     case 'restart': await startSession(true);break;
@@ -386,7 +427,18 @@ async function handle(action){
       break;
   }
 }
+window.addEventListener('talim:command-guide-open',()=>{
+  if(session){pauseSession();response=t().readyStart;render();}
+  if(rec)rec.stop();
+});
 document.addEventListener('click',event=>{
+  if(event.target.closest('.skip')){event.preventDefault();app.focus();return;}
+  const toggle=event.target.closest('[data-loom-toggle]');
+  if(toggle){toggleLoom(toggle,L());return;}
+  if(event.target.closest('a[href="#voice-settings"]')){
+    event.preventDefault();const panel=document.querySelector('#voice-settings');
+    if(panel){panel.focus({preventScroll:true});panel.scrollIntoView({block:'center'});}return;
+  }
   const internal=event.target.closest('a[href^="#"]');
   if(internal){event.preventDefault();route(internal.getAttribute('href').slice(1)).catch(()=>setWarning(t().screenError));return;}
   const b=event.target.closest('[data-action]');
@@ -408,7 +460,7 @@ document.addEventListener('change',async event=>{
 window.addEventListener('popstate',()=>route(location.hash.slice(1)||'home',false).catch(()=>setWarning(t().screenError)));
 window.addEventListener('hashchange',()=>{if(screen!==location.hash.slice(1))route(location.hash.slice(1)||'home',false).catch(()=>setWarning(t().screenError));});
 window.addEventListener('beforeunload',e=>{if(screen==='teacher'&&(dirty||recIndex!==null)){e.preventDefault();e.returnValue='';}});
-window.addEventListener('pagehide',()=>{pauseSession();clearRecording();db?.close();});
+window.addEventListener('pagehide',()=>{closeLoom();pauseSession();clearRecording();db?.close();});
 window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();});
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){

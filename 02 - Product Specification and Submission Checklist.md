@@ -6,7 +6,7 @@
 
 ## Parent project tracker
 
-**Last reconciled:** 27 November 2026 · **Current checkpoint:** P5 · local release ready; P6 · awaiting publication. Open http://127.0.0.1:3000/. Native Desktop suites passed (16 JavaScript, 14 backend). See master-to-learner evidence below. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. Mid-practice storage recovery is still open. P10 awaits a workshop pilot.
+**Last reconciled:** 27 November 2026 · **Current checkpoint:** P5 · local release ready; P6 · awaiting publication. Open http://127.0.0.1:3000/. The studio redesign is built. See the studio and release validation reports for current test results. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. On a failed mid-practice save, the learner can explicitly continue from the last durable checkpoint in temporary storage. P10 awaits a workshop pilot.
 
 [Open the detailed Product Requirements Document](./03%20-%20Talim%20Saathi%20Product%20Requirements%20Document.md) for the approved planning baseline, screens, voice and data contracts, technology choices, acceptance cases, deployment and dependency graph. [Hackathon scope and status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md) holds the event context. This parent owns delivery status, decisions, blockers, evidence and submission links.
 
@@ -20,8 +20,8 @@
 | W06 | P2 · Integrate spoken commands | W03, W05 | Verified with recorded speech | evidence/voice-recovery.json and evidence/native-microphone.json; test input was synthesized, original UI/worklet/decoder. |
 | W07 | P3 · Teacher recording and revisions | W02, W04 | Verified | Chromium recorded/previewed fake-device teacher audio, saved a replacement and preserved the prior attempt revision. |
 | W08 | P3 · Languages and accessibility | W06 | Verified with limitations | Hindi/English UI and responses plus keyboard, zoom and 375px layout tested. server/SPEECH_TESTS.md records weaker Hindi recognition. |
-| W09 | P3 · Failure handling | W05, W06, W07 | Partially verified | Startup storage fallback, writer conflict, damaged-attempt archive and failed clips were exercised. A save failure during practice pauses the session. Add explicit session-only continuation at that point and test a failed write after successful startup. |
-| W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | Desktop npm test 16/16 and backend 14/14. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
+| W09 | P3 · Failure handling | W05, W06, W07 | Verified in targeted cases | Tested denied microphone and storage, writer conflict, failed media, and a quota failure during practice. Explicit temporary continuation preserved the last saved checkpoint. Reopening restored the durable one-confirmed/two-played state. See [release validation](docs/validation.md). |
+| W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | See [release validation](docs/validation.md) for current JavaScript and Python suite counts. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
 | W11 | P4 · Impact evidence and launch narrative | W01, W06 | Engineering evidence ready; pilot pending | Software recovery proven with recorded input. Real apprentice comparison, physical observation and market adoption remain prospective. |
 | W12 | P5 · Public release candidate | W10 | Local release ready; public CI pending | Local Git source and localhost preview ready. Public repo and actual clean-container CI remain open. |
 | W13 | P5 · Publish video and export deck | W11, W12 | Local assets verified; YouTube and state pending | Searchable release/Talim-Saathi-Pitch.pdf: 7 pages, 78,819 bytes. release/Talim-Saathi-Demo.mp4: 51.669 s, H.264/AAC, synthesized microphone identified. |
@@ -33,6 +33,13 @@
 |---|---|---|
 | 27 Nov | Documentation baseline created. Plan a single-origin, key-free Docker build with local Vosk recognition on the application host. | Shubham · W03 must establish language coverage and acceptable recognition before advertising it. |
 | 27 Nov | Registered team has three members; delivery is scheduled for one builder. Team-base state for the form is still open. | Shubham · enter actual state in W13. |
+
+## Studio redesign and regression testing
+
+| Phase | Status |
+|---|---|
+| Visual direction and screens | Complete. The five screens share a responsive layout with locally bundled artwork, fonts and icons. Three.js powers the rug and shadcn/ui, Radix and Motion power its separate command guide. |
+| Release validation | Eight accessibility scans, 16 screen and width combinations, bilingual dialog, real 3D input, software fallback, master-to-learner sharing, and progress recovery passed. Native audio stress and hardware limits are recorded in [release validation](docs/validation.md). [Studio evidence and screenshots](docs/studio-qa.md). |
 
 ## Resume here
 
@@ -62,7 +69,7 @@
 
 - **Final local code checkpoint** — bbe6cb648aa5. Source, tests, local MP4 and PDF are committed. Public releases pending.
 
-- **P5 · local release ready; P6 · awaiting publication** — Open http://127.0.0.1:3000/. Native Desktop suites passed (16 JavaScript, 14 backend). See master-to-learner evidence below. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. Mid-practice storage recovery is still open. P10 awaits a workshop pilot.
+- **P5 · local release ready; P6 · awaiting publication** — Open http://127.0.0.1:3000/. The studio redesign is built. See the studio and release validation reports for current test results. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. On a failed mid-practice save, the learner can explicitly continue from the last durable checkpoint in temporary storage. P10 awaits a workshop pilot.
 
 - **P4 · integrated release tests passed** — The recorded-input real browser and Vosk flow passed 4 confirmations, reopen, status and repeat. 13 core tests, 9 backend tests and two Chromium suites passed. The human learner comparison and OS-level Docker engine check remain open. See docs/validation.md. Next: local Git checkpoint and review release artifacts.
 
