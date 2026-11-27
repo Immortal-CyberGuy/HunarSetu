@@ -1,0 +1,136 @@
+import {newAttempt, uniqueId, validateAttempt} from './core.js';
+
+const defaultLearner = {id:'first-learner', name:'First learner'};
+const metaKey = 'workshop-settings';
+const builtInLesson = 'built-in-lesson';
+
+async function read(tx) {
+  const existing = await tx.get(metaKey);
+  if (existing) return existing;
+  const latestId = await tx.get('current-revision');
+  const lesson = await tx.get('revision/' + latestId);
+  if (!lesson) throw new Error('Current lesson is unavailable.');
+  return {
+    activeLearner:defaultLearner.id, activeBook:builtInLesson, learners:[{...defaultLearner}],
+    books:[{id:builtInLesson,title:lesson.title,revisionId:lesson.id}]
+  };
+}
+
+export async function activeAttemptKey(tx) {
+  const state = await read(tx);
+  if (state.activeLearner === defaultLearner.id && state.activeBook === builtInLesson) return 'active-attempt';
+  return 'attempt/' + state.activeLearner + '/' + state.activeBook;
+}
+
+export async function writtenRevision(tx, lesson) {
+  const state = await read(tx);
+  state.books = state.books.map(book => book.id === state.activeBook ? {...book,title:lesson.title,revisionId:lesson.id} : book);
+  await tx.put(metaKey,state);
+  await tx.put('current-revision',lesson.id);
+}
+
+function cleanName(value) {
+  if (typeof value !== 'string' || !value.trim() || value.trim().length > 80) throw new Error('Use a name between 1 and 80 characters.');
+  return value.trim();
+}
+
+export function workspaceAPI(run, current, validLesson) {
+  return {
+    workspace: () => run('readonly',async tx => {
+      const state = await read(tx);
+      const key = await activeAttemptKey(tx);
+      const attempt = (await tx.get(key)) ?? null;
+      const observations = (await tx.get('observations/' + key)) ?? [];
+      return {...state,attempt,observations};
+    }),
+    revisionHistory: bookId => run('readonly',async tx => {
+      const state = await read(tx), book = state.books.find(item=>item.id===bookId);
+      if (!book) throw new Error('This motif is no longer on the device.');
+      const revisions=[],visited=new Set();
+      let key=book.revisionId;
+      while (key && !visited.has(key)) {
+        visited.add(key);
+        const rev=await tx.get('revision/'+key);
+        if (!rev) break;
+        revisions.push({id:rev.id,title:rev.title,language:rev.language || 'und',groups:rev.groups.length,
+          recordedAt:rev.recordedAt || null,teacherCalls:rev.groups.filter(g=>g.source==='teacher').length});
+        key=rev.parentRevisionId;
+      }
+      return revisions;
+    }),
+    selectWorkspace: (learnerId,bookId) => run('readwrite',async tx => {
+      const state = await read(tx);
+      const book = state.books.find(item => item.id === bookId);
+      if (!book || !state.learners.some(item => item.id === learnerId)) throw new Error('That learner or motif is no longer available.');
+      await tx.put(metaKey,{...state,activeLearner:learnerId,activeBook:bookId});
+      await tx.put('current-revision',book.revisionId);
+    }),
+    addLearner: name => run('readwrite',async tx => {
+      const state = await read(tx);
+      const learner = {id:uniqueId(),name:cleanName(name)};
+      if (state.learners.some(item => item.name.toLocaleLowerCase() === learner.name.toLocaleLowerCase())) throw new Error('That learner name already exists on this device.');
+      state.learners.push(learner);
+      state.activeLearner = learner.id;
+      await tx.put(metaKey,state);
+      return learner;
+    }),
+    forkLesson: (name,count,language) => run('readwrite',async tx => {
+      const state = await read(tx);
+      const old = await current(tx);
+      if (!Number.isInteger(count) || count < 1 || count > 6) throw new Error('Choose 1–6 groups.');
+      const lesson = validLesson({
+        id:uniqueId(),title:cleanName(name),language:language || old.language || 'und',
+        groups:Array.from({length:count},(_,index)=>old.groups[index % old.groups.length]),
+        parentRevisionId:old.id,recordedAt:new Date().toISOString()
+      });
+      const book = {id:uniqueId(),title:lesson.title,revisionId:lesson.id};
+      state.books.push(book);
+      state.activeBook = book.id;
+      await tx.put('revision/' + lesson.id,lesson);
+      await tx.put('current-revision',lesson.id);
+      await tx.put(metaKey,state);
+      return lesson;
+    }),
+    addObservation: (attemptId, version, result, note) => run('readwrite',async tx => {
+      const state = await read(tx);
+      const key = await activeAttemptKey(tx);
+      const attempt = await tx.get(key);
+      if (!attempt || attempt.id !== attemptId || attempt.version !== version) throw new Error('Practice has changed. Reload before adding an observation.');
+      if (!['Matches motif','Needs another look'].includes(result)) throw new Error('Choose a physical inspection result.');
+      if (typeof note !== 'string' || note.length > 500) throw new Error('Keep the observation under 501 characters.');
+      const obsKey = 'observations/' + key;
+      const observations = (await tx.get(obsKey)) ?? [];
+      observations.push({
+        id:uniqueId(), at:new Date().toISOString(), learnerId:state.activeLearner,bookId:state.activeBook,
+        attemptId:attempt.id,revisionId:attempt.revisionId,confirmed:attempt.confirmed,result,note:note.trim()
+      });
+      await tx.put(obsKey,observations);
+    }),
+    // Export the revision actually used for the shared attempt. Later teacher edits stay independent.
+    transferSource: includeAttempt => run('readonly',async tx => {
+      const attempt = includeAttempt ? await tx.get(await activeAttemptKey(tx)) : null;
+      const lesson = attempt ? await tx.get('revision/' + attempt.revisionId) : await current(tx);
+      return {lesson:validLesson(lesson),attempt:attempt ? validateAttempt(attempt) : null};
+    }),
+    // Every import creates a new book and a new attempt ID; existing learners and work remain intact.
+    importAsNew: (incoming, saved) => run('readwrite',async tx => {
+      const state = await read(tx);
+      const lesson = validLesson({id:uniqueId(),title:cleanName(incoming.title),language:incoming.language || 'und',groups:incoming.groups,recordedAt:new Date().toISOString()});
+      const book = {id:uniqueId(),title:lesson.title,revisionId:lesson.id};
+      state.books.push(book);
+      state.activeBook = book.id;
+      let attempt = null;
+      if (saved) {
+        if (saved.total !== lesson.groups.length) throw new Error('Attempt and motif have different sizes.');
+        const base = newAttempt(lesson.id,lesson.groups.length);
+        attempt = validateAttempt({...base,confirmed:saved.confirmed,selected:saved.selected,lastPlayed:saved.lastPlayed,
+          pending:saved.pending,complete:saved.complete});
+      }
+      await tx.put(metaKey,state);
+      await tx.put('revision/' + lesson.id,lesson);
+      await tx.put('current-revision',lesson.id);
+      if (attempt) await tx.put(await activeAttemptKey(tx),attempt);
+      return {lesson,attempt};
+    })
+  };
+}

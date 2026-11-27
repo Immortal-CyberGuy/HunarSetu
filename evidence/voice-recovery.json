@@ -1,0 +1,43 @@
+{
+  "method": "Synthesized WAV enters browser MediaStream, AudioWorklet and production WebSocket/Vosk decoder. No physical microphone, artisan or loom was tested.",
+  "steps": [
+    {
+      "spoken": "done",
+      "confirmed": "1",
+      "lastPlayed": "2",
+      "heard": "Heard · done"
+    },
+    {
+      "spoken": "done",
+      "confirmed": "2",
+      "lastPlayed": "3",
+      "heard": "Heard · done"
+    },
+    {
+      "spoken": "done",
+      "confirmed": "3",
+      "lastPlayed": "4",
+      "heard": "Heard · done"
+    },
+    {
+      "spoken": "done",
+      "confirmed": "4",
+      "lastPlayed": "5",
+      "heard": "Heard · done"
+    },
+    {
+      "spoken": "where was I",
+      "confirmed": "4",
+      "lastPlayed": "5",
+      "heard": "Heard · where was i"
+    },
+    {
+      "spoken": "say again",
+      "confirmed": "4",
+      "lastPlayed": "5",
+      "heard": "Heard · say again"
+    }
+  ],
+  "browserErrors": [],
+  "passed": true
+}

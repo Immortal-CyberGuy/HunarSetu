@@ -1,0 +1,31 @@
+{
+  "source": "Chromium native synthetic microphone file (not room audio)",
+  "renderer": "production browser Web Audio AudioWorklet",
+  "recognizer": "real running Vosk WebSocket service",
+  "utc": "2026-11-27T15:05:42.126Z",
+  "appUrl": "http://127.0.0.1:8627",
+  "finals": [
+    {
+      "text": "done",
+      "confidence": 1,
+      "id": "490e4d7b5e4e4559be77fbe5eb6a36f9-1"
+    }
+  ],
+  "sockets": [
+    "ws://127.0.0.1:8627/ws/commands"
+  ],
+  "errors": [],
+  "frames": 234,
+  "nonSilent": 16,
+  "maxAbs": 13032,
+  "result": "passed",
+  "chromium": "149.0.7827.55",
+  "screen": {
+    "mode": "Playing call or reply",
+    "confirmed": "1",
+    "last-played": "2",
+    "response": "You marked group 1 complete. Next call: group 2.",
+    "heard": "Heard · done",
+    "warning": ""
+  }
+}

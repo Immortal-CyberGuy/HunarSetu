@@ -1,0 +1,40 @@
+# Talim Saathi
+
+A voice-first practice companion for individual carpet-weaving apprentices. A teacher records colour-and-count calls. The apprentice repeats, confirms or reviews them by voice and can recover after a break. The app keeps **the last group the learner marked complete** separate from **the last instruction actually played**. Scaler × Wispr Flow · India Runs on Voice · Inclusive education.
+
+## Run with Docker
+
+From the repository root:
+
+```sh
+docker compose up
+```
+
+Open **http://localhost:3000/** and grant microphone access. The first build fetches the pinned Python dependencies and both checksum-verified speech models, approximately 80 MB of compressed model archives in total. Leave the terminal running. On subsequent runs use the built image. Stop with `docker compose down`. No API keys or .env file are required. Host 3000 maps to container port 8000. If that host port is occupied, change only the left side of the mapping and open that new URL. Browser-stored lessons are scoped to the origin.
+
+On Windows with Python 3.11, `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1` installs a project-local environment, obtains the models, and starts the same app on localhost. First setup needs internet. Desktop Chromium is the primary target. A phone accessing a remote host needs HTTPS for microphone access. The operating system and browser may each request mic permission.
+
+## Try it
+
+Start the sample. After four groups are confirmed, hear the fifth, stop and reopen. Ask **“Where was I?”** The response identifies group four as confirmed and group five as last played. The learner checks their yarn and asks for a repeat. [Reviewer walkthrough](docs/reviewer.md)
+
+## Implementation
+
+- Browser ES modules manage practice, teacher recording, consent, audio playback and local revisions. IndexedDB stores clips and progress in the current browser profile. The sample and bilingual reply phrases are bundled.
+- FastAPI and Uvicorn serve the UI and `/ws/commands`. Vosk transcribes incoming 16 kHz PCM in memory in the selected English or Hindi configuration. Silence, an unclear utterance and a negated completion must leave the place unchanged. ASR accuracy depends on the speaker, mic and background.
+- `/healthz` reports process health. `/readyz` reports model availability. On a hosted copy microphone audio travels to that host for recognition; teacher recordings and practice data remain in the browser. Clearing browser data clears locally saved work.
+- From a fresh checkout run `npm test` for deterministic state/intent checks. The GitHub Actions workflow additionally builds the container and verifies that the home page, sample clip and recognition models are accessible. The authoritative record of locally executed tests is in the project tracker and evidence directory.
+- The app uses no external inference API. Hosting, bandwidth and installation downloads still carry operational costs. An unrecognised command can be retried or entered with the corresponding control.
+
+See [model details](server/MODELS.md), [audio attribution](CREDITS.md) and the [parent tracker](./02%20-%20Product%20Specification%20and%20Submission%20Checklist.md).
+
+## Workshop tools
+
+Open **Workshop tools** on Home to work with multiple local learners and motifs. Each learner has independent progress. A teacher can add an observation after inspecting a physical sample; observations are stored separately from learner confirmations. Search lessons, review revision history, test a personal command phrase, and export or import a portable lesson package. Including a learner's progress in an export is an explicit choice. A damaged saved attempt can be archived to allow a fresh start while preserving the teacher's recordings.
+
+## Submission artifacts and evidence
+
+- [Local demonstration video](release/Talim-Saathi-Demo.mp4) — actual running app with labeled synthesized microphone input.
+- [Searchable pitch deck](release/Talim-Saathi-Pitch.pdf) — seven pages.
+- [Test results and reproducible commands](docs/validation.md).
+- [Exact phase status and items that need the owner](./02%20-%20Product%20Specification%20and%20Submission%20Checklist.md).

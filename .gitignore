@@ -1,0 +1,10 @@
+.venv/
+.model-cache/
+models/
+__pycache__/
+*.py[cod]
+node_modules/
+.env
+.playwright/
+test-results/
+*.log

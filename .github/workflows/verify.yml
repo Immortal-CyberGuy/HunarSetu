@@ -1,0 +1,28 @@
+name: Verify reviewer startup
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  clean-start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test command and progress rules
+        run: node --test tests/core*.mjs
+      - name: Start the public build with default configuration
+        run: docker compose up --build --detach --wait
+      - name: Check home, both models and sample audio
+        run: |
+          curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://localhost:3000/readyz
+          curl -fsS http://localhost:3000/ | grep -F 'Talim Saathi'
+          curl -fsS http://localhost:3000/assets/sample/5.wav -o /tmp/talim-five.wav
+          python -c "import wave; assert wave.open('/tmp/talim-five.wav').getnframes() > 1000"
+      - name: Exercise actual model inside the running container
+        run: |
+          docker compose exec -T app python -m unittest discover -s tests -p 'backend*test.py'
+          docker compose exec -T app python tests/backend_container_smoke.py
+      - name: Recognize speech with container networking disabled
+        run: docker run --rm --network none "$(docker compose images -q app)" python tests/offline_roundtrip.py
+      - if: always()
+        run: docker compose logs --tail 60 && docker compose down

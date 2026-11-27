@@ -1,0 +1,50 @@
+{
+  "method": "Recorded synthetic 16kHz PCM sent in 20ms frames at real-time pace. Time from sending last above-threshold audio frame to decoder final on local WebSocket; excludes browser playback and voice output.",
+  "platform": "Windows-10-10.0.26200-SP0",
+  "rows": [
+    {
+      "file": "done.wav",
+      "expected": "done",
+      "recognized": "done",
+      "matched": true,
+      "ms": 1938
+    },
+    {
+      "file": "say-again.wav",
+      "expected": "say again",
+      "recognized": "say again",
+      "matched": true,
+      "ms": 5469
+    },
+    {
+      "file": "where-was-I.wav",
+      "expected": "where was i",
+      "recognized": "where was i",
+      "matched": true,
+      "ms": 1578
+    },
+    {
+      "file": "done.wav",
+      "expected": "done",
+      "recognized": "done",
+      "matched": true,
+      "ms": 1984
+    },
+    {
+      "file": "say-again.wav",
+      "expected": "say again",
+      "recognized": "say again",
+      "matched": true,
+      "ms": 1640
+    },
+    {
+      "file": "where-was-I.wav",
+      "expected": "where was i",
+      "recognized": "where was i",
+      "matched": true,
+      "ms": 2875
+    }
+  ],
+  "medianMs": 1961.0,
+  "slowestMs": 5469
+}

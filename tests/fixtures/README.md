@@ -1,0 +1,1 @@
+The two WAVs contain newly synthesized utterances “done” and “not done,” spoken by the Windows David desktop voice. They were generated specifically as smoke-test fixtures, exported as 16 kHz mono PCM16. They contain no recorded person. They are test inputs rather than evidence of human usability.
