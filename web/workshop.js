@@ -2,6 +2,7 @@ import {openStore} from './store.js';
 import {validateAlias,parseCommand} from './core.js';
 import {packLesson,unpackLesson} from './transfer.js';
 import {sampleLesson} from './copy.js';
+import {showSharedLesson, wirePublishing, updateShareSelection} from './lesson-links.js';
 
 const $ = id => document.getElementById(id);
 const msg = text => { $('feedback').textContent = text; };
@@ -60,6 +61,13 @@ async function refresh() {
   $('notes').replaceChildren();
   for(const item of workspace.observations.slice().reverse()) {
     addLine($('notes'),new Date(item.at).toLocaleString()+' · '+item.result+' · '+item.confirmed+' confirmed at inspection'+(item.note?' · '+item.note:''));
+  }
+  const activeBook=workspace.books.find(book=>book.id===workspace.activeBook);
+  updateShareSelection(activeBook);
+  $('revisions').replaceChildren();
+  for (const revision of await database.revisionHistory(workspace.activeBook)) {
+    addLine($('revisions'),revision.title+' · '+revision.groups+' groups · '+revision.teacherCalls+' teacher calls'+
+      (revision.recordedAt?' · '+new Date(revision.recordedAt).toLocaleString():''));
   }
   displayAliases();
 }
@@ -126,13 +134,20 @@ form('import',async(f,formEl)=>{
   await database.importAsNew(lesson,attempt);
   formEl.reset();msg('Imported as a separate motif for the selected learner.');
 });
-try {
-  database=await openStore(sampleLesson);
-  await refresh();
-  $('workspace').hidden=false;
-} catch(error) {
-  $('recovery').hidden=!database;
-  msg('Workshop tools need readable device storage. '+error.message+' Return to Home for session-only practice.');
+const sharedId=new URLSearchParams(location.search).get('lesson');
+if (sharedId !== null) {
+  await showSharedLesson(sharedId,()=>openStore(sampleLesson),msg);
+} else {
+  try {
+    database=await openStore(sampleLesson);
+    wirePublishing(database,perform,msg);
+    await refresh();
+    $('workspace').hidden=false;
+    if (location.hash==='#share') $('share').scrollIntoView();
+  } catch(error) {
+    $('recovery').hidden=!database;
+    msg('Workshop tools need readable device storage. '+error.message+' Return to Home for session-only practice.');
+  }
 }
 
 $('recover').addEventListener('click',async()=>{

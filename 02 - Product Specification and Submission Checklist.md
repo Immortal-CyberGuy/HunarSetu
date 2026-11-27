@@ -6,7 +6,7 @@
 
 ## Parent project tracker
 
-**Last reconciled:** 27 November 2026 · **Current checkpoint:** P5 · local release ready; P6 · awaiting publication. Open http://127.0.0.1:3000/. Native Desktop suites passed (13 core, 9 backend); local-language models and loopback-only speech checks passed. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop software is implemented; P10 field rollout requires genuine participants.
+**Last reconciled:** 27 November 2026 · **Current checkpoint:** P5 · local release ready; P6 · awaiting publication. Open http://127.0.0.1:3000/. Native Desktop suites passed (16 JavaScript, 14 backend). See master-to-learner evidence below. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. Mid-practice storage recovery is still open. P10 awaits a workshop pilot.
 
 [Open the detailed Product Requirements Document](./03%20-%20Talim%20Saathi%20Product%20Requirements%20Document.md) for the approved planning baseline, screens, voice and data contracts, technology choices, acceptance cases, deployment and dependency graph. [Hackathon scope and status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md) holds the event context. This parent owns delivery status, decisions, blockers, evidence and submission links.
 
@@ -20,8 +20,8 @@
 | W06 | P2 · Integrate spoken commands | W03, W05 | Verified with recorded speech | evidence/voice-recovery.json and evidence/native-microphone.json; test input was synthesized, original UI/worklet/decoder. |
 | W07 | P3 · Teacher recording and revisions | W02, W04 | Verified | Chromium recorded/previewed fake-device teacher audio, saved a replacement and preserved the prior attempt revision. |
 | W08 | P3 · Languages and accessibility | W06 | Verified with limitations | Hindi/English UI and responses plus keyboard, zoom and 375px layout tested. server/SPEECH_TESTS.md records weaker Hindi recognition. |
-| W09 | P3 · Failure handling | W05, W06, W07 | Verified in targeted cases | Chromium tests cover denied mic/storage, writer conflict, damaged-attempt archive and failed next clip; see tests/BROWSER-RESULTS.md. |
-| W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | Desktop npm test: 13/13; backend: 9/9. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
+| W09 | P3 · Failure handling | W05, W06, W07 | Partially verified | Startup storage fallback, writer conflict, damaged-attempt archive and failed clips were exercised. A save failure during practice pauses the session. Add explicit session-only continuation at that point and test a failed write after successful startup. |
+| W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | Desktop npm test 16/16 and backend 14/14. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
 | W11 | P4 · Impact evidence and launch narrative | W01, W06 | Engineering evidence ready; pilot pending | Software recovery proven with recorded input. Real apprentice comparison, physical observation and market adoption remain prospective. |
 | W12 | P5 · Public release candidate | W10 | Local release ready; public CI pending | Local Git source and localhost preview ready. Public repo and actual clean-container CI remain open. |
 | W13 | P5 · Publish video and export deck | W11, W12 | Local assets verified; YouTube and state pending | Searchable release/Talim-Saathi-Pitch.pdf: 7 pages, 78,819 bytes. release/Talim-Saathi-Demo.mp4: 51.669 s, H.264/AAC, synthesized microphone identified. |
@@ -40,12 +40,21 @@
 
 | Product phase | Current evidence | What remains |
 |---|---|---|
-| P7 · Lessons and pilot | Local library supports search, language, revision history and independent short motifs. | An actual teacher and apprentices for validation. |
+| P7 · Lessons and pilot | Local library supports search, language and independent short motifs. The workshop displays saved revision history after reload. | Run the teacher and apprentice pilot. |
 | P8 · Shared learning | Independent learner × motif progress and teacher observations pass IndexedDB tests. | Feedback on shared devices in the field. |
-| P9 · Transfer and aliases | Portable lesson packages, optional progress and checked personal command phrases pass browser tests. | Wider speaker coverage for additional language packs. |
+| P9 · Transfer and aliases | Portable packages retain recorded audio and video. Learner links distribute a saved revision to other browsers. Optional progress remains a file-export choice. | Wider speaker coverage for additional language packs. |
 | P10 · Offline and rollout | Both models loaded locally. Positive/negative audio passed with Python external networking blocked. CI also defines an isolated Linux-container check. | Execute the clean Docker job and run a real workshop pilot. |
 
 **Engineering caveat:** Six synthetic English utterances timed at real-time pace gave median decoder-final latency of 1.96 seconds and a slowest of 5.47 seconds. This excludes playback of the app's response. The two-second response goal remains unverified end to end. [Latency measurements](evidence/decoder-latency.json) · [Resume instructions](docs/handoff.md) · [Release evidence](docs/validation.md)
+
+### Master recordings available to learners
+
+| Phase | Status and evidence |
+|---|---|
+| Master authoring | A master can record and preview an audio call for each group, add a camera demonstration or a short MP4/WebM, and publish the revision on the device. |
+| Sharing | From Prepare lesson, choose Share saved lesson and Create learner link. A deliberate upload stores the saved recordings in a persistent volume on the app host. A link contains lesson media only. The file export/import route also works with video. |
+| Learner practice | In a separate Chromium profile the learner opened the link, played the recorded material, returned from the video without advancing, and confirmed a group. Reopening the same link reused the local copy and retained progress with the download endpoint blocked. An unavailable link showed recovery guidance. Run `node tests/lesson-sharing.cjs` using the project Python environment and Playwright. |
+| Release | The 16 JavaScript and 14 backend tests passed. The workshop regression passed. Repeated close/reopen stress runs on this revision hit a microphone readiness timeout and a spoken-reply timeout. The dedicated learner-link recovery test passed. Cross-profile recording tests used Chromium's simulated camera and microphone. A real phone over shared HTTPS, real speakers in a workshop and a clean Linux Docker run remain open. The local pitch and demo predate this feature. |
 
 ## Implementation checkpoint history
 
@@ -53,7 +62,7 @@
 
 - **Final local code checkpoint** — bbe6cb648aa5. Source, tests, local MP4 and PDF are committed. Public releases pending.
 
-- **P5 · local release ready; P6 · awaiting publication** — Open http://127.0.0.1:3000/. Native Desktop suites passed (13 core, 9 backend); local-language models and loopback-only speech checks passed. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop software is implemented; P10 field rollout requires genuine participants.
+- **P5 · local release ready; P6 · awaiting publication** — Open http://127.0.0.1:3000/. Native Desktop suites passed (16 JavaScript, 14 backend). See master-to-learner evidence below. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. Mid-practice storage recovery is still open. P10 awaits a workshop pilot.
 
 - **P4 · integrated release tests passed** — The recorded-input real browser and Vosk flow passed 4 confirmations, reopen, status and repeat. 13 core tests, 9 backend tests and two Chromium suites passed. The human learner comparison and OS-level Docker engine check remain open. See docs/validation.md. Next: local Git checkpoint and review release artifacts.
 

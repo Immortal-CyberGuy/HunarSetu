@@ -1,3 +1,5 @@
+import {MAX_VIDEO_BYTES as MAX_MEDIA_BYTES, validateVideoClip} from './transfer.js';
+
 export class Playback {
   constructor() { this.active = null; this.epoch = 0; }
   stop() {
@@ -130,24 +132,44 @@ export class VoiceInput {
   }
 }
 
-export async function microphoneRecorder() {
+export async function microphoneRecorder(kind = 'audio') {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) throw new Error('secure-mic');
-  const stream = await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  const camera = kind === 'video';
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio:true, video:camera ? {facingMode:{ideal:'environment'},width:{ideal:640},height:{ideal:480}} : false
+  });
   let recorder;
   try {
-    const mime = ['audio/webm;codecs=opus','audio/mp4','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-    recorder = new MediaRecorder(stream, mime ? {mimeType:mime} : undefined);
+    const types = camera ? ['video/webm;codecs=vp8,opus','video/mp4','video/webm'] : ['audio/webm;codecs=opus','audio/mp4','audio/webm'];
+    const mime = types.find(type => MediaRecorder.isTypeSupported(type));
+    if (camera && !mime) throw new Error('unsupported-video');
+    const options = mime ? {mimeType:mime} : {};
+    if (camera) options.videoBitsPerSecond = 600000;
+    recorder = new MediaRecorder(stream, options);
   } catch(e) { stream.getTracks().forEach(t=>t.stop()); throw e; }
   const chunks = [];
+  let bytes = 0;
+  let timeout;
+  const stop = () => {if (recorder.state !== 'inactive') recorder.stop();};
+  const release = () => {clearTimeout(timeout);stream.getTracks().forEach(track=>track.stop());};
   const result = new Promise((resolve,reject)=>{
-    recorder.ondataavailable = event => {if (event.data.size) chunks.push(event.data);};
-    recorder.onerror = () => {stream.getTracks().forEach(t=>t.stop()); reject(new Error('recording'));};
+    recorder.ondataavailable = ({data}) => {
+      bytes += data.size;
+      if (bytes > MAX_MEDIA_BYTES) {stop();return;}
+      if (data.size) chunks.push(data);
+    };
+    recorder.onerror = () => {release();reject(new Error('recording'));};
     recorder.onstop = () => {
-      stream.getTracks().forEach(t=>t.stop());
+      release();
       const clip = new Blob(chunks,{type:recorder.mimeType || chunks[0]?.type || 'audio/webm'});
-      if (clip.size) resolve(clip); else reject(new Error('empty'));
+      if (bytes > MAX_MEDIA_BYTES) {reject(new DOMException('Recording exceeds 8 MiB.','RecordingLimitError'));return;}
+      if (!clip.size) {reject(new Error('empty-recording'));return;}
+      try {resolve(camera ? validateVideoClip(clip) : clip);} catch(error) {reject(error);}
     };
   });
-  try { recorder.start(250); } catch(e) {stream.getTracks().forEach(t=>t.stop()); throw e;}
-  return {result, stop(){if(recorder.state !== 'inactive') recorder.stop();}, state:()=>recorder.state};
+  try {
+    recorder.start(250);
+    if (camera) timeout = setTimeout(stop,60000);
+  } catch(e) {release();throw e;}
+  return {result,stream,stop,state:()=>recorder.state};
 }

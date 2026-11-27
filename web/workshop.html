@@ -1,7 +1,12 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Workshop tools · Talim Saathi</title><link rel="stylesheet" href="/styles.css"></head>
 <body><header><a href="/" class="brand">Talim Saathi</a><nav><a href="/">Return to practice</a></nav></header>
-<main><h1>Workshop tools</h1><p>Choose who is practising and which motif to use on this device.</p>
+<main><h1 id="pageTitle">Workshop tools</h1><p id="intro">Choose who is practising and which motif to use on this device.</p>
+<section id="receivedLesson" hidden aria-labelledby="receiveHeading">
+<h2 id="receiveHeading">Practise a shared lesson</h2>
+<p>Open your master’s saved lesson on this device. You can replay each group and keep your own place.</p>
+<button id="openShared" type="button" class="primary" disabled>Open lesson</button>
+</section>
 <p id="feedback" role="status" aria-live="polite"></p><div id="recovery" hidden><button id="recover" type="button">Recover a damaged practice attempt</button></div><div id="workspace" hidden>
 <section><h2>Practice setup</h2><form id="context"><label>Learner <select id="learners"></select></label><label>Find a motif <input id="filterBooks" type="search" placeholder="Search saved titles"></label><label>Motif <select id="books"></select></label><button>Use this combination</button></form><p id="progress"></p><details><summary>Selected motif revision history</summary><ol id="revisions"></ol></details><a href="/">Open practice</a></section>
 <section><h2>Add to this device</h2><form id="profile"><label>Learner name <input name="name" maxlength="80" required></label><button>Add learner</button></form>
@@ -10,6 +15,11 @@
 <section><h2>Teacher inspection</h2><p>Inspect the physical sample before writing a note. This does not change learner-confirmed progress.</p><form id="inspection"><label>Inspection <select name="result"><option>Matches motif</option><option>Needs another look</option></select></label><label>Teacher note <input name="note" maxlength="500"></label><button>Save inspection</button></form><ul id="notes"></ul></section>
 <section><h2>Command phrases</h2><p>Add a local phrase for a command. Type what the recognizer should hear, then check it before saving. Test it by voice in Practice on your own device.</p>
 <form id="phrase"><label>Recognizer language <select name="lang"><option value="en">English</option><option value="hi">Hindi</option></select></label><label>Command <select name="intent"><option value="repeat">Repeat</option><option value="back">Go back</option><option value="status">Where was I?</option><option value="done">Done</option><option value="undo">Undo</option></select></label><label>Spoken phrase <input name="phrase" maxlength="80" required></label><button id="checkPhrase" type="button">Check phrase</button><button>Save checked phrase</button></form><ul id="aliases"></ul></section>
-<section><h2>Lesson transfer</h2><p>Packages contain the saved teacher audio. Share them only with permission. Imports add a separate motif for the selected learner.</p><label><input type="checkbox" id="includeProgress"> Include this learner's active attempt and its exact lesson revision</label><button id="export" type="button">Download lesson package</button>
+<section id="share"><h2>Share a saved lesson</h2>
+<p id="shareTitle"></p><p>Anyone with the link can save this version of the calls and demonstrations. Get permission from everyone in a recording before sharing it. Your learners’ progress and your inspection notes stay on this device.</p>
+<button id="publishLink" type="button" class="primary">Create learner link</button>
+<div id="linkResult" hidden><p><label>Learner link <input id="lessonLink" type="url" readonly></label> <button type="button" id="copyLink">Copy link</button></p><p id="hostHint" class="muted"></p></div>
+</section>
+<section><h2>Lesson transfer</h2><p>Packages contain the saved teacher audio and any video demonstrations. Share them only with permission. Imports add a separate motif for the selected learner.</p><label><input type="checkbox" id="includeProgress"> Include this learner's active attempt and its exact lesson revision</label><button id="export" type="button">Download lesson package</button>
 <form id="import"><label>Package from this app <input name="file" type="file" accept=".json,application/json" required></label><button>Import as new motif</button></form></section>
 </div></main><script src="/workshop.js" type="module"></script></body></html>

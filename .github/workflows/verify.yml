@@ -9,7 +9,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Test command and progress rules
-        run: node --test tests/core*.mjs
+        run: npm test
       - name: Start the public build with default configuration
         run: docker compose up --build --detach --wait
       - name: Check home, both models and sample audio

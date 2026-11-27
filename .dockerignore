@@ -17,5 +17,6 @@
 !tests/fixtures/speech-en-not-done.wav
 !tests/backend_test.py
 !tests/backend_protocol_test.py
+!tests/backend_sharing_test.py
 
 !tests/offline_roundtrip.py

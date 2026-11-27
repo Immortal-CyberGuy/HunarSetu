@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
+import os
 import threading
 from dataclasses import dataclass
 from pathlib import Path
@@ -14,6 +15,8 @@ from uuid import uuid4
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+
+from .lesson_sharing import lesson_router
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL_NAMES = {"en": "vosk-model-small-en-in-0.4", "hi": "vosk-model-small-hi-0.22"}
@@ -108,9 +111,11 @@ def read_control(raw: str) -> dict:
     return event
 
 
-def create_app(registry: ModelRegistry | None = None) -> FastAPI:
+def create_app(registry: ModelRegistry | None = None, lesson_directory: Path | None = None) -> FastAPI:
     registry = registry or ModelRegistry(ROOT / "models")
     app = FastAPI(title="Talim Saathi", docs_url=None, redoc_url=None, openapi_url=None)
+    shared_dir = lesson_directory or Path(os.environ.get("TALIM_LESSON_DIR") or ROOT / ".shared-lessons")
+    app.include_router(lesson_router(shared_dir))
     slots = asyncio.Semaphore(6)
 
     @app.get("/healthz")

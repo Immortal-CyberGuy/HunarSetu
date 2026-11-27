@@ -1,6 +1,8 @@
 services:
   app:
     build: .
+    volumes:
+      - shared-lessons:/opt/talim/.shared-lessons
     ports:
       - "3000:8000"
     healthcheck:
@@ -9,3 +11,6 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+volumes:
+  shared-lessons:

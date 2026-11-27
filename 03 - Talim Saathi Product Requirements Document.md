@@ -155,6 +155,14 @@ Shubham owns every task. Stable work IDs below correspond to the parent tracker.
 
 **Submission contract.** Choose Round 1 extension and Inclusive education. Public original GitHub source written during the hackathon, roughly 300+ original lines, docker-compose.yml and published app port; main screen starts with no keys or .env and environment variables, if used, are described in .env.example. YouTube must be public/unlisted and at most three minutes (team target about two minutes). The uploaded PDF must contain readable text, at most 30 pages and 10 MB. Cover problem/solution, users/addressable market, dependencies/costs/outages, and acquisition/growth. Optional public HTTPS link can earn a bonus. Submit by 30 November at 11:59 pm as displayed. Failed initial verification may reopen a draft before the deadline; a verified submission is final. Keep required materials accessible for 2 December results and the repo public through the finale if shortlisted. Use the parent to record actual evidence and final sign-off.
 
+## Master recordings and learner access
+
+The master records an audio call for each group. Each group can also have one optional camera demonstration or a selected MP4/WebM clip up to 8 MiB. The master previews the recording, accepts the take and publishes the lesson revision locally. Creating a learner link is a separate deliberate action that uploads the saved calls and demonstrations to this app host. A package file also supports handoff between devices.
+
+A learner opens the link and explicitly saves the shared revision to their library. Opening it again uses the existing local copy with the current learner's progress. Another learner can practise the same material independently. During a demonstration the speech recognizer pauses. Closing or finishing the video leaves the selected group, last call played and confirmed group intact. Later edits can be issued under a new link. Links grant access to anyone who has them and contain lesson media only.
+
+**Acceptance.** Use separate browser profiles. Capture an audio call and a demonstration, publish the revision, obtain a link, and play both on the learner profile. Watch the video, confirm the group, and reopen the link. The lesson should appear once and the last confirmation should survive.
+
 ## 10. Full-product phases after the Round 2 delivery
 
 | Phase | Depends on | Work, screens and acceptance |

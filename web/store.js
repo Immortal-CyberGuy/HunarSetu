@@ -1,4 +1,5 @@
 import {newAttempt, uniqueId, validateAttempt} from './core.js';
+import {validateVideoClip} from './transfer.js';
 
 export class ConflictError extends Error {
   constructor(message = 'Practice changed in another tab. Reload the saved place before trying again.') {
@@ -23,6 +24,7 @@ function validLesson(lesson) {
     if (!group || !((typeof group.url === 'string' && group.url.trim()) || (group.blob instanceof Blob && group.blob.size > 0))) {
       throw new Error('Each group needs a playable sample or a nonempty teacher recording.');
     }
+    if (group.video != null) validateVideoClip(group.video);
   }
   return lesson;
 }
@@ -62,6 +64,7 @@ function makeAPI(run, close) {
     addLearner: changesSelection(workspace.addLearner),
     forkLesson: changesSelection(workspace.forkLesson),
     importAsNew: changesSelection(workspace.importAsNew),
+    openShared: changesSelection(workspace.openShared),
     load: () => run('readonly', async tx => {
       lastLoadedKey=await activeAttemptKey(tx);
       const attempt = await storedAttempt(tx);

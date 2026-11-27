@@ -6,10 +6,11 @@ COPY scripts/fetch_models.py scripts/fetch_models.py
 RUN python scripts/fetch_models.py
 COPY server/ server/
 COPY web/ web/
-COPY tests/backend_recognition.py tests/backend_container_smoke.py tests/backend_test.py tests/backend_protocol_test.py tests/
+COPY tests/backend_recognition.py tests/backend_container_smoke.py tests/backend_test.py tests/backend_protocol_test.py tests/backend_sharing_test.py tests/
 COPY tests/fixtures/speech-en-done.wav tests/fixtures/speech-en-not-done.wav tests/fixtures/
 # Vosk resolves Path.home() on import. Give the unprivileged process an actual passwd entry.
 RUN groupadd --system --gid 65532 talim && useradd --system --uid 65532 --gid 65532 --home-dir /opt/talim --no-create-home talim
+RUN install -d -m 0700 -o talim -g talim /opt/talim/.shared-lessons
 USER talim:talim
 RUN python -B -c "from server.app import ROOT, ModelRegistry; registry = ModelRegistry(ROOT / 'models'); registry.recognizer('en'); registry.recognizer('hi')"
 COPY tests/offline_roundtrip.py tests/offline_roundtrip.py

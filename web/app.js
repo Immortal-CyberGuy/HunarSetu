@@ -2,6 +2,7 @@ import {openStore,makeMemoryStore} from './store.js';
 import {transition,parseCommand} from './core.js';
 import {Playback,VoiceInput,microphoneRecorder} from './audio.js';
 import {sampleLesson,strings,numberKeys} from './copy.js';
+import {showVideo,dismissVideo,checkUploadedVideo} from './lesson-video.js';
 
 const app = document.querySelector('#app');
 const nav = document.querySelector('#nav');
@@ -14,7 +15,7 @@ let db,lesson=sampleLesson,attempt=null,settings={},screen='home',temporary=fals
 let editor=null,rec=null,take=null,recIndex=null,recTime=0,recTick=null,dirty=false,recProm=null,recGeneration=0;
 let session=false,manual=false,busy=false,mode='paused',warning='',response='',heard='',unclear=0,generation=0;
 let lockRelease=null,editingClose=false,failedSave=false,editorLoading=false,lockPending=false;
-let pendingFocus=null;
+let pendingFocus=null,recKind='audio';
 function L(){return settings.replyLanguage==='hi'?'hi':'en';}
 function lang(){return settings.commandLanguage==='hi'?'hi':'en';}
 function t(){return strings[L()];}
@@ -75,20 +76,27 @@ function renderPractice(){
     warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
     '<section><p id="mode" class="mode">'+esc(c[mode]||mode)+'</p><div class="status-grid"><div class="tile"><span>'+esc(c.confirmed)+'</span><strong id="confirmed">'+esc(displayCount(a.confirmed))+'</strong></div><div class="tile"><span>'+esc(c.played)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div>'+
     '<p class="eyebrow">'+esc(c.selected)+' '+a.selected+' / '+a.total+'</p><p class="call">'+esc(clip?.transcript||c.customTranscript)+'</p><p class="statusline" id="response">'+esc(response)+'</p><small id="heard">'+(heard?esc(c.heard+' · '+heard):'')+'</small></section>'+
-    '<section><h2>'+esc(c.chooseMode)+'</h2><div class="actions">'+cmd('repeat',c.repeat)+cmd('done',c.done,'primary')+cmd('back',c.back)+cmd('status',c.where)+cmd('undo',c.undo)+'</div>'+
+    '<section><h2>'+esc(c.chooseMode)+'</h2><div class="actions">'+cmd('repeat',c.repeat)+cmd('done',c.done,'primary')+cmd('back',c.back)+cmd('status',c.where)+cmd('undo',c.undo)+(clip?.video ? button('watch-video',c.watchVideo,'',busy?'disabled':'') : '')+'</div>'+
     '<div class="actions spacer">'+(session?button('pause',c.stop):button('continue',c.resume,'primary'))+(session&&manual?button('enable',c.mic):'')+(failedSave?button('reload',c.reload):'')+(a.complete?button('restart',c.restart):'')+'</div>'+
-    '<details><summary>'+esc(c.quick)+'</summary><p>'+esc(c.helpText)+'</p><p>'+esc(c.privacy)+'</p></details></section>');
+    '<details><summary>'+esc(c.quick)+'</summary><p>'+esc(c.helpText)+' '+esc(c.videoHelp)+'</p><p>'+esc(c.privacy)+'</p></details></section>');
 }
 function renderEditor(){
   const c=t();
   if(editorLoading||!editor){keepFocus('<h1>'+esc(c.lessonEditor)+'</h1>'+warningBox()+'<p>'+esc(c.working)+'</p>');return;}
   keepFocus('<p class="eyebrow">'+esc(c.teacherHint)+'</p><h1>'+esc(c.lessonEditor)+'</h1><p>'+esc(c.editorHint)+'</p>'+warningBox()+
-   '<section><label class="form-grid">'+esc(c.title)+'<input id="lesson-title" maxlength="100" value="'+esc(editor.title)+'"></label>'+
+   '<section><label class="form-grid">'+esc(c.title)+'<input id="lesson-title" maxlength="80" value="'+esc(editor.title)+'"></label>'+
    editor.groups.map((clip,i)=>'<div class="row"><div><strong>'+esc(c.group)+' '+(i+1)+'</strong><p class="muted">'+esc(clip.source==='teacher'?c.teacherAudio:c.sample)+(clip.transcript?' · '+esc(clip.transcript):'')+'</p></div><div class="actions">'+
     button('preview-'+i,c.preview,'',recIndex!==null?'disabled':'')+button('record-'+i,clip.source==='teacher'?c.replace:c.record,'',recIndex!==null?'disabled':'')+'</div>'+
-    (recIndex===i?'<div class="panel"><p id="rec-status">'+esc(rec?c.recording+' · '+Math.max(0,Math.floor((Date.now()-recTime)/1000))+' '+c.seconds:take?c.draftPreview:c.working)+'</p><div class="actions">'+
-     (rec?button('stop-rec',c.stopRec,'primary'):take?button('preview-take',c.preview)+button('use-take',c.use,'primary')+button('retake',c.retake):'')+button('discard-take',c.cancel)+'</div></div>':'')+'</div>').join('')+
-    '<p class="muted">'+esc(dirty?c.unsaved:c.noneChanges)+'</p><div class="actions">'+button('publish',c.save,'primary',(!dirty||recIndex!==null)?'disabled':'')+button('restore',c.original,'',recIndex!==null?'disabled':'')+'</div></section>');
+    '<details class="video-author" '+(recIndex===i&&recKind==='video'?'open':'')+'><summary>'+esc(clip.video?c.editVideo:c.addVideo)+'</summary><p class="muted">'+esc(c.videoHint)+'</p><div class="actions">'+
+     button('camera-'+i,c.camera,'',recIndex!==null?'disabled':'')+
+     '<label>'+esc(c.chooseVideo)+'<input type="file" id="video-file-'+i+'" data-video-group="'+i+'" accept="video/mp4,video/webm" '+(recIndex!==null?'disabled':'')+'></label>'+
+     (clip.video?button('video-preview-'+i,c.previewVideo,'',recIndex!==null?'disabled':'')+button('video-remove-'+i,c.removeVideo,'',recIndex!==null?'disabled':''):'')+'</div></details>'+
+    (recIndex===i?'<div class="panel">'+(rec&&recKind==='video'?'<video class="camera-monitor" id="camera-monitor" muted autoplay playsinline></video>':'')+'<p id="rec-status">'+esc(rec?c.recording+' · '+Math.max(0,Math.floor((Date.now()-recTime)/1000))+' '+c.seconds:take?(recKind==='video'?c.videoReady:c.draftPreview):c.working)+'</p><div class="actions">'+
+     (rec?button('stop-rec',c.stopRec,'primary'):take?button('preview-take',recKind==='video'?c.previewVideo:c.preview)+button('use-take',recKind==='video'?c.useVideo:c.use,'primary')+button('retake',c.retake):'')+button('discard-take',c.cancel)+'</div></div>':'')+'</div>').join('')+
+    '<p class="muted">'+esc(dirty?c.unsaved:c.noneChanges)+'</p><div class="actions">'+button('publish',c.save,'primary',(!dirty||recIndex!==null)?'disabled':'')+button('restore',c.original,'',recIndex!==null?'disabled':'')+'</div></section>'+
+    '<a href="/workshop.html#share">'+esc(L()==='hi'?'सहेजा हुआ पाठ साझा करें':'Share saved lesson')+'</a>');
+  const monitor=document.querySelector('#camera-monitor');
+  if(monitor&&rec)monitor.srcObject=rec.stream;
 }
 async function ask(title,msg){
   if(dialog.open)return false;
@@ -100,7 +108,7 @@ async function ask(title,msg){
   return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true}));
 }
 function pauseSession(){
-  generation++; session=false;busy=false;voice.stop();player.stop();mode='paused';manual=false;
+  generation++; session=false;busy=false;voice.stop();player.stop();dismissVideo();mode='paused';manual=false;
   lockRelease?.();lockRelease=null;
 }
 async function writer(){
@@ -206,12 +214,29 @@ async function perform(action,eventId){
     }
   }
 }
+async function watchDemonstration() {
+  if(screen!=='practice'||busy||!attempt)return;
+  const clip=lesson.groups[attempt.selected-1]?.video;
+  if(!clip){setResponse(t().missingVideo);return;}
+  const epoch=generation;
+  const wasListening=session&&!manual;
+  busy=true;voice.pause();player.stop();mode='paused';render();
+  try {await showVideo(clip,t(),attempt.selected,true);}
+  finally {
+    if(epoch===generation && screen==='practice'){
+      busy=false;mode=session?(manual?'waiting':'listening'):'paused';render();
+      if(wasListening && session && !document.hidden)voice.listen(lang());
+      document.querySelector('[data-action="watch-video"]')?.focus({preventScroll:true});
+    }
+  }
+}
 function voiceCommand(text,confidence,eventId){
   if(!session||busy||manual)return;
   heard=text;let action=parseCommand(text,confidence,settings.commandAliases?.[lang()]);
   const heardRepeat=/repeat|again|फिर से|रिपीट|phir se|दोहराओ/i.test(text);
   const heardDone=/\bdone\b|हो गया|ho gaya|पूरा/i.test(text);
   if(action==='unclear'&&heardRepeat&&heardDone)action='choice';
+  if(action==='demonstration'){watchDemonstration().catch(()=>setWarning(t().videoPlaybackError));return;}
   perform(action,eventId);
 }
 async function startSession(fresh=false,manualOnly=false){
@@ -235,25 +260,37 @@ function clearRecording(){
   recGeneration++; clearInterval(recTick);recTick=null;
   if(rec)rec.stop();rec=null;take=null;recIndex=null;recProm=null;
 }
-async function beginRecord(i){
+async function beginRecord(i,kind='audio'){
   if(!editor||i<0||i>=editor.groups.length)return;
   clearRecording();player.stop();
-  recIndex=i;const token=recGeneration;warning='';render();
+  recIndex=i;recKind=kind;const token=recGeneration;warning='';render();
   try{
-    const entry=await microphoneRecorder();
+    const entry=await microphoneRecorder(kind);
     if(token!==recGeneration||screen!=='teacher'){entry.result.catch(()=>{});entry.stop();return;}
     rec=entry;recTime=Date.now();recProm=entry.result.then(blob=>{
       if(token!==recGeneration)return;
-      clearInterval(recTick);recTick=null;rec=null;take=blob;render();announce(t().draftPreview);
-    }).catch(()=>{
-      if(token!==recGeneration)return;clearRecording();setWarning(t().recordFail);render();
+      clearInterval(recTick);recTick=null;rec=null;take=blob;render();announce(kind==='video'?t().videoReady:t().draftPreview);
+    }).catch(error=>{
+      if(token!==recGeneration)return;
+      clearRecording();setWarning(error.name==='RecordingLimitError'?t().clipLimit:kind==='video'?t().videoFailed:t().recordFail);render();
     });
     recTick=setInterval(()=>{
       const active=document.querySelector('#rec-status');
       if(active)active.textContent=t().recording+' · '+Math.floor((Date.now()-recTime)/1000)+' '+t().seconds;
     },500);render();
   }catch{
-    if(token===recGeneration){clearRecording();setWarning(t().recordFail);render();}
+    if(token===recGeneration){clearRecording();setWarning(kind==='video'?t().videoFailed:t().recordFail);render();}
+  }
+}
+async function chooseVideo(index,file){
+  if(!file||screen!=='teacher'||!editor||recIndex!==null||!editor.groups[index])return;
+  player.stop();recIndex=index;recKind='video';const token=++recGeneration;warning='';render();
+  try {
+    await checkUploadedVideo(file);
+    if(token!==recGeneration||screen!=='teacher')return;
+    take=file;render();announce(t().videoReady);
+  }catch{
+    if(token===recGeneration){clearRecording();setWarning(t().badVideo);render();}
   }
 }
 async function openEditor(){
@@ -270,7 +307,7 @@ async function preview(clip){
 }
 async function publish(){
   if(!editor||recIndex!==null||!dirty)return;
-  if(!editor.title.trim()){setWarning(t().draftEmpty);return;}
+  if(!editor.title.trim() || editor.title.trim().length>80){setWarning(t().draftEmpty);return;}
   try{
     const revision=await db.publishLesson(editor.base,editor.title,editor.groups);
     editor.base=revision.id;dirty=false;warning='';await refresh();
@@ -294,6 +331,17 @@ async function route(next,push=true,force=false){
   }catch(e){warning=t().screenError;render();}
 }
 async function handle(action){
+  if(action.startsWith('camera-')){await beginRecord(Number(action.slice(7)),'video');return;}
+  if(action.startsWith('video-preview-')){
+    const index=Number(action.slice(14)),clip=editor?.groups[index]?.video;
+    if(clip){player.stop();await showVideo(clip,t(),index+1);}
+    return;
+  }
+  if(action.startsWith('video-remove-')){
+    const index=Number(action.slice(13)),group=editor?.groups[index];
+    if(group?.video){delete group.video;dirty=true;render();setWarning(t().videoChanged);}
+    return;
+  }
   if(action.startsWith('preview-')&&action!=='preview-take'){
     const clip=editor?.groups[Number(action.slice(8))];if(clip)await preview(clip.blob||clip.url);return;
   }
@@ -316,10 +364,19 @@ async function handle(action){
     case 'pause': pauseSession();setResponse(t().readyStart);render();break;
     case 'stop-rec': rec?.stop();break;
     case 'discard-take': clearRecording();player.stop();render();break;
-    case 'retake': if(recIndex!==null)await beginRecord(recIndex);break;
-    case 'preview-take': if(take)await preview(take);break;
+    case 'retake': if(recIndex!==null)await beginRecord(recIndex,recKind);break;
+    case 'watch-video': await watchDemonstration();break;
+    case 'preview-take':
+      if(take && recKind==='video'){player.stop();await showVideo(take,t(),recIndex+1);}
+      else if(take)await preview(take);
+      break;
     case 'use-take':
-      if(take&&recIndex!==null){editor.groups[recIndex]={blob:take,source:'teacher',transcript:''};dirty=true;clearRecording();player.stop();render();setWarning(t().audioChanged);}
+      if(take&&recIndex!==null){
+        const group=editor.groups[recIndex],video=recKind==='video';
+        if(video)group.video=take;
+        else {delete group.url;group.blob=take;group.source='teacher';group.transcript='';}
+        dirty=true;clearRecording();player.stop();render();setWarning(video?t().videoChanged:t().audioChanged);
+      }
       break;
     case 'publish': await publish();break;
     case 'restore':
@@ -342,6 +399,8 @@ document.addEventListener('input',event=>{
   if(publish)publish.disabled=recIndex!==null;
 });
 document.addEventListener('change',async event=>{
+  const index=event.target.dataset.videoGroup;
+  if(index!==undefined){await chooseVideo(Number(index),event.target.files?.[0]);return;}
   const field=event.target.dataset.pref;
   if(!['commandLanguage','replyLanguage','spokenFeedback'].includes(field))return;
   try{settings=await db.setSettings({[field]:event.target.value});render();}catch{setWarning(t().storeError);}
@@ -354,6 +413,7 @@ window.addEventListener('pageshow',event=>{if(event.persisted)location.reload();
 document.addEventListener('visibilitychange',()=>{
   if(document.visibilityState==='hidden'){
     if(screen==='practice'&&session){pauseSession();response=t().readyStart;render();}
+    dismissVideo();
     if(screen==='teacher'&&rec)rec.stop();
   }
 });

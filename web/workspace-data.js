@@ -29,6 +29,18 @@ export async function writtenRevision(tx, lesson) {
   await tx.put('current-revision',lesson.id);
 }
 
+async function selectBook(tx, state, book) {
+  state.activeBook = book.id;
+  await tx.put(metaKey,state);
+  await tx.put('current-revision',book.revisionId);
+}
+
+function checkShareId(shareId) {
+  if (typeof shareId !== 'string' || !/^[A-Za-z0-9_-]{16,128}$/.test(shareId)) {
+    throw new Error('Invalid shared lesson link.');
+  }
+}
+
 function cleanName(value) {
   if (typeof value !== 'string' || !value.trim() || value.trim().length > 80) throw new Error('Use a name between 1 and 80 characters.');
   return value.trim();
@@ -62,8 +74,7 @@ export function workspaceAPI(run, current, validLesson) {
       const state = await read(tx);
       const book = state.books.find(item => item.id === bookId);
       if (!book || !state.learners.some(item => item.id === learnerId)) throw new Error('That learner or motif is no longer available.');
-      await tx.put(metaKey,{...state,activeLearner:learnerId,activeBook:bookId});
-      await tx.put('current-revision',book.revisionId);
+      await selectBook(tx,{...state,activeLearner:learnerId},book);
     }),
     addLearner: name => run('readwrite',async tx => {
       const state = await read(tx);
@@ -112,13 +123,32 @@ export function workspaceAPI(run, current, validLesson) {
       const lesson = attempt ? await tx.get('revision/' + attempt.revisionId) : await current(tx);
       return {lesson:validLesson(lesson),attempt:attempt ? validateAttempt(attempt) : null};
     }),
-    // Every import creates a new book and a new attempt ID; existing learners and work remain intact.
-    importAsNew: (incoming, saved) => run('readwrite',async tx => {
+    openShared: shareId => run('readwrite',async tx => {
+      checkShareId(shareId);
       const state = await read(tx);
+      const book = state.books.find(item => item.sharedId === shareId);
+      if (!book) return false;
+      await selectBook(tx,state,book);
+      return true;
+    }),
+    // File imports always get their own book. Link imports reuse the local copy across learners.
+    importAsNew: (incoming, saved, shareId = null) => run('readwrite',async tx => {
+      const state = await read(tx);
+      if (shareId !== null) {
+        checkShareId(shareId);
+        if (saved != null) throw new Error('A shared lesson cannot include learner progress.');
+        const existing = state.books.find(item => item.sharedId === shareId);
+        if (existing) {
+          await selectBook(tx,state,existing);
+          const attempt = (await tx.get(await activeAttemptKey(tx))) ?? null;
+          const lesson = await tx.get('revision/' + (attempt?.revisionId ?? existing.revisionId));
+          return {lesson:validLesson(lesson), attempt:attempt ? validateAttempt(attempt) : null};
+        }
+      }
       const lesson = validLesson({id:uniqueId(),title:cleanName(incoming.title),language:incoming.language || 'und',groups:incoming.groups,recordedAt:new Date().toISOString()});
       const book = {id:uniqueId(),title:lesson.title,revisionId:lesson.id};
+      if (shareId !== null) book.sharedId = shareId;
       state.books.push(book);
-      state.activeBook = book.id;
       let attempt = null;
       if (saved) {
         if (saved.total !== lesson.groups.length) throw new Error('Attempt and motif have different sizes.');
@@ -126,9 +156,8 @@ export function workspaceAPI(run, current, validLesson) {
         attempt = validateAttempt({...base,confirmed:saved.confirmed,selected:saved.selected,lastPlayed:saved.lastPlayed,
           pending:saved.pending,complete:saved.complete});
       }
-      await tx.put(metaKey,state);
       await tx.put('revision/' + lesson.id,lesson);
-      await tx.put('current-revision',lesson.id);
+      await selectBook(tx,state,book);
       if (attempt) await tx.put(await activeAttemptKey(tx),attempt);
       return {lesson,attempt};
     })

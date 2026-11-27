@@ -1,4 +1,5 @@
 const vocabulary = {
+  demonstration: ['show me','show the video','show me the video','play the video','video dikhao','वीडियो दिखाओ','मुझे दिखाओ'],
   done: ['done', 'finished', 'complete', 'mark done', 'group done', 'ho gaya', 'ho gya', 'ho gaye', 'kaam ho gaya', 'group ho gaya', 'हो गया', 'हो गयी', 'हो गई', 'ग्रुप हो गया', 'पूरा हो गया', 'डन'],
   repeat: ['repeat', 'repeat please', 'repeat the group', 'repeat group', 'say again', 'play again', 'again', 'phir se', 'fir se', 'phirse', 'fir se bolo', 'phir se bolo', 'ek baar phir', 'ek bar fir', 'repeat karo', 'current group repeat karo', 'फिर से', 'दोहराओ', 'फिर से बोलो', 'एक बार फिर', 'रिपीट', 'रिपीट करो', 'करंट ग्रुप रिपीट करो', 'current group रिपीट करो', 'repeat करो'],
   back: ['back', 'go back', 'previous', 'previous group', 'pichhla group', 'pichla group', 'pichle group', 'पिछला ग्रुप', 'पिछला समूह', 'पीछे जाओ', 'पिछला group', 'गो बैक'],

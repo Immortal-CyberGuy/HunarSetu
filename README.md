@@ -22,11 +22,21 @@ Start the sample. After four groups are confirmed, hear the fifth, stop and reop
 
 - Browser ES modules manage practice, teacher recording, consent, audio playback and local revisions. IndexedDB stores clips and progress in the current browser profile. The sample and bilingual reply phrases are bundled.
 - FastAPI and Uvicorn serve the UI and `/ws/commands`. Vosk transcribes incoming 16 kHz PCM in memory in the selected English or Hindi configuration. Silence, an unclear utterance and a negated completion must leave the place unchanged. ASR accuracy depends on the speaker, mic and background.
-- `/healthz` reports process health. `/readyz` reports model availability. On a hosted copy microphone audio travels to that host for recognition; teacher recordings and practice data remain in the browser. Clearing browser data clears locally saved work.
+- `/healthz` reports process health. `/readyz` reports model availability. On a hosted copy microphone audio travels to that host for recognition; creating a learner link uploads the saved lesson recordings to this app host. Personal progress and teacher notes stay in the browser. Clearing browser data clears locally saved work.
 - From a fresh checkout run `npm test` for deterministic state/intent checks. The GitHub Actions workflow additionally builds the container and verifies that the home page, sample clip and recognition models are accessible. The authoritative record of locally executed tests is in the project tracker and evidence directory.
 - The app uses no external inference API. Hosting, bandwidth and installation downloads still carry operational costs. An unrecognised command can be retried or entered with the corresponding control.
 
 See [model details](server/MODELS.md), [audio attribution](CREDITS.md) and the [parent tracker](./02%20-%20Product%20Specification%20and%20Submission%20Checklist.md).
+
+## Record a lesson and give it to learners
+
+1. On Home choose **Workshop tools** to create a named motif with one to six groups. Open **Prepare lesson**. Record and preview an audio call for each group, then choose **Use this clip**.
+2. For a hand movement that needs a demonstration, expand **Add a demonstration** for that group. Record with the camera or choose an MP4 or WebM up to 8 MiB. Preview the take and choose **Use this demonstration**. **Publish lesson** saves the revision on this device.
+3. Choose **Share saved lesson** and **Create learner link**. This uploads the selected revision. Anyone with the link can open the recordings. Learner progress and teacher observations are excluded. A later edit can be shared as a new version.
+4. The learner opens the link and selects **Open lesson**, then **Start practice**. At a group with a demonstration, choose **Watch demonstration** or say “show me” while listening. Closing the clip returns to the same group. Opening the same link again selects the saved lesson and its existing progress for that learner.
+5. Other devices need an address that reaches the same running app. Use HTTPS for microphone and camera access on phones. For a file handoff, choose **Download lesson package** with the progress box clear, send the file, and import it in the learner’s Workshop tools.
+
+Shared lessons persist in the Compose volume `shared-lessons`. With the native server, the default location is `.shared-lessons/`. Each link opens a fixed revision. Clearing local browser storage removes that device’s practice history. A new link import starts a fresh attempt.
 
 ## Workshop tools
 
