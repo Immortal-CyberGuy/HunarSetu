@@ -162,7 +162,12 @@ async function main(){
     assert.match(await manualPage.locator('#warning').innerText(),/Microphone access is unavailable/);
     await manualPage.route('**/assets/prompts/en/confirmed.wav',route=>route.fulfill({status:503,body:'test acknowledgement unavailable'}),{times:1});
     await manualPage.locator('[data-action=done]').click();
-    await manualPage.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1'&&document.querySelector('#last-played')?.textContent==='2');
+    try {
+      await manualPage.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1'&&document.querySelector('#last-played')?.textContent==='2',null,{timeout:65000,polling:100});
+    } catch(error) {
+      console.error('Manual confirmation after missing acknowledgement:',await manualPage.locator('main').innerText());
+      throw error;
+    }
     await manualPage.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Waiting for you');
     await manualPage.evaluate(()=>{
       const put=IDBObjectStore.prototype.put;

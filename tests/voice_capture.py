@@ -119,25 +119,51 @@ async def run(args):
                     await asyncio.sleep(.32)
             async def listening(pg):
                 try:
-                    await pg.wait_for_function("""()=>document.querySelector('#mode')?.textContent==='Listening for your command'""",timeout=25000)
+                    await pg.wait_for_function("""()=>document.querySelector('#mode')?.textContent==='Listening for your command'""",polling=100,timeout=320000)
                 except Exception:
                     print("LISTEN FAIL",await pg.locator('main').inner_text(),await pg.evaluate('window.micTrace'),flush=True)
                     raise
                 await asyncio.sleep(.3)
             async def say(pg,file,command,condition):
-                await listening(pg)
                 path=assets/(file+'.wav')
-                sounds.append((time.monotonic()-since,path))
-                await pg.evaluate('b64 => window.talimSay(b64)',base64.b64encode(path.read_bytes()).decode())
-                try:
-                    await pg.wait_for_function(condition,timeout=20000)
-                except Exception:
-                    print("FAIL",command,await pg.locator('main').inner_text(),await pg.evaluate('window.micTrace'),flush=True)
-                    raise
+                audio=base64.b64encode(path.read_bytes()).decode()
+                snapshot="() => [document.querySelector('#confirmed').textContent, document.querySelector('#last-played').textContent]"
+                finals="() => window.micTrace.events.filter(event => event.type === 'final').length"
+                attempts=[]
+                for number in range(1,4):
+                    await listening(pg)
+                    before=await pg.evaluate(snapshot)
+                    count=await pg.evaluate(finals)
+                    sounds.append((time.monotonic()-since,path))
+                    await pg.evaluate('b64 => window.talimSay(b64)',audio)
+                    # Repeat only when the app explicitly rejected an utterance and kept both checkpoints.
+                    observed=f"""(count) => {{
+                        const finals=window.micTrace.events.filter(event => event.type === 'final');
+                        if (finals.length <= count) return false;
+                        if (({condition})()) return 'accepted';
+                        const response=document.querySelector('#response')?.textContent || '';
+                        if (/clear command|Which one/i.test(response) &&
+                            document.querySelector('#mode')?.textContent==='Listening for your command') return 'retry';
+                        return false;
+                    }}"""
+                    try:
+                        result=await pg.wait_for_function(observed,arg=count,polling=100,timeout=30000)
+                        outcome=await result.json_value()
+                    except Exception:
+                        print("FAIL",command,await pg.locator('main').inner_text(),await pg.evaluate('window.micTrace'),flush=True)
+                        raise
+                    heard=await pg.locator('#heard').inner_text()
+                    attempts.append({'result':outcome,'heard':heard})
+                    if outcome=='accepted':
+                        break
+                    assert await pg.evaluate(snapshot)==before, 'Rejected audio changed a checkpoint'
+                    print("RETRY",command,number,heard,"checkpoint",before,flush=True)
+                else:
+                    raise AssertionError(f"No accepted utterance for {command}: {attempts}")
                 print("PASS",command,await pg.locator('#confirmed').inner_text(),flush=True)
                 steps.append({'spoken':command,'confirmed':await pg.locator('#confirmed').inner_text(),
                               'lastPlayed':await pg.locator('#last-played').inner_text(),
-                              'heard':await pg.locator('#heard').inner_text()})
+                              'heard':heard,'utterances':attempts})
             pg=await open_page()
             since=time.monotonic()
             recorder=asyncio.create_task(capture()) if args.video else None

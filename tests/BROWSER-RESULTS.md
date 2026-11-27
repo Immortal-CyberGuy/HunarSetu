@@ -2,6 +2,8 @@
 
 **27 November 2026 · Windows 10.0.26200 · Chromium Headless 149.0.7827.55 · Node 20.12.2**
 
+The results in the table below describe the pre-redesign baseline. [The current studio verification records exact redesigned-browser outcomes, including the stress run cutoff and the separate passing checks.](../docs/validation.md#stress-and-failure-observations)
+
 The full browser run of `node tests/ui-smoke.cjs` exited 0. It served the shipped front end and real packaged audio over localhost. Chromium supplied a test capture device, and the WebSocket recognizer returned controlled transcripts. This isolates browser state, permissions, audio playback and teacher recording. Recognition accuracy, workshop outcomes and adoption need separate evidence.
 
 | Scenario | Observed result |
