@@ -49,6 +49,8 @@
 
 ## Implementation checkpoint history
 
+- **Fresh-clone rehearsal** — Cloned the committed project into an empty directory, checked for no .env, installed both checksum-pinned models from the verified archive cache, ran loopback-only positive/negative recognition with the existing Python environment, decoded all 40 WAVs and checked the release PDF/MP4. Linux container execution still requires the configured Docker CI.
+
 - **Final local code checkpoint** — bbe6cb648aa5. Source, tests, local MP4 and PDF are committed. Public releases pending.
 
 - **P5 · local release ready; P6 · awaiting publication** — Open http://127.0.0.1:3000/. Native Desktop suites passed (13 core, 9 backend); local-language models and loopback-only speech checks passed. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop software is implemented; P10 field rollout requires genuine participants.
