@@ -19,5 +19,8 @@ typing-inspection==0.4.5
 typing_extensions==4.16.0
 urllib3==2.8.0
 uvicorn==0.37.0
+numpy==2.2.6
+platformdirs==4.3.8
+pywhispercpp==1.5.1
 vosk==0.3.45
 websockets==15.0.1

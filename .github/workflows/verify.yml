@@ -12,12 +12,13 @@ jobs:
         run: npm test
       - name: Start the public build with default configuration
         run: docker compose up --build --detach --wait
-      - name: Check home, both models and sample audio
+      - name: Check the studio, recognition readiness and bundled audio
         run: |
           curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://localhost:3000/readyz
           curl -fsS http://localhost:3000/ | grep -F 'Talim Saathi'
+          curl -fsS http://localhost:3000/assets/lesson-example.wav -o /tmp/talim-teacher.wav
           curl -fsS http://localhost:3000/assets/sample/5.wav -o /tmp/talim-five.wav
-          python -c "import wave; assert wave.open('/tmp/talim-five.wav').getnframes() > 1000"
+          python -c "import wave; assert all(wave.open(p).getnframes() > 1000 for p in ['/tmp/talim-five.wav','/tmp/talim-teacher.wav'])"
       - name: Exercise actual model inside the running container
         run: |
           docker compose exec -T app python -m unittest discover -s tests -p 'backend*test.py'

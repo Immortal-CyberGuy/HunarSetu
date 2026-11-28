@@ -48,6 +48,7 @@ async function main() {
     await teacher.locator('#motif button').click();
     await teacher.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('New motif selected'));
     await teacher.goto(origin+'/#teacher');
+    await teacher.locator('.legacy-editor>summary').click();
     const recordTake = async action=>{
       await click(teacher,action);
       await teacher.locator('[data-action=stop-rec]').waitFor();

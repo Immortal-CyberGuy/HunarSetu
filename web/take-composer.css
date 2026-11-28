@@ -1,0 +1,34 @@
+.lesson-composer {
+  margin:0 0 1.1rem;
+  padding:clamp(1.15rem,2.5vw,2rem);
+  background:var(--surface);
+  border:1px solid var(--line);
+  border-top:3px solid var(--rust);
+  border-radius:1rem;
+}
+.lesson-composer h2,.legacy-editor>summary {font:540 clamp(1.45rem,2.2vw,2rem)/1.25 var(--serif);letter-spacing:-.035em}
+.lesson-composer>p {max-width:72ch;margin-top:.6rem}
+.take-source {display:flex;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin:1.1rem 0 .7rem}
+.take-field,.take-timeline {display:grid;gap:.35rem;min-width:0}
+.take-source .take-field {width:min(23rem,100%)}
+.lesson-composer>.actions {margin-top:.9rem}
+.take-help {font-size:.9rem;color:var(--soft-ink)}
+.take-file {position:relative;overflow:hidden;cursor:pointer}
+.take-file:focus-within {outline:3px solid var(--rust);outline-offset:3px}
+.take-file input {position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.take-name,.take-timeline {margin-block:1rem;max-width:48rem}
+.take-timeline audio {width:100%}
+.take-steps {padding:0;list-style:none;display:grid;gap:.75rem;margin:1rem 0}
+.take-steps li {border:1px solid var(--line);border-radius:.7rem;padding:1rem;display:grid;gap:.7rem;min-width:0}
+.take-step-head,.take-step-actions {display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap}
+.take-step-head h3 {font:600 1.05rem var(--sans)}
+.take-step-head span {font:500 .92rem var(--sans);font-variant-numeric:tabular-nums;color:var(--soft-ink)}
+.take-step-actions .take-field {max-width:10rem}
+.take-step-actions .actions {align-self:end}
+.take-field textarea {width:100%;font:inherit;border:1px solid #b4b6aa;border-radius:.55rem;resize:vertical;padding:.55rem .65rem;color:var(--ink);background:var(--surface)}
+.take-field textarea:focus-visible {outline:3px solid var(--rust);outline-offset:2px}
+.record-light {display:inline-block;background:#a43a28;border-radius:50%;width:.66rem;height:.66rem}
+.legacy-editor {margin-top:1.4rem}
+.legacy-editor>summary {cursor:pointer;padding:.45rem .15rem}
+.legacy-editor[open]>summary {margin-bottom:.7rem}
+@media(max-width:36rem){.take-step-actions{align-items:flex-start;flex-direction:column}.take-step-actions .actions{align-self:start}}

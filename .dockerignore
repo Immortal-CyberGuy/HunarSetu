@@ -6,6 +6,7 @@
 !web/**
 !scripts/
 !scripts/fetch_models.py
+!scripts/fetch_dictation.py
 **/__pycache__/
 **/*.pyc
 
@@ -18,5 +19,7 @@
 !tests/backend_test.py
 !tests/backend_protocol_test.py
 !tests/backend_sharing_test.py
+!tests/backend_drafting_test.py
 
 !tests/offline_roundtrip.py
+!tests/backend_recheck_test.py

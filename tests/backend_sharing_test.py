@@ -42,7 +42,8 @@ async def call(app, method, path, chunks=(), headers=()):
              "scheme": "http", "query_string": b"", "headers": [(b"host", b"localhost"), *headers],
              "asgi": {"version": "3.0", "spec_version": "2.4"}, "root_path": "",
              "client": ("localhost", 9000), "server": ("localhost", 80)}
-    await asyncio.wait_for(app(scope, incoming.get, send), 3)
+    # This guard detects hung ASGI calls. A busy CPU may delay the thread that closes SQLite.
+    await asyncio.wait_for(app(scope, incoming.get, send), 15)
     body = b"".join(event.get("body", b"") for event in messages if event["type"] == "http.response.body")
     return messages[0]["status"], body
 

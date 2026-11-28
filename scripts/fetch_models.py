@@ -8,6 +8,8 @@ import tempfile
 from urllib.request import urlopen
 from zipfile import ZipFile
 
+from fetch_dictation import install_dictation
+
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = {
     "vosk-model-small-en-in-0.4": "20663dcac4d5cb783a579c54d98339344a688e4ec6e1b4a4b059fd1235454cc7",
@@ -59,3 +61,4 @@ if __name__ == "__main__":
     args = parser.parse_args()
     for model, checksum in MODELS.items():
         install(model, checksum, args.target, args.cache)
+    install_dictation(args.target, args.cache)

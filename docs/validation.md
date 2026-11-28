@@ -1,5 +1,16 @@
 # Release evidence
 
+## Whole-lesson recording and everyday speech · 28 November
+
+- The eight-second bundled recording contains a continuous sentence sequence about red, cream and blue knots. The acoustic draft proposed cuts at 1.89 and 4.89 seconds. All of the teacher audio stays in the lesson. Whisper recovered the three counts and colours in a separate recorded-input trial. Under load a cold caption run also exceeded its budget; teachers can review the acoustic steps and add or correct the words themselves.
+- Chromium exercised file upload, retry after a simulated service failure, step preview, moving cuts, joining and splitting, publication, and microphone capture through MediaRecorder. An independent late caption response left teacher edits intact. Run `node tests/lesson-take.cjs` for the browser regression.
+- Conversational tests use synthetic English and Hindi recordings. They exercise replay, position, explicit completion, negation and a clarification. The smaller recognizer sometimes mishears the words or assigns a low confidence even to a correct transcript. The app asks for clarification before changing progress when a completion is uncertain. Testing with a person at a loom remains open.
+- Two isolated Chrome profiles completed a genuine upload, three-step acoustic draft, preview, publish, learner-link import and playback of the recorded instruction. The learner confirmed the first step, heard the second, and reloaded with both counters intact. The running desktop service also returned the same three intervals in 0.33 seconds on this sample.
+- The new recorder entry, review, and published states had zero reported axe WCAG 2/2.1 A/AA violations in this run. Each state fit widths of 320, 390, 768 and 1280 pixels.
+- All 25 JavaScript tests and all 30 backend tests passed in the 28 November run. The current pitch deck describes one-take recording. The local submission video still shows the earlier workflow.
+
+### Earlier release checks
+
 The native Windows app runs on Python 3.11 with the same source, UI assets, recognition models and pinned dependencies used by the Docker build. The official Docker Compose CLI validated the configuration. A clean Linux container run is assigned to the included CI job; this machine has no Docker Engine.
 
 | Layer | What was exercised | Evidence |

@@ -31,7 +31,7 @@ class SpeechTests(unittest.TestCase):
         self.assertIsNone(stream.accept(b"chunk"))
         self.assertEqual(stream.accept(b"end"), {
             "type": "final", "session": "session", "id": "session-1",
-            "text": "go back", "confidence": 0.78})
+            "text": "go back", "confidence": 0.78, "meanConfidence": 0.89})
         self.assertIsNone(stream.flush())
         self.assertEqual(recognizer.resets, 1)
         self.assertEqual(stream.accept(b"end")["id"], "session-2")

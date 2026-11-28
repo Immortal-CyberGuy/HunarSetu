@@ -55,7 +55,7 @@ def generate():
         c.linkURL(url,(46,61,900,78),relative=0,thickness=0)
 
     head("The idea","Where was I at the loom?")
-    para(47,352,"A teacher records a pattern one knot group at a time. An apprentice controls the lesson by speaking and can find their place after an interruption.",790,24,33)
+    para(47,352,"A teacher records a whole pattern in one take. The studio makes practice steps from that recording. An apprentice can replay a step and find their place by voice.",790,24,33)
     c.setFillColor(HexColor(LIGHT));c.roundRect(47,127,866,99,12,fill=1,stroke=0)
     label(67,199,"THE RESPONSE AFTER REOPENING",GREEN)
     para(67,160,"You marked group four complete. Group five was the last call I played.",820,21,27,title)
@@ -69,7 +69,7 @@ def generate():
     c.showPage()
 
     head("Product","One task from beginning to end")
-    for yy,k,v in [(360,"01   Prepare","Record a short call per group. Preview and save a revision. Preserve the teacher’s wording and voice."),
+    for yy,k,v in [(360,"01   Prepare","Record or upload one explanation. Review the suggested cuts and captions, then publish the steps in the teacher’s own voice."),
                    (258,"02   Practise","Start once. Say “done,” “say again” or “go back.” The app plays the next selected call and gives feedback. Undo corrects an accidental advance."),
                    (150,"03   Recover","Close after group five starts. Reopen and ask “Where was I?” See and hear both saved facts. Only the learner or teacher can inspect the actual knots.")]:
         block(yy,k,v)
@@ -83,7 +83,7 @@ def generate():
     c.showPage()
 
     head("Dependencies and risks","Voice works without a paid inference key")
-    block(360,"Speech and playback","Vosk processes audio on the app host. English and Hindi acoustic models download during build. Local Docker avoids a per-command API fee. Recognition varies with accent and room noise.")
+    block(360,"Speech and playback","Vosk recognizes practice speech. Multilingual Whisper drafts teacher captions. Both run on the app host. Local Docker avoids a per-command API fee. Recognition varies with accent and room noise.")
     block(244,"Storage and privacy","The browser stores teaching clips and progress in IndexedDB. Clearing browser data removes local work. On an HTTPS deployment, command audio travels to that host; it is discarded after recognition.")
     block(144,"Availability and cost","A public deployment adds hosting compute and bandwidth. The Docker app remains available when hosting fails. Unclear speech leaves progress unchanged; manual controls remain accessible.")
     source("Source: Vosk model catalogue and licence information.","https://alphacephei.com/vosk/models")

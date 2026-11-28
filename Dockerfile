@@ -2,11 +2,11 @@ FROM python:3.11-slim-bookworm@sha256:ef56ae98435cc40d8a27020b0b32a9941515acd584
 WORKDIR /opt/talim
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
-COPY scripts/fetch_models.py scripts/fetch_models.py
+COPY scripts/fetch_models.py scripts/fetch_dictation.py scripts/
 RUN python scripts/fetch_models.py
 COPY server/ server/
 COPY web/ web/
-COPY tests/backend_recognition.py tests/backend_container_smoke.py tests/backend_test.py tests/backend_protocol_test.py tests/backend_sharing_test.py tests/
+COPY tests/backend_recognition.py tests/backend_container_smoke.py tests/backend_test.py tests/backend_protocol_test.py tests/backend_sharing_test.py tests/backend_drafting_test.py tests/backend_recheck_test.py tests/
 COPY tests/fixtures/speech-en-done.wav tests/fixtures/speech-en-not-done.wav tests/fixtures/
 # Vosk resolves Path.home() on import. Give the unprivileged process an actual passwd entry.
 RUN groupadd --system --gid 65532 talim && useradd --system --uid 65532 --gid 65532 --home-dir /opt/talim --no-create-home talim

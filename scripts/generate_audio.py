@@ -1,4 +1,4 @@
-"""Regenerate bundled, clearly labelled illustrative audio; no runtime TTS download."""
+"""Generate synthetic recognition fixtures using eSpeak NG. Studio audio uses render_studio_audio.py."""
 import argparse
 import ctypes as C
 import os
@@ -6,29 +6,6 @@ import wave
 from pathlib import Path
 
 from espeakng_loader import get_data_path, load_library
-
-ROOT = Path(__file__).resolve().parents[1] / "web" / "assets"
-SAMPLES = ["Two red knots.", "Three cream knots.", "Two blue knots.",
-           "Three red knots.", "Four blue knots.", "Two cream knots."]
-PROMPTS = {
-    "en": {
-        "confirmed": "Last group you marked complete:", "lastPlayed": "Last call I played:",
-        "next": "Next group:", "noneConfirmed": "No group marked complete yet.",
-        "nonePlayed": "No call played yet.", "finished": "Practice complete.",
-        "first": "You are at the first group.", "undoEmpty": "No completion to undo.",
-        "unclear": "I did not catch that. Please say it again.",
-        "which": "Should I repeat this group, or mark it done?",
-        "listen": "Listening.", "one": "one", "two": "two", "three": "three",
-        "four": "four", "five": "five", "six": "six"},
-    "hi": {
-        "confirmed": "आपने आख़िरी बार यह समूह पूरा बताया:", "lastPlayed": "आख़िरी बार मैंने यह समूह सुनाया:",
-        "next": "अगला समूह:", "noneConfirmed": "आपने अभी कोई समूह पूरा नहीं बताया है।",
-        "nonePlayed": "अभी कोई समूह नहीं सुनाया गया है।", "finished": "अभ्यास पूरा हुआ।",
-        "first": "आप पहले समूह पर हैं।", "undoEmpty": "वापस लेने के लिए कुछ नहीं है।",
-        "unclear": "साफ़ सुनाई नहीं दिया। फिर से बोलिए।", "which": "समूह फिर से सुनाऊँ या इसे पूरा मानूँ?",
-        "listen": "सुन रही हूँ।", "one": "एक", "two": "दो", "three": "तीन",
-        "four": "चार", "five": "पाँच", "six": "छह"},
-}
 
 def synthesizer():
     lib = load_library()
@@ -81,9 +58,4 @@ if __name__ == "__main__":
             parser.error("--out is required for a phrase")
         render(args.phrase, args.out, args.lang)
     else:
-        for group, call in enumerate(SAMPLES, 1):
-            render(call, ROOT / "sample" / f"{group}.wav", "en")
-        for language, prompts in PROMPTS.items():
-            for name, words in prompts.items():
-                render(words, ROOT / "prompts" / language / f"{name}.wav", language)
-        print(f"Generated {len(SAMPLES)} sample groups and {sum(map(len, PROMPTS.values()))} prompts")
+        parser.error("For a test fixture, provide --phrase and --out. For studio audio use render_studio_audio.py.")

@@ -81,8 +81,7 @@ async function main(){
       catch(e) {console.error('Mic startup evidence:',await page.locator('main').innerText(),await page.evaluate(()=>window.talimTrace));throw e;}
     };
     async function utter(text){await listen();activeSocket.send(JSON.stringify({type:'final',id:++id,text,confidence:0.99}));}
-    // A confirmation includes four spoken prompt fragments, followed by the next call.
-    // Each media operation has its own production inactivity deadline. This wait is for the whole sequence.
+    // Give each browser time to load and play the next instruction after a confirmation.
     const group=async(c,p)=>{
       try{await page.waitForFunction(([a,b])=>document.querySelector('#confirmed')?.textContent.trim()===a&&document.querySelector('#last-played')?.textContent.trim()===b,[c,p],{timeout:65000,polling:100});}
       catch(error){
@@ -109,7 +108,7 @@ async function main(){
     await utter('undo');await group('3','4');await listen();
     console.log('PASS: post-refresh status, repeat, negation and undo.');
     await click('pause');
-    await page.locator('nav a[href="#teacher"]').click();await click('record-0');
+    await page.locator('nav a[href="#teacher"]').click();await page.locator('.legacy-editor>summary').click();await click('record-0');
     await page.waitForSelector('[data-action="stop-rec"]');
     await page.waitForFunction(()=>window.fixtureAudioBytes>256);
     await click('stop-rec');await click('use-take');await click('publish');await page.waitForFunction(()=>document.querySelector('#warning')?.textContent==='Lesson published.');
@@ -160,15 +159,27 @@ async function main(){
     await manualPage.locator('[data-action=start]').click();
     await manualPage.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1'&&document.querySelector('#mode')?.textContent==='Waiting for you');
     assert.match(await manualPage.locator('#warning').innerText(),/Microphone access is unavailable/);
-    await manualPage.route('**/assets/prompts/en/confirmed.wav',route=>route.fulfill({status:503,body:'test acknowledgement unavailable'}),{times:1});
+    const spokenPrompts=[];
+    manualPage.on('request',request=>{if(request.url().includes('/assets/prompts/'))spokenPrompts.push(request.url());});
     await manualPage.locator('[data-action=done]').click();
     try {
       await manualPage.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1'&&document.querySelector('#last-played')?.textContent==='2',null,{timeout:65000,polling:100});
     } catch(error) {
-      console.error('Manual confirmation after missing acknowledgement:',await manualPage.locator('main').innerText());
+      console.error('Manual confirmation did not play the next instruction:',await manualPage.locator('main').innerText());
       throw error;
     }
     await manualPage.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Waiting for you');
+    assert.deepEqual(spokenPrompts, [], 'Finishing a step should immediately play the next teacher recording.');
+    let faultInjected=false;
+    await manualPage.route('**/assets/prompts/en/confirmed-1.wav',route=>{
+      faultInjected=true;
+      return route.fulfill({status:503,body:'status audio unavailable'});
+    },{times:1});
+    await manualPage.locator('[data-action=status]').click();
+    await manualPage.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Waiting for you' && !document.querySelector('#warning')?.hidden);
+    assert.ok(faultInjected);
+    assert.equal(await manualPage.locator('#confirmed').innerText(),'1');
+    assert.equal(await manualPage.locator('#last-played').innerText(),'2');
     await manualPage.evaluate(()=>{
       const put=IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put=function(value,key){

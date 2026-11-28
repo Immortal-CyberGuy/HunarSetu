@@ -2,7 +2,7 @@ const en={
   workspace:'Practice studio',workshop:'Workshop',guide:'Help',record:'Lesson recorder',
   overview:'Voice-guided weaving lessons for carpet apprentices.',
   selected:'Selected lesson',workbench:'Your workbench',groupLabel:'knot groups',
-  recordTitle:'Record a lesson',recordHint:'Capture the calls and hand movements for a motif.',
+  recordTitle:'Record a lesson',recordHint:'Record once or add an audio file. Review the practice steps made from your voice.',
   libraryTitle:'Lesson library',libraryHint:'Choose a learner, switch motifs, or share a saved lesson.',
   voiceTitle:'Voice settings',voiceHint:'Choose how you speak to the app and hear its replies.',
   explore:'View in 3D',close3d:'Close 3D',loading:'Opening 3D…',model:'Illustrative woven motif',
@@ -14,7 +14,7 @@ const en={
 const hi={
   workspace:'अभ्यास स्टूडियो',workshop:'कार्यशाला',guide:'सहायता',record:'पाठ रिकॉर्डर',
   overview:'कालीन बुनाई सीखने के लिए आवाज़ से चलने वाले पाठ।',selected:'चुना हुआ पाठ',workbench:'आपकी कार्यशाला',groupLabel:'गाँठ समूह',
-  recordTitle:'पाठ रिकॉर्ड करें',recordHint:'डिज़ाइन के लिए निर्देश और हाथों की तकनीक रिकॉर्ड करें।',
+  recordTitle:'पाठ रिकॉर्ड करें',recordHint:'पूरा पाठ एक बार रिकॉर्ड करें या ऑडियो चुनें। फिर अपनी आवाज़ से बने हिस्से जाँचें।',
   libraryTitle:'पाठ संग्रह',libraryHint:'विद्यार्थी या डिज़ाइन चुनें और सहेजा हुआ पाठ साझा करें।',
   voiceTitle:'आवाज़ की सेटिंग',voiceHint:'आदेश और उत्तर की भाषा चुनें।',
   explore:'3D में देखें',close3d:'3D बंद करें',loading:'3D खुल रहा है…',model:'बुने हुए डिज़ाइन का उदाहरण',

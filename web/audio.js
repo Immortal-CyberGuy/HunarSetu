@@ -1,5 +1,7 @@
 import {MAX_VIDEO_BYTES as MAX_MEDIA_BYTES, validateVideoClip} from './transfer.js';
 
+import {TurnAudio} from './speech-repair.js';
+
 export class Playback {
   constructor() {
     this.active = null;
@@ -104,6 +106,7 @@ export class Playback {
 
 export class VoiceInput {
   constructor({onFinal, onProblem, onMode}) {
+    this.turnAudio = new TurnAudio();
     this.onFinal = onFinal; this.onProblem = onProblem; this.onMode = onMode;
     this.stream = null; this.socket = null; this.context = null;
     this.epoch = 0; this.ready = false; this.worklet = null;
@@ -138,8 +141,10 @@ export class VoiceInput {
       const source = context.createMediaStreamSource(stream);
       source.connect(node).connect(silence).connect(context.destination);
       node.port.onmessage = ({data}) => {
-        if (this.ready && this.socket?.readyState === WebSocket.OPEN && this.socket.bufferedAmount < 128000)
+        if (this.ready && this.socket?.readyState === WebSocket.OPEN && this.socket.bufferedAmount < 128000) {
+          this.turnAudio.push(data);
           this.socket.send(data);
+        }
       };
       stream.getAudioTracks().forEach(track => track.addEventListener('ended', () => {
         if (this.stream === stream) { this.stop(); this.onProblem('microphone'); }
@@ -152,6 +157,7 @@ export class VoiceInput {
     }
   }
   disconnect() {
+    this.turnAudio.reset();
     this.epoch++;
     this.ready = false; this.canReset = false; this.wantsInput = false; this.turn = null;
     clearTimeout(this.timer);
@@ -160,6 +166,7 @@ export class VoiceInput {
     if (old && old.readyState < WebSocket.CLOSING) old.close();
   }
   pause() {
+    this.turnAudio.reset();
     this.ready = false; this.wantsInput = false; this.turn = null;
     clearTimeout(this.timer);
     // Older peers need a fresh connection to isolate consecutive utterances.
@@ -176,6 +183,7 @@ export class VoiceInput {
     this.timer = setTimeout(() => this.failed(ws), ms);
   }
   acceptInput() {
+    this.turnAudio.reset();
     clearTimeout(this.timer);
     this.ready = true;
     this.onMode('listening');
@@ -220,7 +228,7 @@ export class VoiceInput {
       } else if (msg.type === 'error') {
         this.failed(ws);
       } else if (msg.type === 'final' && this.ready && typeof msg.text === 'string' && msg.text.trim()) {
-        this.onFinal(msg.text, msg.confidence, String(socketTag)+'/'+String(msg.id));
+        this.onFinal(msg.text, msg.confidence, String(socketTag)+'/'+String(msg.id), msg.meanConfidence);
       }
     };
     ws.onerror = ws.onclose = () => this.failed(ws);

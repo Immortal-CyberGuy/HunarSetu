@@ -1,4 +1,16 @@
-# Speech test evidence · 27 November 2026
+# Learner speech checks
+
+## Natural requests, 28 November 2026
+
+The learner can use whole sentences in English or Hindi and familiar mixed-script phrases. In Practice, the listening-language selector switches the local Vosk model while keeping the microphone and lesson position. Its initial choice follows the first Hindi or English preference reported by the browser. The two language models each listen to one language at a time.
+
+The local acoustic rehearsal used six English Windows David sentences and six Hindi Kokoro hf_alpha sentences. Both spoken negatives kept the current step. English and Hindi requests to replay or recover position reached the intended action. “Can you show me how to do that?” selected the demonstration. Both first-person completions produced a confirmation question due to a low-confidence word. “अगला स्टेप बताओ” also requested confirmation. A short “हाँ” scored 0.484 in that trial and prompted another check. None of those unclear turns marked work complete. These synthetic samples do not measure readiness for field accents, code-switching, or workshop noise.
+
+Use the project Python interpreter to run `python tests/conversation_recognition.py` after installing the Vosk models. The runner feeds unmodified 16 kHz WAVs into the production speech stream and sends its transcripts and confidence scores to the learner's actual JavaScript parser. It prints each interpreted action, so a confirmation question is visible separately from a successful one-turn completion. [Recorded fixtures](../tests/fixtures/conversation)
+
+The browser regression uses a fresh Hindi-locale Chromium profile over the running app. It verifies an immediate switch to English, a status question, repeat, an explicit rejection, a low-confidence completion followed by a clear yes, and a stale yes after pause/resume. Use `node tests/conversation-browser.cjs` with Playwright installed and the app on port 3000. The test injects recognizer messages for deterministic UI interactions. [Browser test](../tests/conversation-browser.cjs)
+
+## Earlier speech checks, 27 November 2026
 
 These measurements exercise the key-free Vosk WebSocket service on Windows with Python 3.11.5. Each generated utterance was sent as 16 kHz mono PCM to a fresh connection, followed by a flush. This checks recognition and protocol behavior for synthetic voices. It is not a human accuracy benchmark.
 

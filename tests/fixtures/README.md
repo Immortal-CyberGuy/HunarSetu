@@ -1,1 +1,3 @@
 The two WAVs contain newly synthesized utterances “done” and “not done,” spoken by the Windows David desktop voice. They were generated specifically as smoke-test fixtures, exported as 16 kHz mono PCM16. They contain no recorded person. They are test inputs rather than evidence of human usability.
+
+The twelve WAVs in conversation/ are synthetic 16 kHz mono rehearsal inputs for tests/conversation_recognition.py. Windows David supplied the six English sentences. The local Kokoro hf_alpha voice supplied the six Hindi sentences. They cover clarification, progress and a negative, a contextual yes, and requests for replay, position or a demonstration. Actual human accents, microphones and mixed-language acoustics require separate trials.

@@ -16,6 +16,9 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .lesson_drafting import drafting_router
+from .practice_recheck import recheck_router
+from .teacher_dictation import TeacherDictation
 from .lesson_sharing import lesson_router
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -34,6 +37,7 @@ class ModelRegistry:
 
     def __init__(self, directory: Path):
         self.directory = directory
+        self.teacher = TeacherDictation(directory)
         self.loaded: dict[str, Any] = {}
         self.lock = threading.Lock()
 
@@ -82,6 +86,8 @@ class SpeechStream:
         if scores and all(isinstance(score, (int, float)) and math.isfinite(score)
                           for score in scores):
             event["confidence"] = round(min(scores), 3)
+            if len(scores) > 1:
+                event["meanConfidence"] = round(sum(scores) / len(scores), 3)
         return event
 
     def accept(self, samples: bytes) -> dict | None:
@@ -116,6 +122,8 @@ def create_app(registry: ModelRegistry | None = None, lesson_directory: Path | N
     app = FastAPI(title="Talim Saathi", docs_url=None, redoc_url=None, openapi_url=None)
     shared_dir = lesson_directory or Path(os.environ.get("TALIM_LESSON_DIR") or ROOT / ".shared-lessons")
     app.include_router(lesson_router(shared_dir))
+    app.include_router(drafting_router(registry, ModelUnavailable))
+    app.include_router(recheck_router(registry))
     slots = asyncio.Semaphore(6)
 
     @app.get("/healthz")

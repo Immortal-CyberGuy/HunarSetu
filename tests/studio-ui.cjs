@@ -96,7 +96,7 @@ async function main(){
   await shot(page,'practice');await audit(page,'practice');
   await guide.click();await dialog.waitFor();await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Practice paused');
-  await page.locator('nav a[href="#teacher"]').click();await page.locator('#lesson-title').waitFor();
+  await page.locator('nav a[href="#teacher"]').click();await page.locator('#take-language').waitFor();
   await shot(page,'teacher');await audit(page,'teacher');
   await page.locator('nav a[href="#help"]').click();await page.locator('.help-grid').waitFor();await audit(page,'help');
   await page.goto(new URL('/workshop.html',base).href,{waitUntil:'domcontentloaded'});await page.locator('#workspace').waitFor();
@@ -105,7 +105,7 @@ async function main(){
   await page.locator('#feedback').filter({hasText:'incomplete'}).waitFor();await audit(page,'learner link error');
   await page.setViewportSize({width:390,height:844});await page.goto(base.href,{waitUntil:'domcontentloaded'});await page.locator('.tool-card').first().waitFor();await page.evaluate(()=>document.fonts.ready);
   await shot(page,'mobile');await audit(page,'mobile home');
-  for(const [route,locator] of [['/#home','.lesson-hero'],['/#teacher','#lesson-title'],['/#help','.help-grid'],['/workshop.html','#workspace']]){
+  for(const [route,locator] of [['/#home','.lesson-hero'],['/#teacher','#take-language'],['/#help','.help-grid'],['/workshop.html','#workspace']]){
     await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});await page.locator(locator).waitFor();
     for(const width of [320,375,768,1280]){
       await page.setViewportSize({width,height:850});
