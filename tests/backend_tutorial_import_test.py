@@ -71,6 +71,11 @@ class TutorialImportTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_supplied_captions_authoritatively_set_evidence_and_time(self):
         app=self.make()
+        hindi=output()
+        hindi["title"]="कागज़ का आवरण"
+        hindi["steps"][0]["instruction"]="दायाँ किनारा 2 सेमी अंदर मोड़ें।"
+        hindi["steps"][1]["instruction"]="तह दबाएँ।"
+        self.provider.return_value=hindi
         text="00:00:30,000 --> 00:00:34,000\nFold the right edge in by 2 cm.\n\n00:00:40,000 --> 00:00:42,000\nPress the crease flat."
         status,result=await self.post(app,{"transcript":text,"url":"https://youtu.be/gZQI1Z_viNg","language":"hi"})
         self.assertEqual(status,200,result)
@@ -79,8 +84,26 @@ class TutorialImportTests(unittest.IsolatedAsyncioTestCase):
         first=result["groups"][0]["sourceEvidence"]
         self.assertEqual((first["start"],first["end"],first["lines"],first["text"]),(30,34,[1,1],"Fold the right edge in by 2 cm."))
         self.assertEqual(result["language"],"hi")
+        self.provider.return_value=output()
         status,result=await self.post(app,{"transcript":"Fold the right edge in by 2 cm.\nPress the crease flat."})
         self.assertEqual(status,200);self.assertIsNone(result["groups"][0]["sourceEvidence"]["start"])
+
+    async def test_wrong_language_gets_text_only_translation_and_anchors_survive(self):
+        translated={"title":"कागज़ का आवरण","materials":["कागज़"],"gaps":[],"steps":[
+            {"instruction":"दायाँ किनारा 2 सेमी अंदर मोड़ें।","visualCue":""},
+            {"instruction":"तह को दबाएँ।","visualCue":"एक सपाट तह"}]}
+        self.provider.side_effect=[output(),translated]
+        status,result=await self.post(self.make(),{"url":"https://youtu.be/gZQI1Z_viNg","language":"hi"})
+        self.assertEqual(status,200,result)
+        self.assertEqual([s["sourceEvidence"]["start"] for s in result["groups"]],[4,12])
+        self.assertEqual(result["groups"][0]["transcript"],translated["steps"][0]["instruction"])
+        self.assertEqual(result["groups"][0]["sourceEvidence"]["text"],"right edge")
+        correction=self.provider.call_args_list[1].args[0]
+        self.assertNotIn("fileData",correction["contents"][0]["parts"][0])
+        translated["steps"][0]["instruction"]="दायाँ किनारा 20 सेमी अंदर मोड़ें।"
+        self.provider.side_effect=[output(),translated]
+        status,result=await self.post(self.make(),{"url":"https://youtu.be/gZQI1Z_viNg","language":"hi"})
+        self.assertEqual((status,result["detail"]["code"]),(502,"invalid_tutorial_language"))
 
     async def test_bad_grounding_and_nonprocedural_video(self):
         app=self.make()
@@ -105,6 +128,8 @@ class TutorialImportTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((result["tutorial"]["engine"],result["groups"][-1]["sourceEvidence"]["start"]),("extractive",25))
         self.assertEqual(result["language"],"en")
         self.assertEqual((await self.post(app,{"url":"https://youtu.be/gZQI1Z_viNg"}))[0],503)
+        status,result=await self.post(app,{"transcript":text,"language":"hi"})
+        self.assertEqual(status,503)
         self.provider.assert_not_called()
         self.provider.side_effect=imp.quota_error(180)
         cloud=self.make()

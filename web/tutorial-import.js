@@ -3,18 +3,19 @@ import {quotaMessage, serviceError} from './coach-service.js';
 
 const languages = {en:'English',hi:'हिन्दी',bn:'বাংলা',ta:'தமிழ்',te:'తెలుగు',mr:'मराठी',gu:'ગુજરાતી',kn:'ಕನ್ನಡ',ml:'മലയാളം',pa:'ਪੰਜਾਬੀ',ur:'اردو'};
 const labels = {
-  en:['Import a tutorial','YouTube link','Use a transcript','Lesson language','Find the steps','Review your lesson','Save and practise','Source'],
-  hi:['ट्यूटोरियल से सीखें','YouTube लिंक','ट्रांसक्रिप्ट इस्तेमाल करें','पाठ की भाषा','चरण खोजें','अपना पाठ देखें','सहेजें और अभ्यास करें','स्रोत'],
-  bn:['টিউটোরিয়াল আনুন','YouTube লিঙ্ক','প্রতিলিপি ব্যবহার করুন','পাঠের ভাষা','ধাপ খুঁজুন','পাঠ দেখুন','সংরক্ষণ ও অনুশীলন','উৎস'],
-  ta:['பயிற்சியை இறக்குமதி செய்','YouTube இணைப்பு','உரைப் பதிவைப் பயன்படுத்து','பாட மொழி','படிகளைக் கண்டறி','பாடத்தைச் சரிபார்','சேமித்து பயிற்சி செய்','மூலம்'],
-  te:['ట్యుటోరియల్‌ను జోడించండి','YouTube లింక్','ట్రాన్స్‌క్రిప్ట్ వాడండి','పాఠం భాష','దశలు కనుగొనండి','పాఠాన్ని చూడండి','భద్రపరిచి సాధన చేయండి','మూలం'],
-  mr:['ट्युटोरियल आयात करा','YouTube लिंक','प्रतिलेख वापरा','धड्याची भाषा','पायऱ्या शोधा','धडा तपासा','जतन करा आणि सराव करा','स्रोत'],
-  gu:['ટ્યુટોરિયલ ઉમેરો','YouTube લિંક','ટ્રાન્સક્રિપ્ટ વાપરો','પાઠની ભાષા','પગલાં શોધો','પાઠ તપાસો','સાચવો અને અભ્યાસ કરો','સ્રોત'],
-  kn:['ಟ್ಯುಟೋರಿಯಲ್ ಸೇರಿಸಿ','YouTube ಲಿಂಕ್','ಪ್ರತಿಲಿಪಿ ಬಳಸಿ','ಪಾಠದ ಭಾಷೆ','ಹಂತಗಳನ್ನು ಹುಡುಕಿ','ಪಾಠ ಪರಿಶೀಲಿಸಿ','ಉಳಿಸಿ ಮತ್ತು ಅಭ್ಯಾಸ ಮಾಡಿ','ಮೂಲ'],
-  ml:['ട്യൂട്ടോറിയൽ ചേർക്കുക','YouTube ലിങ്ക്','ട്രാൻസ്‌ക്രിപ്റ്റ് ഉപയോഗിക്കുക','പാഠത്തിന്റെ ഭാഷ','ഘട്ടങ്ങൾ കണ്ടെത്തുക','പാഠം പരിശോധിക്കുക','സൂക്ഷിച്ച് പരിശീലിക്കുക','ഉറവിടം'],
-  pa:['ਟਿਊਟੋਰਿਅਲ ਜੋੜੋ','YouTube ਲਿੰਕ','ਪ੍ਰਤੀਲਿਪੀ ਵਰਤੋ','ਪਾਠ ਦੀ ਭਾਸ਼ਾ','ਕਦਮ ਲੱਭੋ','ਪਾਠ ਵੇਖੋ','ਸੰਭਾਲੋ ਤੇ ਅਭਿਆਸ ਕਰੋ','ਸਰੋਤ'],
-  ur:['ٹیوٹوریل شامل کریں','YouTube لنک','تحریری نقل استعمال کریں','سبق کی زبان','مراحل تلاش کریں','سبق کا جائزہ لیں','محفوظ کریں اور مشق کریں','ماخذ']
+  en:['Import a tutorial','YouTube link','Use a transcript','Lesson language','Find the steps','Review your lesson'],
+  hi:['ट्यूटोरियल से सीखें','YouTube लिंक','ट्रांसक्रिप्ट इस्तेमाल करें','पाठ की भाषा','चरण खोजें','अपना पाठ देखें'],
+  bn:['টিউটোরিয়াল আনুন','YouTube লিঙ্ক','প্রতিলিপি ব্যবহার করুন','পাঠের ভাষা','ধাপ খুঁজুন','পাঠ দেখুন'],
+  ta:['பயிற்சியை இறக்குமதி செய்','YouTube இணைப்பு','உரைப் பதிவைப் பயன்படுத்து','பாட மொழி','படிகளைக் கண்டறி','பாடத்தைச் சரிபார்'],
+  te:['ట్యుటోరియల్‌ను జోడించండి','YouTube లింక్','ట్రాన్స్‌క్రిప్ట్ వాడండి','పాఠం భాష','దశలు కనుగొనండి','పాఠాన్ని చూడండి'],
+  mr:['ट्युटोरियल आयात करा','YouTube लिंक','प्रतिलेख वापरा','धड्याची भाषा','पायऱ्या शोधा','धडा तपासा'],
+  gu:['ટ્યુટોરિયલ ઉમેરો','YouTube લિંક','ટ્રાન્સક્રિપ્ટ વાપરો','પાઠની ભાષા','પગલાં શોધો','પાઠ તપાસો'],
+  kn:['ಟ್ಯುಟೋರಿಯಲ್ ಸೇರಿಸಿ','YouTube ಲಿಂಕ್','ಪ್ರತಿಲಿಪಿ ಬಳಸಿ','ಪಾಠದ ಭಾಷೆ','ಹಂತಗಳನ್ನು ಹುಡುಕಿ','ಪಾಠ ಪರಿಶೀಲಿಸಿ'],
+  ml:['ട്യൂട്ടോറിയൽ ചേർക്കുക','YouTube ലിങ്ക്','ട്രാൻസ്‌ക്രിപ്റ്റ് ഉപയോഗിക്കുക','പാഠത്തിന്റെ ഭാഷ','ഘട്ടങ്ങൾ കണ്ടെത്തുക','പാഠം പരിശോധിക്കുക'],
+  pa:['ਟਿਊਟੋਰਿਅਲ ਜੋੜੋ','YouTube ਲਿੰਕ','ਪ੍ਰਤੀਲਿਪੀ ਵਰਤੋ','ਪਾਠ ਦੀ ਭਾਸ਼ਾ','ਕਦਮ ਲੱਭੋ','ਪਾਠ ਵੇਖੋ'],
+  ur:['ٹیوٹوریل شامل کریں','YouTube لنک','تحریری نقل استعمال کریں','سبق کی زبان','مراحل تلاش کریں','سبق کا جائزہ لیں']
 };
+export const tutorialLanguageLabel = language => (labels[language] || labels.en)[3];
 const ids = /^[A-Za-z0-9_-]{11}$/;
 const escape = v => String(v??'').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const languageCode = value => Object.hasOwn(languages,String(value||'').split('-')[0]) ? String(value).split('-')[0] : 'en';
@@ -59,7 +60,7 @@ export async function tutorialIdentity(videoId,transcript,language) {
 }
 
 const errorKeys = {
-  missing_source:'missing',invalid_url:'badUrl',invalid_captions:'badCaptions',invalid_tutorial:'badSteps',
+  missing_source:'missing',invalid_url:'badUrl',invalid_captions:'badCaptions',invalid_tutorial:'badSteps',invalid_tutorial_language:'languageFailure',
   unavailable:'unavailable',nonprocedural:'nonprocedural',insufficient:'badSteps',import_not_configured:'noKey',
   credential_rejected:'noKey',model_unavailable:'noKey',provider_error:'generic',provider_timeout:'timeout',
   import_busy:'busy',too_large:'tooLarge',provider_network:'network'
@@ -74,21 +75,19 @@ function validDraft(lesson) {
   return lesson;
 }
 
-export async function saveTutorial(database, lesson) {
-  const shelf=await database.learnerShelf([lesson]);
-  const book=shelf.books.find(b=>b.revisionId===lesson.id);
-  if(!book)throw new Error('The lesson could not be saved on this device.');
-  await database.selectLearnerBook(book.id);
-  return database.load();
+export function saveTutorial(database,lesson) {
+  return database.openTutorialLesson(lesson.id,lesson);
 }
-export function openTutorialImporter({database,language='en',signal,onLesson=()=>{}}) {
+
+export function openTutorialImporter({database,language='en',signal,initialUrl='',initialLanguage='',generateOnOpen=false,onLesson=()=>{}}) {
   if(signal?.aborted)return Promise.resolve(null);
   const loc=languageCode(language), L=labels[loc], c=importCopy[loc];
   const existing=document.querySelector('#tutorial-import-dialog');
   if(existing)return Promise.resolve(null);
   const dialog=document.createElement('dialog');
   dialog.id='tutorial-import-dialog';dialog.className='tutorial-import';dialog.lang=loc;dialog.dir=loc==='ur'?'rtl':'ltr';dialog.setAttribute('aria-labelledby','tutorial-heading');
-  const langOptions=Object.entries(languages).map(([id,name])=>'<option value="'+id+'"'+(id===loc?' selected':'')+'>'+escape(name)+'</option>').join('');
+  const initialLessonLanguage=initialLanguage?languageCode(initialLanguage):loc;
+  const langOptions=Object.entries(languages).map(([id,name])=>'<option value="'+id+'"'+(id===initialLessonLanguage?' selected':'')+'>'+escape(name)+'</option>').join('');
   dialog.innerHTML='<div class="tutorial-top"><span class="tutorial-emblem" aria-hidden="true">▤</span><h2 id="tutorial-heading">'+escape(L[0])+'</h2><button aria-label="'+escape(c.close)+'" data-tutorial="close" class="tutorial-close" type="button">×</button></div>'+
     '<form data-tutorial="form"><p class="tutorial-description">'+escape(c.description)+'</p>'+
     '<label for="tutorial-url">'+escape(L[1])+'</label><input id="tutorial-url" type="text" dir="ltr" inputmode="url" autocomplete="url" spellcheck="false" maxlength="2048" placeholder="https://www.youtube.com/watch?v=…">'+
@@ -99,7 +98,7 @@ export function openTutorialImporter({database,language='en',signal,onLesson=()=
     '<label for="tutorial-language">'+escape(L[3])+'</label><select id="tutorial-language">'+langOptions+'</select>'+
     '<p class="tutorial-hint">'+escape(c.privacy)+'</p>'+
     '<button data-tutorial="generate" class="tutorial-primary" type="submit">'+escape(L[4])+'</button></form>'+
-    '<div data-tutorial="preview" hidden></div><p data-tutorial="status" class="tutorial-status" role="status" aria-live="polite"></p>';
+    '<div data-tutorial="preview" hidden></div><section data-tutorial="saved" class="tutorial-saved" hidden></section><p data-tutorial="status" class="tutorial-status" role="status" aria-live="polite"></p>';
   document.body.append(dialog);
   const find=s=>dialog.querySelector(s);
   const form=find('form'),preview=find('[data-tutorial="preview"]'),status=find('[data-tutorial="status"]');
@@ -116,14 +115,27 @@ export function openTutorialImporter({database,language='en',signal,onLesson=()=
   signal?.addEventListener('abort',abort,{once:true});
   function setBusy(flag) {
     processing=flag;
-    const area=form.hidden?preview:form;
-    for(const el of area.querySelectorAll('button,input,select,textarea'))el.disabled=flag;
-    area.setAttribute('aria-busy',String(flag));
+    for(const area of [form,preview]){
+      for(const el of area.querySelectorAll('button,input,select,textarea'))el.disabled=flag;
+      area.setAttribute('aria-busy',String(flag));
+    }
   }
-  async function enter(selection){
-    if(closed)return;
+  const savedPane=find('[data-tutorial="saved"]');
+  let savedSelection=null;
+  async function enter(selection,cached=false){
     await onLesson(selection);
-    if(!closed)close(selection);
+    if(closed)return;
+    savedSelection=selection;status.textContent='';
+    form.hidden=true;preview.hidden=true;savedPane.hidden=false;
+    savedPane.innerHTML='<p class="tutorial-saved-status"><span aria-hidden="true">✓</span> '+escape(cached?c.alreadySaved:c.saved)+'</p>'+
+      '<h3 dir="auto" tabindex="-1">'+escape(selection.lesson.title)+'</h3>'+
+      '<p>'+selection.lesson.groups.length+' '+escape(c.steps)+' · '+escape(languages[selection.lesson.language]||selection.lesson.language)+'</p>'+
+      '<div class="tutorial-saved-actions"><button type="button" data-tutorial="library" class="tutorial-primary">'+escape(c.library)+'</button>'+
+      '<button type="button" data-tutorial="practice">'+escape(c.practice)+'</button>'+
+      '<button type="button" data-tutorial="another">'+escape(c.another)+'</button></div>';
+    const heading=savedPane.querySelector('h3');
+    heading.setAttribute('aria-label',(cached?c.alreadySaved:c.saved)+' · '+selection.lesson.title);
+    heading.focus();
   }
   function showPreview(result) {
     draft=result;form.hidden=true;preview.hidden=false;status.textContent='';
@@ -135,7 +147,7 @@ export function openTutorialImporter({database,language='en',signal,onLesson=()=
       (t.materials.length?'<h4>'+escape(c.materials)+'</h4><ul class="tutorial-materials">'+list(t.materials)+'</ul>':'')+
       '<ol class="tutorial-review-steps">'+steps+'</ol>'+
       (t.gaps.length?'<div class="tutorial-gaps"><h4>'+escape(c.gaps)+'</h4><ul>'+list(t.gaps)+'</ul></div>':'')+
-      '<div class="tutorial-footer"><button type="button" data-tutorial="back">'+escape(c.back)+'</button><button type="button" class="tutorial-primary" data-tutorial="save">'+escape(L[6])+'</button></div>';
+      '<div class="tutorial-footer"><button type="button" data-tutorial="back">'+escape(c.back)+'</button><button type="button" class="tutorial-primary" data-tutorial="save">'+escape(c.saveLibrary)+'</button></div>';
     preview.querySelector('h3').focus();
   }
   form.addEventListener('submit',async evt=>{
@@ -147,15 +159,12 @@ export function openTutorialImporter({database,language='en',signal,onLesson=()=
       if(!id&&!text)throw new Error('missing_source');
       setBusy(true);status.textContent=c.loading;
       const key=await tutorialIdentity(id,text,language);
-      const shelf=await database.learnerShelf([]);
       if(closed||token!==epoch)return;
-      const saved=shelf.books.find(book=>book.revisionId===key);
-      if(saved){
-        await database.selectLearnerBook(saved.id);
-        await enter(await database.load());return;
-      }
+      const saved=await database.openTutorialLesson(key);
+      if(closed||token!==epoch)return;
+      if(saved){await enter(saved,true);return;}
       controller=new AbortController();
-      const timer=setTimeout(()=>controller?.abort(),110000);
+      const timer=setTimeout(()=>controller?.abort(),195000);
       let result;
       try {
         const response=await fetch('/api/tutorials/import',{method:'POST',headers:{'Content-Type':'application/json'},
@@ -190,6 +199,17 @@ export function openTutorialImporter({database,language='en',signal,onLesson=()=
     const action=e.target.closest('button')?.dataset.tutorial;
     if(action==='close'){close();return;}
     if(processing)return;
+    if(savedSelection && ['library','practice'].includes(action)){
+      close({...savedSelection,destination:action});return;
+    }
+    if(action==='another' && savedSelection){
+      const lang=find('#tutorial-language').value;
+      form.reset();find('#tutorial-language').value=lang;
+      find('[data-tutorial="captions"]').open=false;
+      draft=null;savedSelection=null;savedPane.hidden=true;savedPane.replaceChildren();
+      preview.hidden=true;preview.replaceChildren();form.hidden=false;status.textContent='';
+      updateExample();urlField.focus();return;
+    }
     if(action==='example' && !example.hidden){
       urlField.value='https://www.youtube.com/watch?v=xkM2CJf9hiM';
       updateExample();urlField.focus();status.textContent='';return;
@@ -210,6 +230,8 @@ export function openTutorialImporter({database,language='en',signal,onLesson=()=
   });
   dialog.addEventListener('cancel',event=>{event.preventDefault();close();});
   dialog.addEventListener('close',abort);
-  dialog.showModal();find('#tutorial-url').focus();
+  urlField.value=String(initialUrl||'').trim();updateExample();
+  dialog.showModal();urlField.focus();
+  if(generateOnOpen && urlField.value)form.requestSubmit();
   return done;
 }

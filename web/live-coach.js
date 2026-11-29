@@ -1,9 +1,18 @@
 import {liveCopy} from './live-coach-copy.js';
+import {coachLanguages} from './learner-coach.js';
 import {base64Bytes, canApplyAction, closeMessage, extendCaption, liveContext, LiveSound} from './live-coach-session.js';
 
 const socketBase='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 const stopTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
-const supported=()=>window.isSecureContext && navigator.mediaDevices?.getUserMedia && window.AudioContext && window.WebSocket;
+const AudioOutput=()=>window.AudioContext||window.webkitAudioContext;
+const supported=()=>window.isSecureContext && navigator.mediaDevices?.getUserMedia && AudioOutput() && window.WebSocket;
+const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
+function captionLanguage(text,preferred,fallback) {
+  if(preferred!=='auto')return preferred;
+  const scripts=[['Bengali','bn'],['Tamil','ta'],['Telugu','te'],['Gujarati','gu'],['Kannada','kn'],['Malayalam','ml'],['Gurmukhi','pa'],['Arabic','ur']];
+  if(/\p{Script=Devanagari}/u.test(text))return fallback==='mr'?'mr':'hi';
+  return scripts.find(([script])=>new RegExp('\\p{Script='+script+'}','u').test(text))?.[1] || fallback;
+}
 
 function layout(c,lang){
   const dialog=document.createElement('dialog');
@@ -13,7 +22,10 @@ function layout(c,lang){
     <div class="klv-hud"><span class="klv-state" data-live="connection"><i></i><span>Offline</span></span><span data-live="view-label">Camera off</span></div></div>
     <div class="klv-panel"><div class="klv-step"><small data-live="step-number">Current step</small><p data-live="step"></p></div>
     <div class="klv-speech"><h3>Coach reply</h3><p data-live="answer" aria-live="polite">Ask a question when you’re ready.</p>
+    <div class="klv-audio-controls"><button type="button" data-live="replay" disabled></button><button type="button" data-live="speaker" hidden></button></div>
+    <audio data-live="native-speaker" controls hidden preload="metadata"></audio>
     <p class="klv-heard" data-live="heard"></p></div></div></div>
+    <label class="klv-language"><span data-live="language-label"></span><select data-live="language"></select></label>
     <p class="klv-metadata" data-live="disclosure">Starting shares microphone audio and up to one camera frame per second with Google while this session is active. Camera and microphone can be switched off independently.</p>
     <p class="klv-status" data-live="notice" role="status"></p>
     <form class="klv-input" hidden><input data-live="question" aria-label="Ask the live coach" maxlength="700" placeholder="Or type your question"><button type="submit">Send</button></form>
@@ -27,6 +39,9 @@ function layout(c,lang){
   select('video').ariaLabel=c.preview;select('.klv-speech h3').textContent=c.reply;
   select('[data-live=question]').placeholder=c.ask;select('[data-live=question]').ariaLabel=c.ask;
   select('[type=submit]').textContent=c.send;
+  select('[data-live=language-label]').textContent=c.replyLanguage;
+  select('[data-live=language]').replaceChildren(...coachLanguages.map(({code,label})=>new Option(label,code)));
+  select('[data-live=replay]').textContent=c.replay;select('[data-live=speaker]').textContent=c.enableSpeaker;
   for(const [name,word] of Object.entries({start:c.start,end:c.end,answer:c.prompt,disclosure:c.consent})){
     select('[data-live="'+name+'"]').textContent=word;
   }
@@ -46,9 +61,10 @@ function quotaDetail(status, detail, retry, c, lang) {
   return c.failure;
 }
 
-export function openLiveCoach({getContext,onCommand,onReply,signal}){
+export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReplyLanguage,signal}){
   if(signal?.aborted || document.getElementById('kram-live-dialog'))return Promise.resolve();
-  const preference=getContext().language;
+  const initial=getContext(), preference=initial.language;
+  let replyLanguage=initial.replyLanguage||preference||'auto';
   const docLang=(document.documentElement.lang||'en').split('-')[0];
   const lang=String(preference&&preference!=='auto'?preference:docLang).split('-')[0];
   const c=liveCopy(lang,docLang);
@@ -58,11 +74,52 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
   const canvas=document.createElement('canvas');
   const openControl=document.activeElement;
   let current=null, handle='', closed=false, automaticRetries=0, retryUntil=0, cooldownTimer=0;
+  let audio=null,sound=null,lastCaption='',clipUrl='',introduced=false;
+  const nativeSpeaker=el('native-speaker');nativeSpeaker.setAttribute('aria-label',c.replay);
+  el('language').value=replyLanguage;
   let finish;
   const finished=new Promise(resolve=>finish=resolve);
   document.body.append(dialog);
 
-  function context(){return liveContext(getContext());}
+  function context(){return liveContext({...getContext(),language:replyLanguage});}
+  function outputState(){
+    if(!audio || closed)return;
+    const paused=audio.state!=='running';
+    el('speaker').hidden=!paused;
+    if(paused && current?.ready)notice(c.pausedSpeaker);
+    else if(!paused && el('notice').textContent===c.pausedSpeaker)notice(c.prompt);
+  }
+  function unlock(){
+    if(!audio){
+      const Output=AudioOutput();audio=new Output();
+      sound=new LiveSound(audio);audio.onstatechange=outputState;
+    }
+    if(audio.state!=='running')audio.resume().catch(()=>{if(!closed)outputState();});
+    outputState();
+  }
+  nativeSpeaker.addEventListener('play',()=>sound?.interrupt());
+  function setClip(blob){
+    nativeSpeaker.pause();nativeSpeaker.removeAttribute('src');nativeSpeaker.hidden=true;
+    if(clipUrl)URL.revokeObjectURL(clipUrl);
+    clipUrl=blob?URL.createObjectURL(blob):'';
+    if(clipUrl){nativeSpeaker.src=clipUrl;nativeSpeaker.hidden=false;}
+    nativeSpeaker.load();
+  }
+  async function playNative(){
+    if(!clipUrl)return;
+    sound?.interrupt();nativeSpeaker.hidden=false;nativeSpeaker.currentTime=0;
+    try{await nativeSpeaker.play();}catch{if(!closed)notice(c.pausedSpeaker);}
+  }
+  async function replay(){
+    if(!sound?.completed || closed)return;
+    if(audio.state!=='running'){await playNative();return;}
+    nativeSpeaker.pause();
+    try {
+      if(await sound.replay() && !closed){
+        if(lastCaption)el('answer').textContent=lastCaption;outputState();
+      }
+    } catch {if(!closed){el('speaker').hidden=false;notice(c.pausedSpeaker);}}
+  }
   function refreshStep(){
     const view=context();
     el('step-number').textContent=c.step.replace('{x}',view.selected).replace('{n}',view.steps.length);
@@ -96,14 +153,20 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
   function release(run) {
     if(!run || current!==run)return;
     current=null;lockDevices(false);run.abort.abort();clearTimeout(run.timeout);clearInterval(run.frameTimer);
-    run.sound?.interrupt();stopMic(run);stopCamera(run);
+    run.sound?.interrupt();run.sound?.resetTurn();
+    if(audio && !sound?.completed && !closed){
+      audio.onstatechange=null;audio.close().catch(()=>{});audio=null;sound=null;
+    }
+    if(!closed){el('replay').disabled=!sound?.completed;if(lastCaption)el('answer').textContent=lastCaption;}
+    stopMic(run);stopCamera(run);
     if(run.ws && run.ws.readyState<2){try{run.ws.close(1000,'Session ended');}catch{}}
-    if(run.audio&&run.audio.state!=='closed')run.audio.close().catch(()=>{});
   }
   function end(){
     if(closed)return;
     closed=true;clearTimeout(cooldownTimer);if(current)release(current);handle='';
     signal?.removeEventListener('abort',end);window.removeEventListener('pagehide',end);
+    setClip(null);
+    if(audio){audio.onstatechange=null;if(audio.state!=='closed')audio.close().catch(()=>{});}
     if(dialog.open)dialog.close();dialog.remove();
     if(openControl?.isConnected)openControl.focus({preventScroll:true});
     finish();
@@ -125,7 +188,7 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
       choices.microphone=false;stopMic(run);send(run,{realtimeInput:{audioStreamEnd:true}});
       state('Connected',true);notice(c.permission);
     },{once:true});
-    if(run.audio.state==='suspended')await run.audio.resume();
+    if(run.audio.state!=='running')await Promise.race([run.audio.resume().catch(outputState),new Promise(resolve=>setTimeout(resolve,800))]);
     if(!run.worklet)run.worklet=run.audio.audioWorklet.addModule('/worklet.js');
     await run.worklet;
     if(current!==run||run.mic!==stream||!choices.microphone){stopTracks(stream);return;}
@@ -156,7 +219,22 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
   const micSettings={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
   async function devices(run){
     if(!choices.microphone&&!choices.camera)return;
-    const incoming=await navigator.mediaDevices.getUserMedia({audio:choices.microphone&&micSettings,video:choices.camera&&cameraSettings});
+    let incoming;
+    try{
+      incoming=await navigator.mediaDevices.getUserMedia({audio:choices.microphone&&micSettings,video:choices.camera&&cameraSettings});
+    }catch(error){
+      if(current!==run || !choices.microphone || !choices.camera)throw error;
+      // A laptop can have a working microphone even when its camera is unavailable.
+      const parts=await Promise.allSettled([
+        navigator.mediaDevices.getUserMedia({audio:micSettings}),
+        navigator.mediaDevices.getUserMedia({video:cameraSettings})
+      ]);
+      incoming=new MediaStream(parts.flatMap(p=>p.status==='fulfilled'?p.value.getTracks():[]));
+      if(current!==run){stopTracks(incoming);return;}
+      if(!incoming.getTracks().length)throw error;
+      choices.microphone=!!incoming.getAudioTracks().length;choices.camera=!!incoming.getVideoTracks().length;
+      notice(c.permission);
+    }
     if(current!==run){stopTracks(incoming);return;}
     try{
       if(incoming.getVideoTracks().length){
@@ -205,7 +283,13 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
       let result={applied:false};
       if(run.answered.has(call.id))continue;
       run.answered.add(call.id);
-      if(call.name==='view_status'){
+      if(call.name==='practice_status'){
+        const view=context(), record=getContext();
+        const stepOrNull=step=>Number.isInteger(step)&&step>=1&&step<=view.steps.length?step:null;
+        result={currentStep:view.selected,totalSteps:view.steps.length,confirmedCount:view.confirmed,
+          lastConfirmedStep:stepOrNull(record.lastConfirmedStep),lastPlayedStep:stepOrNull(record.lastPlayedStep),
+          currentInstruction:view.steps[view.selected-1]};
+      }else if(call.name==='view_status'){
         const age=run.frameAt?Math.round(performance.now()-run.frameAt):null;
         result={cameraVisible:!!run.camera && age!==null && age<2400,frameAgeMs:age};
       }else if(call.name==='practice_action'){
@@ -223,6 +307,17 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
     }
     if(responses.length)send(run,{toolResponse:{functionResponses:responses}});
   }
+  async function activateDevices(run){
+    lockDevices(true);
+    try{await devices(run);}catch{
+      if(current!==run)return;
+      stopMic(run);stopCamera(run);choices.microphone=false;choices.camera=false;
+      notice(c.permission);
+    }
+    if(current!==run)return;
+    lockDevices(false);state('Connected',true);frame(run);
+    run.frameTimer=setInterval(()=>frame(run),1050);
+  }
   async function packet(run,raw){
     if(current!==run)return;
     let msg;
@@ -231,21 +326,25 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
     if(msg.error){failed(run,closeText({code:msg.error.code===429?1013:1008,reason:msg.error.status}));return;}
     if(msg.setupComplete){
       clearTimeout(run.timeout);run.ready=true;state('Connected',true);notice(c.prompt);
-      lockDevices(true);
-      try{await devices(run);}catch{
-        if(current!==run)return;
-        stopMic(run);stopCamera(run);choices.microphone=false;choices.camera=false;
-        notice(c.permission);
+      if(!introduced){
+        const lessonLanguage=getContext().lessonLanguage;
+        const greetingLanguage=coachLanguages.some(({code})=>code===lessonLanguage && code!=='auto')?lessonLanguage:lang;
+        const language=languageNames.of(replyLanguage==='auto'?greetingLanguage:replyLanguage);
+        introduced=send(run,{realtimeInput:{text:'Start our session with a single short spoken sentence in '+language+
+          ' introducing the current step and inviting a question. Keep my place. For later answers use my selected language, or match my speech in automatic mode.'}});
       }
-      if(current!==run)return;
-      lockDevices(false);state('Connected',true);frame(run);run.frameTimer=setInterval(()=>frame(run),1050);return;
+      outputState();activateDevices(run).catch(()=>{if(current===run)notice(c.permission);});return;
     }
     const update=msg.sessionResumptionUpdate;
     if(update?.resumable && update.newHandle)handle=update.newHandle;
     if(msg.goAway)notice(c.renew+' '+c.saved);
     const sc=msg.serverContent;
     if(sc){
-      if(sc.interrupted){run.sound.interrupt();run.caption='';run.newAnswer=true;}
+      if(sc.interrupted){
+        nativeSpeaker.pause();run.sound.interrupt();run.sound.resetTurn();run.caption='';run.newAnswer=true;
+        if(lastCaption)el('answer').textContent=lastCaption;
+        el('replay').disabled=!sound.completed;
+      }
       if(sc.inputTranscription?.text){
         if(run.newInput){run.heard='';run.newInput=false;}
         run.heard=extendCaption(run.heard,sc.inputTranscription.text);
@@ -253,11 +352,26 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
       }
       if(sc.outputTranscription?.text){
         if(run.newAnswer){run.caption='';run.newAnswer=false;}
+        el('replay').disabled=true;
         run.caption=extendCaption(run.caption,sc.outputTranscription.text);el('answer').textContent=run.caption;
       }
-      for(const part of sc.modelTurn?.parts||[])run.sound.play(part.inlineData);
+      for(const part of sc.modelTurn?.parts||[]){
+        if(run.sound.play(part.inlineData)){nativeSpeaker.pause();el('replay').disabled=true;}
+      }
       if(sc.turnComplete){
-        if(run.caption&&!run.newAnswer){try{onReply?.(run.caption,context().language);}catch{}}
+        if(!run.newAnswer || run.sound.turnSeconds){
+          const playable=run.sound.finish(), caption=run.newAnswer?'':run.caption;
+          const wave=playable?run.sound.wav():null;setClip(wave);
+          lastCaption=caption;el('replay').disabled=!playable;outputState();
+          if(playable && audio.state!=='running')playNative();
+          if(caption){
+            const language=captionLanguage(caption,replyLanguage,lang);
+            el('answer').lang=language;
+            try{onReply?.(caption,language);}catch{}
+            if(playable&&onReplyAudio){try{onReplyAudio(wave,caption,language);}catch{}}
+            if(!playable)notice(c.textOnly);
+          }
+        }
         run.newAnswer=true;run.newInput=true;
       }
     }
@@ -272,7 +386,7 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
       chunks:[],answered:new Set(),cancelled:new Set(),toggling:new Set()};
     current=run;state('Connecting');notice(c.connecting+' · Google Live');
     try{
-      run.audio=new AudioContext();await run.audio.resume();run.sound=new LiveSound(run.audio);
+      unlock();run.audio=audio;run.sound=sound;
       if(current!==run)return;
       const response=await fetch('/api/learner/live/token',{method:'POST',cache:'no-store',signal:run.abort.signal,
         headers:{'Content-Type':'application/json'},body:JSON.stringify({context:context(),...(handle?{handle}:{})})});
@@ -292,7 +406,8 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
       run.ws=ws;
       run.timeout=setTimeout(()=>failed(run,c.failure),22000);
       ws.onopen=()=>send(run,{setup:{model:data.model}});
-      ws.onmessage=event=>{packet(run,event.data).catch(()=>failed(run,c.failure+' '+c.saved));};
+      let received=Promise.resolve();
+      ws.onmessage=event=>{received=received.then(()=>packet(run,event.data)).catch(()=>failed(run,c.failure+' '+c.saved));};
       ws.onerror=()=>{if(current===run)notice(c.checking);};
       ws.onclose=event=>{
         if(current!==run)return;
@@ -310,10 +425,21 @@ export function openLiveCoach({getContext,onCommand,onReply,signal}){
       run.heard=text;run.heardAt=performance.now();run.newInput=true;el('heard').textContent=c.you+' · '+text;q.value='';
     }
   };
+  el('language').onchange=()=>{
+    const value=el('language').value;
+    if(!coachLanguages.some(({code})=>code===value))return;
+    replyLanguage=value;
+    Promise.resolve(onReplyLanguage?.(value)).catch(()=>{});
+    if(current?.ready)send(current,{realtimeInput:{text:value==='auto'?
+      'From now on match the language I speak in each turn. Confirm briefly.':
+      'From now on speak to me in '+languageNames.of(value)+'. Confirm briefly in that language.'}});
+  };
   dialog.addEventListener('click',e=>{
     const b=e.target.closest('button[data-live]');if(!b)return;
     const a=b.dataset.live;
-    if(a==='close'||a==='end')end();else if(a==='start')begin();else if(a==='camera'||a==='microphone')toggle(a);
+    if(a==='replay')replay();
+    else if(a==='speaker'){if(sound?.completed&&audio.state!=='running')playNative();unlock();}
+    else if(a==='close'||a==='end')end();else if(a==='start')begin();else if(a==='camera'||a==='microphone')toggle(a);
   });
   dialog.addEventListener('cancel',e=>{e.preventDefault();end();});dialog.addEventListener('close',end);
   signal?.addEventListener('abort',end,{once:true});window.addEventListener('pagehide',end,{once:true});

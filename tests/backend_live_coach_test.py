@@ -66,6 +66,13 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("sessionResumption", config)
         self.assertTrue(config["tools"])
 
+    def test_auto_follows_speech_and_fixed_language_survives_an_english_lesson(self):
+        for language, instruction in (("auto","Match the language the learner speaks"),("hi","Use language code hi")):
+            values=fields()
+            values["context"]["language"]=language
+            config=live.setup("gemini-test",live.SessionRequest.model_validate(values))
+            self.assertIn(instruction,config["systemInstruction"]["parts"][0]["text"])
+
     async def test_quota_is_scoped_and_not_retried_until_reset(self):
         self.issue.side_effect = HTTPException(429, {"code": "provider_busy"}, headers={"Retry-After":"85"})
         app = self.app()

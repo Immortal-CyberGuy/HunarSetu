@@ -56,16 +56,18 @@ async function run(){
       });
       socket={send:msg=>page.evaluate(data=>window.testProvider.receive(data),msg)};
     }
-    await page.goto(root);
-    await page.locator('[data-action=open-import]').click();
-    await page.locator('#tutorial-url').fill(url);
-    await page.locator('[data-tutorial=generate]').click();
+    await page.goto(root,{waitUntil:'domcontentloaded',timeout:90000});
+    const mainUrl=page.locator('#studio-tutorial-url');
+    await mainUrl.fill(url);
+    await mainUrl.press('Enter');
     await page.locator('[data-tutorial=preview]:visible [data-tutorial=step-text]').first().waitFor({timeout:120000});
     const steps=await page.locator('[data-tutorial=step-text]').count();
     assert.ok(steps>=2 && steps<=24);
     const title=await page.locator('#tutorial-title').inputValue();
     stage='save reviewed lesson';
     await page.locator('[data-tutorial=save]').click();
+    await page.locator('[data-tutorial=saved]').waitFor();
+    await page.locator('[data-tutorial=practice]').click();
     await page.locator('.group-index').waitFor();
     assert.ok((await page.locator('.group-index').innerText()).includes('1 / '+steps));
     const source=page.locator('[data-tutorial=source]').first();
@@ -97,21 +99,53 @@ async function run(){
     }
     await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1',null,{timeout:45000});
     if(!realLive)await page.waitForFunction(()=>window.testToolResult?.functionResponses?.some(result=>result.id==='test-mark-one'));
+    if(!realLive){
+      const pcm=Buffer.alloc(9600);
+      for(let i=0;i<pcm.length/2;i++)pcm.writeInt16LE(Math.round(7000*Math.sin(2*Math.PI*330*i/24000)),i*2);
+      await socket.send({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:'audio/pcm;rate=24000',data:pcm.toString('base64')}}]},
+        outputTranscription:{text:'Step one is saved.'},turnComplete:true}});
+      await page.waitForFunction(()=>document.querySelector('[data-live=answer]')?.textContent.includes('Step one is saved.'));
+    }
     const close=page.locator('#kram-live-dialog [data-live=close]');
     await close.click();
+    if(!realLive){
+      await page.evaluate(()=>{
+        window.replyPlays=0;
+        const play=HTMLMediaElement.prototype.play;
+        HTMLMediaElement.prototype.play=function(){
+          if(this.src.startsWith('blob:'))window.replyPlays++;
+          return play.apply(this,arguments);
+        };
+      });
+      const replay=page.locator('[data-action=listen-reply]');
+      for(let n=1;n<=2;n++){
+        await replay.click();
+        await page.waitForFunction(count=>window.replyPlays===count,n);
+        await page.waitForFunction(()=>!document.querySelector('[data-action=listen-reply]')?.disabled);
+      }
+      assert.equal(await page.locator('#confirmed').innerText(),'1');
+    }
     stage='reload after command';
-    await page.reload();
+    await page.reload({waitUntil:'domcontentloaded',timeout:90000});
     await page.locator('.group-index').waitFor();
     assert.equal(await page.locator('#confirmed').innerText(),'1');
     assert.ok((await page.locator('.group-index').innerText()).includes('2 / '+steps));
     stage='cached reimport';
     await page.locator('.brand').click();
-    await page.locator('[data-action=open-import]').click();
-    await page.locator('#tutorial-url').fill('https://youtu.be/'+videoId);
-    await page.locator('[data-tutorial=generate]').click();
-    await page.locator('.group-index').waitFor();
+    await mainUrl.fill('https://youtu.be/'+videoId);
+    await mainUrl.press('Enter');
+    await page.locator('[data-tutorial=library]').click();
+    const card=page.locator('.library-lesson').filter({hasText:title});
+    assert.equal(await card.count(),1);
+    assert.ok(await card.evaluate(node=>node===document.activeElement));
     assert.equal(imports,1);
+    await page.reload({waitUntil:'domcontentloaded',timeout:90000});
+    await card.waitFor();
+    assert.equal(await card.count(),1);
+    await card.click();
+    await page.locator('.group-index').waitFor();
     assert.equal(await page.locator('#confirmed').innerText(),'1');
+    assert.ok((await page.locator('.group-index').innerText()).includes('2 / '+steps));
     assert.deepEqual(issues,[]);
     console.log('PASS:',realVideo?'real YouTube import':'fixture import','→ source link →',realLive?'real Google Live':'controlled Live','→ saved action → reopen → cached URL import.',steps,'steps;',title);
   } catch(error){

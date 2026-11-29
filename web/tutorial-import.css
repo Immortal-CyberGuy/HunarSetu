@@ -56,3 +56,9 @@
 
 .tutorial-import .tutorial-example{justify-self:start;text-align:start;background:transparent;color:var(--studio-accent,#f1a773);border:0;padding:.45rem .1rem;font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline;text-underline-offset:.22em}
 .tutorial-import .tutorial-example[hidden]{display:none}
+
+.tutorial-saved { padding:1rem 0 .3rem; overflow-wrap:anywhere; }
+.tutorial-saved-status { display:flex; gap:.55rem; align-items:center; font-weight:650; }
+.tutorial-saved-status span { display:grid; place-items:center; color:#fff; background:#35563d; border-radius:50%; width:1.6rem; height:1.6rem; flex:none; }
+#tutorial-import-dialog .tutorial-saved h3 { margin:.7rem 0 .25rem; font-size:clamp(1.55rem,4vw,2.15rem); line-height:1.12; }
+.tutorial-saved-actions { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:1.35rem; }

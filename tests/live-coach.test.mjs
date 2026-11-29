@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {base64Bytes,canApplyAction,closeMessage,extendCaption,liveContext} from '../web/live-coach-session.js';
+import {base64Bytes,canApplyAction,closeMessage,extendCaption,liveContext,LiveSound} from '../web/live-coach-session.js';
 
 const context={lessonId:'dart',title:'Fold',steps:['Fold one corner','Check the other corner'],selected:1,confirmed:0,language:'hi'};
 
@@ -55,4 +55,28 @@ test('all eleven live locales provide device controls, consent and usable error 
     assert.ok(c.consent.includes('Google'));assert.ok(c.step.includes('{n}'));
   }
   assert.equal(liveCopy('auto','hi').start,liveCopy('hi').start);
+});
+
+test('a suspended speaker retains exact PCM and replays the completed answer after a partial interruption',async()=>{
+  const scheduled=[];
+  const ctx={
+    state:'suspended',currentTime:0,destination:{},
+    async resume(){this.state='running';},
+    createBuffer(ch,length,sampleRate){const floats=new Float32Array(length);return {sampleRate,duration:length/sampleRate,getChannelData:()=>floats};},
+    createBufferSource(){return {connect(){},disconnect(){},stop(){},start(){scheduled.push(this.buffer);}};}
+  };
+  const sound=new LiveSound(ctx);
+  const bytes=Uint8Array.of(0,0,255,63,0,192,255,127);
+  const inline={mimeType:'audio/pcm;rate=24000',data:base64Bytes(bytes)};
+  sound.play(inline);assert.equal(scheduled.length,0);
+  assert.equal(sound.finish(),true);
+  const wave=new Uint8Array(await sound.wav().arrayBuffer());
+  assert.equal(new TextDecoder().decode(wave.slice(0,4)),'RIFF');assert.deepEqual(wave.slice(44),bytes);
+  await sound.replay();
+  assert.equal(scheduled.length,1);
+  sound.play(inline);sound.interrupt();sound.resetTurn();await sound.replay();
+  assert.deepEqual(scheduled[0].getChannelData(0),scheduled.at(-1).getChannelData(0));
+  await sound.replay();assert.equal(scheduled.length,4);
+  assert.equal(sound.finish(),false);
+  assert.equal(await sound.replay(),false);
 });

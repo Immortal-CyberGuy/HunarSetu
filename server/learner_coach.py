@@ -220,11 +220,14 @@ class ModelCooldowns:
             return max(0, math.ceil(self.until.get(model, 0) - time.monotonic()))
 
     def request(self, model, *args):
+        return self.run(model, google_json, *args)
+
+    def run(self, model, operation, *args):
         remaining = self.remaining(model)
         if remaining:
             raise quota_error(remaining)
         try:
-            return google_json(*args)
+            return operation(*args)
         except HTTPException as exc:
             if exc.status_code == 429 and exc.detail.get("code") == "provider_busy":
                 delay = (exc.headers or {}).get("Retry-After")
@@ -335,7 +338,7 @@ def interpret(payload, key, model, *, cooldowns=None):
         raise problem(502, "invalid_reply", "The voice coach returned an incomplete response.") from None
 
 
-def synthesize(text, key, language="en", *, cooldowns=None):
+def synthesize(text, key, language="en", *, cooldowns=None, live_model=None, live_reader=None):
     cooldowns = cooldowns or ModelCooldowns()
     payload = {"store": False,
                "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
@@ -358,10 +361,22 @@ def synthesize(text, key, language="en", *, cooldowns=None):
             code = exc.detail["code"]
             if code == "provider_busy":
                 quota_delays.append(retry_seconds((exc.headers or {}).get("Retry-After")) or 60)
-            if len(quota_delays) == len(SPEECH_MODELS):
-                raise quota_error(min(quota_delays)) from None
-            if model == SPEECH_MODELS[-1] or code not in ("provider_busy", "model_unavailable", "provider_error"):
+            if code not in ("provider_busy", "model_unavailable", "provider_error"):
                 raise
+            if model == SPEECH_MODELS[-1] and not live_model:
+                if len(quota_delays) == len(SPEECH_MODELS):
+                    raise quota_error(min(quota_delays)) from None
+                raise
+    else:
+        remaining = min(45, deadline-time.monotonic())
+        if remaining <= 0:
+            raise problem(504,"provider_timeout","Google took too long to generate this reply.")
+        try:
+            return cooldowns.run(live_model,live_reader,key,live_model,text,language,remaining)
+        except HTTPException as exc:
+            if exc.status_code == 429 and len(quota_delays) == len(SPEECH_MODELS):
+                raise quota_error(min(quota_delays + [cooldowns.remaining(live_model) or 60])) from None
+            raise
     try:
         block = next(item for step in data["steps"] if step["type"] == "model_output"
                      for item in step["content"] if item["type"] == "audio")
@@ -597,13 +612,21 @@ async def read_voice_json(request, schema, max_bytes, label, invalid_code, timeo
         raise problem(408, "interrupted", f"The {label} upload was interrupted.") from None
 
 
-def learner_router(directory, provider=None, speech_provider=None):
+def learner_router(directory, provider=None, speech_provider=None, *, live_reader=None):
     router = APIRouter()
     keys, model = configured_keys(directory)
     credentials = cycle(keys)
     cooldowns = ModelCooldowns()
     provider = provider or partial(interpret, cooldowns=cooldowns)
-    speech_provider = speech_provider or partial(synthesize, cooldowns=cooldowns)
+    # Only the trusted server-side script or ticket text reaches the optional read-aloud route.
+    from .live_coach import selected_model
+    from .read_aloud import native_read_aloud
+    voice_models = SPEECH_MODELS
+    if speech_provider is None:
+        native_model = selected_model(Path(directory))
+        voice_models = (*SPEECH_MODELS,native_model)
+        speech_provider = partial(synthesize,cooldowns=cooldowns,live_model=native_model,
+                                  live_reader=live_reader or native_read_aloud)
     slots = asyncio.Semaphore(3)
     recent = deque()
     speech_slots = asyncio.Semaphore(2)
@@ -627,7 +650,7 @@ def learner_router(directory, provider=None, speech_provider=None):
         return provider(payload, key, model)
 
     def send_speech(script, language):
-        wait = min(cooldowns.remaining(item) for item in SPEECH_MODELS)
+        wait = min(cooldowns.remaining(item) for item in voice_models)
         if wait:
             raise quota_error(wait)
         with dispatch_lock:

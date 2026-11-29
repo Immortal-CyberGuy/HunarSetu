@@ -28,18 +28,21 @@ const sample={
     let requests=0;
     await ctx.route('**/api/tutorials/import',async route=>{
       requests++;const input=route.request().postDataJSON();
+      if(input.url.includes('uz6rjbw0ZA0')){
+        return route.fulfill({json:{...sample,title:'Fold a shirt',tutorial:{...sample.tutorial,kind:'youtube',videoId:'uz6rjbw0ZA0'}}});
+      }
       if(!input.transcript)return route.fulfill({status:422,json:{detail:{code:'unavailable'}}});
       assert.ok(input.transcript.includes('Fold'));return route.fulfill({json:sample});
     });
     const page=await ctx.newPage();page.setDefaultTimeout(35000);
     const uncaught=[];page.on('pageerror',e=>uncaught.push(e.message));
-    async function open(language="en"){
-      await page.evaluate(async language=>{
+    async function open(language="en",initialUrl="",generateOnOpen=false,initialLanguage=""){
+      await page.evaluate(async ({language,initialUrl,generateOnOpen,initialLanguage})=>{
         const [{openTutorialImporter},{openStore},{sampleLesson}]=await Promise.all([import('/tutorial-import.js'),import('/store.js'),import('/copy.js')]);
         window.probeDb ||= await openStore(sampleLesson);
         window.tutorialResult=null;
-        void openTutorialImporter({database:window.probeDb,language,onLesson:({lesson,attempt})=>{window.tutorialResult={lesson,attempt};}});
-      },language);
+        void openTutorialImporter({database:window.probeDb,language,initialUrl,initialLanguage,generateOnOpen,onLesson:({lesson,attempt})=>{window.tutorialResult={lesson,attempt};}}).then(result=>window.tutorialDestination=result?.destination);
+      },{language,initialUrl,generateOnOpen,initialLanguage});
       await page.locator('#tutorial-import-dialog').waitFor();
     }
     const action=name=>page.locator('[data-tutorial="'+name+'"]');
@@ -61,10 +64,30 @@ const sample={
     assert.equal(await page.locator('#tutorial-import-dialog').evaluate(el=>el.scrollWidth<=el.clientWidth+2),true);
     await action('save').click();await page.waitForFunction(()=>window.tutorialResult?.lesson?.title==='My fold lesson');
     assert.equal(await page.evaluate(()=>window.tutorialResult.lesson.groups[0].edited),true);
-    await page.reload();await open();await page.locator('#tutorial-url').fill('https://www.youtube.com/watch?v=gZQI1Z_viNg');
+    await action('saved').waitFor();assert.match(await action('saved').innerText(),/Saved to your library/);
+    await action('another').click();
+    assert.equal(await page.locator('#tutorial-url').inputValue(),'');
+    assert.equal(await page.locator('#tutorial-transcript').inputValue(),'');
+    await page.locator('#tutorial-url').fill('https://youtu.be/uz6rjbw0ZA0');
+    await action('generate').click();await action('preview').waitFor();
+    await action('save').click();await action('saved').waitFor();
+    await action('library').click();await page.waitForFunction(()=>window.tutorialDestination==='library');
+    await page.reload();await open();
+    const books=await page.evaluate(async()=>(await window.probeDb.learnerShelf([])).books.filter(b=>b.tutorial));
+    assert.deepEqual(books.map(b=>[b.title,b.tutorial.videoId]),[['My fold lesson','gZQI1Z_viNg'],['Fold a shirt','uz6rjbw0ZA0']]);
+    await page.locator('#tutorial-url').fill('https://www.youtube.com/watch?v=gZQI1Z_viNg');
     await action('transcript-toggle').click();await page.locator('#tutorial-transcript').fill(raw);await action('generate').click();
     await page.waitForFunction(()=>window.tutorialResult?.lesson?.title==='My fold lesson');
-    assert.equal(requests,2);
+    assert.equal(requests,3);
+    await action('saved').waitFor();assert.match(await action('saved').innerText(),/Already in your library/);
+    await action('practice').click();await page.waitForFunction(()=>window.tutorialDestination==='practice');
+    await open('en','https://youtu.be/uz6rjbw0ZA0',true);
+    await action('saved').waitFor();assert.equal(requests,3);
+    await action('library').click();
+    await open('en','https://youtu.be/uz6rjbw0ZA0',false,'hi');
+    assert.equal(await page.locator('#tutorial-language').inputValue(),'hi');
+    assert.equal(await page.locator('#tutorial-import-dialog').getAttribute('lang'),'en');
+    await page.keyboard.press('Escape');
     await open('ur');
     assert.equal(await page.locator('#tutorial-import-dialog').getAttribute('dir'),'rtl');
     assert.match(await page.locator('.tutorial-hint').textContent(),/منتخب/);
@@ -75,6 +98,6 @@ const sample={
     assert.match(await action('generate').textContent(),/चरण/);
     assert.match(await page.locator('.tutorial-hint').textContent(),/विश्लेषण/);
     await page.keyboard.press('Escape');assert.deepEqual(uncaught,[]);
-    console.log('PASS: invalid/unavailable source, timed VTT upload, source review, editable steps, narrow layout, durable IndexedDB save and duplicate reuse without a second model call.');
+    console.log('PASS: invalid/unavailable source, timed VTT upload, source review, editable steps, narrow layout, two consecutive imports, reloadable library metadata, home prefill language and duplicate reuse without a second model call.');
   }finally{await browser.close();}
 })().catch(err=>{console.error(err);process.exitCode=1;});

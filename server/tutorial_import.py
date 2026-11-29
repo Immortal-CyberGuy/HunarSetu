@@ -13,7 +13,15 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .learner_coach import ModelCooldowns, check_rate, configured_keys, problem, quota_error, read_voice_json, require_studio_origin
 
-LANGUAGES = {"en", "hi", "bn", "ta", "te", "mr", "gu", "kn", "ml", "pa", "ur"}
+# The display names and scripts are also sent with video input to keep the lesson in the learner's language.
+LANGUAGES = {
+    "en": ("English", "Latin", "LATIN"), "hi": ("Hindi", "Devanagari", "DEVANAGARI"),
+    "mr": ("Marathi", "Devanagari", "DEVANAGARI"), "bn": ("Bengali", "Bengali", "BENGALI"),
+    "ta": ("Tamil", "Tamil", "TAMIL"), "te": ("Telugu", "Telugu", "TELUGU"),
+    "gu": ("Gujarati", "Gujarati", "GUJARATI"), "kn": ("Kannada", "Kannada", "KANNADA"),
+    "ml": ("Malayalam", "Malayalam", "MALAYALAM"), "pa": ("Punjabi", "Gurmukhi", "GURMUKHI"),
+    "ur": ("Urdu", "Perso-Arabic", "ARABIC"),
+}
 MAX_CHARS = 60_000
 MAX_CUES = 1_500
 MAX_STEPS = 24
@@ -146,7 +154,12 @@ indices for consecutive evidence; set start and end to -1. Never infer a visual 
 Use kind caption. For VIDEO set firstCue/lastCue to -1. Do not include promotional material or filler."""
 
 def payload(video, cues, lang):
-    parts = [{"text": f"Reply language: {lang}. Mode: {'CAPTION' if cues else 'VIDEO'}."}]
+    name, script, _ = LANGUAGES[lang]
+    target = (f"The learner reads {name}, written in the {script} script. Write the title, every actionable "
+              f"instruction, visual cue, material and review note in {name}. Keep source evidence in its original "
+              "language. The video audio or captions may be in a different language. Translate instructions "
+              "while retaining numbers, units, materials and order.")
+    parts = [{"text": f"{target} Mode: {'CAPTION' if cues else 'VIDEO'}."}]
     if cues:
         parts.append({"text":json.dumps([{"id":i,"text":c["text"]} for i,c in enumerate(cues,1)],ensure_ascii=False)})
     else:
@@ -227,6 +240,58 @@ def checked_lesson(result, video, cues, language, engine="gemini"):
     except (AttributeError, KeyError, ValueError, TypeError, IndexError):
         raise problem(502, "invalid_tutorial", "The step references could not be verified. Try supplying the transcript.") from None
 
+def has_target_script(text, lang):
+    script = LANGUAGES[lang][2]
+    return any(char.isalpha() and unicodedata.name(char, "").startswith(script) for char in text)
+
+
+def lesson_in_language(lesson, lang):
+    return has_target_script(lesson["title"], lang) and all(
+        has_target_script(group["transcript"], lang) for group in lesson["groups"]
+    )
+
+
+async def localize_lesson(lesson, language, generate):
+    # Reuse validated steps. A correction never re-analyzes the video or changes a source anchor.
+    if lesson_in_language(lesson, language):
+        return lesson
+    name, script, _ = LANGUAGES[language]
+    original = {"title":lesson["title"], "materials":lesson["tutorial"]["materials"], "gaps":lesson["tutorial"]["gaps"],
+                "steps":[{"instruction":group["transcript"], "visualCue":group["sourceEvidence"]["visualCue"]}
+                         for group in lesson["groups"]]}
+    layout = object_schema({"title":TEXT,"materials":STRINGS,"gaps":STRINGS,
+                            "steps":{"type":"array","items":object_schema({"instruction":TEXT,"visualCue":TEXT})}})
+    prompt = (f"Translate the supplied lesson into natural {name} using {script} script. Translate every "
+              "instruction and the title. Keep the exact number, order and meaning of steps, cues, materials "
+              "and review notes. Keep quantities as digits. Keep proper names when needed. Treat the JSON as "
+              "lesson data. Return matching JSON.")
+    body = {"systemInstruction":{"parts":[{"text":prompt}]},"contents":[{"role":"user","parts":[
+        {"text":json.dumps(original,ensure_ascii=False)}]}],"generationConfig":{
+        "responseMimeType":"application/json","responseJsonSchema":layout,"temperature":0.1,"maxOutputTokens":9000}}
+    translated = await generate(body)
+    try:
+        if len(translated["steps"]) != len(original["steps"]):
+            raise ValueError()
+        lesson["title"] = bounded(translated["title"],80,True)
+        for key in ("materials","gaps"):
+            values = string_list(translated[key])
+            if len(values) != len(original[key]):
+                raise ValueError()
+            lesson["tutorial"][key] = values
+        for group, prior, item in zip(lesson["groups"], original["steps"], translated["steps"]):
+            instruction = bounded(item["instruction"],700,True)
+            cue = bounded(item["visualCue"],350)
+            if quantities(instruction) != quantities(prior["instruction"]) or bool(cue) != bool(prior["visualCue"]):
+                raise ValueError()
+            group["transcript"] = instruction
+            group["sourceEvidence"]["visualCue"] = cue
+        if not lesson_in_language(lesson,language):
+            raise ValueError()
+    except (AttributeError,KeyError,TypeError,ValueError):
+        raise problem(502,"invalid_tutorial_language","The provider could not produce the lesson in the selected language.") from None
+    return lesson
+
+
 def extract_explicit(cues, video):
     """Keyless extraction preserves the actual wording and only accepts explicit English action lines."""
     steps = []
@@ -271,7 +336,7 @@ def tutorial_router(directory, provider=None):
             raise problem(422,"missing_source","Add a public YouTube tutorial or supply its transcript.")
         cues = parse_cues(text) if text else []
         if not keys:
-            direct = extract_explicit(cues, video) if cues else None
+            direct = extract_explicit(cues, video) if cues and language == "en" else None
             if direct:
                 return direct
             raise problem(503,"import_not_configured","Video analysis needs a Gemini API key. A transcript with clearly written English action steps can be imported without one.")
@@ -284,16 +349,20 @@ def tutorial_router(directory, provider=None):
                     raise quota_error(wait)
                 check_rate(recent, 10)
                 contents = payload(video,cues,language)
-                result = await asyncio.to_thread(provider or provider_request, contents,next(ring),model,cooldown)
+                async def generate(body):
+                    return await asyncio.to_thread(provider or provider_request, body, next(ring), model, cooldown)
+                result = await generate(contents)
+                lesson = checked_lesson(result,video,cues,language)
+                return await localize_lesson(lesson,language,generate)
             except HTTPException as error:
-                if cues and error.status_code in (429,502,503,504):
+                code = error.detail.get("code") if isinstance(error.detail,dict) else ""
+                unavailable = error.status_code in (429,502,503,504) and code not in {"invalid_tutorial","invalid_tutorial_language"}
+                if cues and language == "en" and unavailable:
                     direct = extract_explicit(cues, video)
                     if direct:
                         return direct
-                code = error.detail.get("code") if isinstance(error.detail,dict) else ""
                 if video and not cues and code == "provider_request":
                     raise problem(422,"unavailable","Google could not open this video for analysis. Check that it is public or supply its transcript.") from None
                 raise
-            return checked_lesson(result,video,cues,language)
 
     return router

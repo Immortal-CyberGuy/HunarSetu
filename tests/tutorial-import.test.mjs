@@ -34,6 +34,27 @@ test('saved tutorial practises from generated text and retains source, edits and
   assert.equal(repeated.attempt.confirmed,1);
   assert.equal((await db.learnerShelf([])).books.filter(b=>b.revisionId===key).length,1);
 });
+test('two imported videos retain separate cards and learner-specific practice positions',async()=>{
+  const db=makeMemoryStore(sampleLesson);
+  const first=lesson('first-video'),second=lesson('second-video');
+  second.tutorial.videoId='uz6rjbw0ZA0';second.title='Fold a shirt';
+  const a=await saveTutorial(db,first);
+  const {attempt}=await db.createAttempt(null);
+  const started=await db.saveAttempt(attempt,transition(attempt,'start').attempt);
+  const presented=await db.saveAttempt(started,transition(started,'played',1).attempt);
+  await db.saveAttempt(presented,transition(presented,'done').attempt);
+  const [b,c]=await Promise.all([saveTutorial(db,second),saveTutorial(db,{...second,title:'Duplicate'})]);
+  assert.equal(b.bookId,c.bookId);
+  let videos=(await db.learnerShelf([])).books.filter(book=>book.tutorial);
+  assert.deepEqual(videos.map(book=>[book.title,book.tutorial.videoId,book.progress?.confirmed||0]),
+    [['Edited sleeve',id,1],['Fold a shirt','uz6rjbw0ZA0',0]]);
+  await db.addLearner('Another learner');
+  videos=(await db.learnerShelf([])).books.filter(book=>book.tutorial);
+  assert.ok(videos.every(book=>book.progress===null));
+  assert.equal((await db.openTutorialLesson(first.id)).bookId,a.bookId);
+  assert.equal((await db.openTutorialLesson(first.id)).attempt,null);
+});
+
 test('evidence markup escapes content and links only to canonical timestamps; untimed captions show cue spans',()=>{
   const x=lesson('test');
   const html=tutorialSourceMarkup(x,1);

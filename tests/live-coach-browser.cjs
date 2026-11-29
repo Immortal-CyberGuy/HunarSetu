@@ -6,7 +6,7 @@ const path=require('node:path');
 const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE||'playwright');
 const web=path.resolve(__dirname,'../web');
 const lesson={lessonId:'practice',title:'Fold the sleeve',steps:['Place the card','Fold the sleeve'],selected:1,confirmed:0,language:'en'};
-const shell='<!doctype html><html><head><link rel="stylesheet" href="/live-coach.css"></head><body><button id="open">Live coaching</button><script type="module">import {openLiveCoach} from "/live-coach.js";window.state='+JSON.stringify(lesson)+';window.commands=[];window.replies=[];document.querySelector("#open").onclick=()=>openLiveCoach({getContext:()=>window.state,onReply:t=>window.replies.push(t),onCommand:(a,s)=>{window.commands.push(a);if(a==="done" && s===window.state.selected){window.state.confirmed=s;window.state.selected=2;}return true;}});window.ready=true;</script></body></html>';
+const shell='<!doctype html><html><head><link rel="stylesheet" href="/live-coach.css"></head><body><button id="open">Live coaching</button><script type="module">import {openLiveCoach} from "/live-coach.js";window.state='+JSON.stringify(lesson)+';window.commands=[];window.replies=[];window.clips=[];document.querySelector("#open").onclick=()=>openLiveCoach({getContext:()=>window.state,onReply:t=>window.replies.push(t),onReplyAudio:(blob,text,lang)=>window.clips.push({blob,text,lang}),onCommand:(a,s)=>{window.commands.push(a);if(a==="done" && s===window.state.selected){window.state.confirmed=s;window.state.selected=2;}return true;}});window.ready=true;</script></body></html>';
 function serve() {
   const server=http.createServer((req,res)=>{
     const name=decodeURIComponent(new URL(req.url,'http://localhost').pathname);
@@ -53,8 +53,12 @@ function serve() {
       window.WebSocket=ProviderSocket;
     });
     await ctx.addInitScript(()=>{
-      window.deviceTracks=[];
+      window.deviceTracks=[];window.playback=[];window.testAudioContexts=[];
+      const NativeAudio=window.AudioContext;window.AudioContext=class extends NativeAudio{constructor(...args){super(...args);window.testAudioContexts.push(this);}};
+      const original=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args){if(this.buffer){const v=this.buffer.getChannelData(0);window.playback.push(v.reduce((sum,n)=>sum+n*n,0));}return original.apply(this,args);};
       navigator.mediaDevices.getUserMedia=async constraints=>{
+        if(window.noCamera && constraints.video)throw new DOMException('Camera unavailable','NotFoundError');
         const stream=new MediaStream();
         if(constraints.audio){
           const context=new AudioContext();await context.resume();
@@ -77,15 +81,21 @@ function serve() {
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     const control=k=>page.locator('[data-live="'+k+'"]');
     const open=async()=>{await page.locator('#open').click();await page.locator('#kram-live-dialog').waitFor();};
-    const until=async check=>{for(const deadline=Date.now()+35000;Date.now()<deadline;){if(check())return;await new Promise(res=>setTimeout(res,80));}throw Error('Timed out waiting for protocol message: '+JSON.stringify({tickets:tickets.length,packets:packets.slice(-3).map(p=>Object.keys(p.realtimeInput||p)),notice:await control('notice').textContent(),state:await control('connection').textContent(),tracks:await page.evaluate(()=>window.deviceTracks.map(t=>[t.kind,t.readyState,t.muted])),errors}));};
+    const until=async check=>{for(const deadline=Date.now()+35000;Date.now()<deadline;){if(check())return;await new Promise(res=>setTimeout(res,80));}throw Error('Timed out waiting for protocol message: '+JSON.stringify({tickets:tickets.length,packets:packets.slice(-3).map(p=>Object.keys(p.realtimeInput||p)),notice:await control('notice').textContent(),state:await control('connection').textContent(),tracks:await page.evaluate(()=>window.deviceTracks.map(t=>[t.kind,t.readyState,t.muted])),audio:await page.evaluate(()=>window.testAudioContexts.map(c=>[c.state,c.currentTime,c.sampleRate])),errors}));};
     await page.goto(base);await page.waitForFunction(()=>window.ready);
     await open();await control('start').click();await page.getByText(/needs a Gemini API key/).waitFor();
     assert.equal(await page.evaluate(()=>window.deviceTracks.length),0);
-    keyless=false;await control('start').click();
+    keyless=false;await control('language').selectOption('hi');await control('start').click();
     await until(()=>packets.some(p=>p.realtimeInput?.video)&&packets.some(p=>p.realtimeInput?.audio));console.log('Browser transmitted microphone PCM and JPEG frames.');
     assert.ok(packets.some(p=>p.realtimeInput?.audio?.mimeType==='audio/pcm;rate=16000'));
+    assert.equal(tickets.at(-1).context.language,'hi');
+    assert.equal(packets.filter(p=>p.realtimeInput?.text?.includes('in Hindi introducing')).length,1);
     await control('camera').click();
     await page.waitForFunction(()=>window.deviceTracks.filter(t=>t.kind==='video').every(t=>t.readyState==='ended'));
+    await socket.send(JSON.stringify({toolCall:{functionCalls:[{id:'position',name:'practice_status',args:{}}]}}));
+    await until(()=>packets.some(p=>p.toolResponse?.functionResponses[0].id==='position'));
+    assert.deepEqual(packets.find(p=>p.toolResponse?.functionResponses[0].id==='position').toolResponse.functionResponses[0].response,
+      {currentStep:1,totalSteps:2,confirmedCount:0,lastConfirmedStep:null,lastPlayedStep:null,currentInstruction:'Place the card'});
     const ask={id:'c1',name:'practice_action',args:{action:'done',step:1,learner_words:'I finished this step'}};
     await socket.send(JSON.stringify({toolCall:{functionCalls:[ask]}}));
     await until(()=>packets.some(p=>p.toolResponse?.functionResponses[0].id==='c1'));
@@ -94,22 +104,44 @@ function serve() {
     await socket.send(JSON.stringify({toolCall:{functionCalls:[{...ask,id:'c2'}]}}));
     await page.waitForFunction(()=>window.state.confirmed===1);
     assert.equal((await control('step').innerText()),'Fold the sleeve');
-    const audio=Buffer.alloc(480).toString('base64');
+    const pcm=Buffer.alloc(4800);for(let i=0;i<pcm.length;i+=2)pcm.writeInt16LE(Math.round(7500*Math.sin(i/13)),i);
+    const audio=pcm.toString('base64');
     await socket.send(JSON.stringify({serverContent:{modelTurn:{parts:[{inlineData:{mimeType:'audio/pcm;rate=24000',data:audio}}]},
       outputTranscription:{text:'Fold the sleeve.'},turnComplete:true}}));
     await page.waitForFunction(()=>window.replies.includes('Fold the sleeve.'));
     assert.equal((await control('answer').innerText()),'Fold the sleeve.');
+    assert.equal(await page.evaluate(()=>window.clips.at(-1).lang),'hi');
+    const wave=await page.evaluate(async()=>Array.from(new Uint8Array(await window.clips.at(-1).blob.arrayBuffer())));
+    assert.deepEqual(Buffer.from(wave.slice(44)),pcm);
+    const calls=packets.filter(p=>p.realtimeInput?.text).length;
+    await control('replay').click();await control('replay').click();
+    const power=await page.evaluate(()=>window.playback);
+    assert.equal(power.length,3);assert.ok(power[0]>1);assert.deepEqual(power,[power[0],power[0],power[0]]);
+    assert.equal(packets.filter(p=>p.realtimeInput?.text).length,calls);
+    const native=control('native-speaker');
+    assert.equal(await native.isVisible(),true);
+    await native.evaluate(async a=>{a.currentTime=0;await a.play();});
+    await page.waitForFunction(()=>document.querySelector('[data-live=native-speaker]').currentTime>0);
+    await native.evaluate(a=>a.pause());
     await socket.send(JSON.stringify({serverContent:{interrupted:true}}));
     await socket.send(JSON.stringify({sessionResumptionUpdate:{resumable:true,newHandle:'resume-fixture'}}));
     await page.waitForTimeout(160);
     await socket.close({code:1012,reason:'renewal'});
     await until(()=>tickets.some(t=>t.handle==='resume-fixture'&&t.context.selected===2));
     await page.locator('.klv-state[data-on="true"]').waitFor();
+    assert.equal(packets.filter(p=>p.realtimeInput?.text?.includes('Start our session')).length,1);
     await control('end').click();
     await page.waitForFunction(()=>!document.querySelector('#kram-live-dialog') && window.deviceTracks.every(t=>t.readyState==='ended'));
     quota=true;await open();await control('start').click();
     await page.getByText(/Google Live has reached its service limit/).waitFor();
     assert.ok(await control('start').isDisabled());await control('close').click();
+    quota=false;await page.evaluate(()=>{window.noCamera=true;});await open();
+    const oldAudio=packets.filter(p=>p.realtimeInput?.audio).length;
+    await control('start').click();
+    await until(()=>packets.filter(p=>p.realtimeInput?.audio).length>oldAudio);
+    assert.equal(await control('camera').getAttribute('aria-pressed'),'false');
+    assert.equal(await control('microphone').getAttribute('aria-pressed'),'true');
+    await control('end').click();
     assert.deepEqual(errors,[]);console.log('PASS: keyless start, actual browser PCM/JPEG streaming, camera mute/cleanup, grounded commands, captions, interruption, resumption, 429 and mobile dialog.');
   }finally{server.closeAllConnections?.();await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});

@@ -52,29 +52,86 @@ export function base64Bytes(bytes) {
   return btoa(result);
 }
 
+// Retain only the current and last completed model utterances in this dialog.
+const MAX_REPLY_SECONDS = 120;
+
 export class LiveSound {
-  constructor(context) { this.context=context;this.playing=new Set();this.next=0; }
-  play(inline) {
-    if(!inline?.mimeType?.startsWith('audio/pcm') || !inline.data) return;
-    const raw=atob(inline.data), count=Math.floor(raw.length/2);
-    if(!count) return;
-    const rate=Number(/rate=(\d+)/.exec(inline.mimeType)?.[1] || 24000);
-    if(rate<8000 || rate>96000) return;
-    const buffer=this.context.createBuffer(1,count,rate), channel=buffer.getChannelData(0);
-    for(let i=0;i<count;i++){
-      let signed=raw.charCodeAt(i*2)|raw.charCodeAt(i*2+1)<<8;
-      if(signed>=32768)signed-=65536;
-      channel[i]=signed/32768;
-    }
+  constructor(context) {
+    this.context=context;
+    this.playing=new Set();
+    this.next=0;
+    this.completed=null;
+    this.resetTurn();
+  }
+  resetTurn() {
+    this.turn=[];
+    this.turnSeconds=0;
+    this.overflow=false;
+  }
+  schedule(buffer) {
+    if(this.context.state!=='running')return false;
     const source=this.context.createBufferSource();
-    source.buffer=buffer;source.connect(this.context.destination);
+    source.buffer=buffer;
+    source.connect(this.context.destination);
     source.onended=()=>{source.disconnect();this.playing.delete(source);};
     this.playing.add(source);
-    const start=Math.max(this.context.currentTime+.012,this.next);
-    source.start(start);this.next=start+buffer.duration;
+    const start=Math.max(this.context.currentTime+.015,this.next);
+    source.start(start);
+    this.next=start+buffer.duration;
+    return true;
+  }
+  play(inline) {
+    if(!inline?.mimeType?.startsWith('audio/pcm') || !inline.data)return false;
+    const raw=atob(inline.data), count=Math.floor(raw.length/2);
+    if(!count)return false;
+    const rate=Number(/rate=(\d+)/.exec(inline.mimeType)?.[1] || 24000);
+    if(rate<8000 || rate>96000)return false;
+    const buffer=this.context.createBuffer(1,count,rate), channel=buffer.getChannelData(0);
+    const bytes=new Uint8Array(count*2);
+    for(let i=0;i<count;i++){
+      const lo=raw.charCodeAt(2*i),hi=raw.charCodeAt(2*i+1);
+      bytes[2*i]=lo;bytes[2*i+1]=hi;
+      const value=lo | hi<<8;
+      channel[i]=(value>=32768?value-65536:value)/32768;
+    }
+    if(this.replaying)this.interrupt();
+    this.turnSeconds+=buffer.duration;
+    if(this.turnSeconds>MAX_REPLY_SECONDS || (this.turn.length && rate!==this.turn[0].buffer.sampleRate)){
+      this.overflow=true;this.turn=[];
+    }
+    if(!this.overflow)this.turn.push({buffer,bytes});
+    this.schedule(buffer);
+    return true;
+  }
+  finish() {
+    this.completed=this.turn.length&&!this.overflow?this.turn:null;
+    this.resetTurn();
+    return Boolean(this.completed);
+  }
+  wav() {
+    if(!this.completed)return null;
+    const size=this.completed.reduce((sum,p)=>sum+p.bytes.byteLength,0);
+    const head=new DataView(new ArrayBuffer(44));
+    const tag=(offset,s)=>{for(let i=0;i<s.length;i++)head.setUint8(offset+i,s.charCodeAt(i));};
+    const rate=this.completed[0].buffer.sampleRate;
+    tag(0,'RIFF');head.setUint32(4,size+36,true);tag(8,'WAVE');tag(12,'fmt ');
+    head.setUint32(16,16,true);head.setUint16(20,1,true);head.setUint16(22,1,true);
+    head.setUint32(24,rate,true);head.setUint32(28,rate*2,true);head.setUint16(32,2,true);head.setUint16(34,16,true);
+    tag(36,'data');head.setUint32(40,size,true);
+    return new Blob([head,...this.completed.map(p=>p.bytes)],{type:'audio/wav'});
+  }
+  async replay() {
+    if(!this.completed)return false;
+    const chunks=this.completed;
+    if(this.context.state!=='running')await this.context.resume();
+    if(this.context.state!=='running' || this.completed!==chunks)return false;
+    this.interrupt();
+    this.replaying=true;
+    for(const {buffer} of chunks)this.schedule(buffer);
+    return true;
   }
   interrupt() {
-    for(const source of this.playing) {try{source.stop();}catch{} }
-    this.playing.clear();this.next=0;
+    for(const source of this.playing){try{source.stop();}catch{}}
+    this.playing.clear();this.next=0;this.replaying=false;
   }
 }

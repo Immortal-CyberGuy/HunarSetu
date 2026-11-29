@@ -16,10 +16,20 @@ async function read(tx) {
   };
 }
 
+function bookAttemptKey(learnerId, bookId) {
+  if (learnerId === defaultLearner.id && bookId === builtInLesson) return 'active-attempt';
+  return 'attempt/' + learnerId + '/' + bookId;
+}
+
 export async function activeAttemptKey(tx) {
   const state = await read(tx);
-  if (state.activeLearner === defaultLearner.id && state.activeBook === builtInLesson) return 'active-attempt';
-  return 'attempt/' + state.activeLearner + '/' + state.activeBook;
+  return bookAttemptKey(state.activeLearner,state.activeBook);
+}
+
+function tutorialInfo(revision) {
+  if(!revision.tutorial)return null;
+  const {videoId,kind}=revision.tutorial;
+  return {videoId:typeof videoId==='string' && /^[a-zA-Z0-9_-]{11}$/.test(videoId)?videoId:null,kind:kind==='captions'?'captions':'youtube'};
 }
 
 export async function writtenRevision(tx, lesson) {
@@ -60,14 +70,38 @@ export function workspaceAPI(run, current, validLesson) {
         changed=true;
       }
       for(const book of state.books){
-        if(book.infoRevision===book.revisionId)continue;
+        if(book.infoRevision===book.revisionId && Object.hasOwn(book,'tutorial'))continue;
         const rev=await tx.get('revision/'+book.revisionId);
         if(!rev)continue;
-        Object.assign(book,{language:rev.language||'und',groups:rev.groups.length,infoRevision:book.revisionId});
+        Object.assign(book,{language:rev.language||'und',groups:rev.groups.length,tutorial:tutorialInfo(rev),infoRevision:book.revisionId});
         changed=true;
       }
       if(changed)await tx.put(metaKey,state);
-      return {activeBook:state.activeBook,books:state.books};
+      const books=await Promise.all(state.books.map(async book=>{
+        const attempt=await tx.get(bookAttemptKey(state.activeLearner,book.id));
+        const progress=attempt?{selected:attempt.selected,confirmed:attempt.confirmed,total:attempt.total,complete:attempt.complete}:null;
+        return {...book,progress};
+      }));
+      return {activeBook:state.activeBook,books};
+    }),
+    // A cache hit selects the same book and its existing attempt, including when two tabs save at once.
+    openTutorialLesson: (revisionId,incoming=null) => run('readwrite',async tx=>{
+      const state=await read(tx);
+      let book=state.books.find(item=>item.revisionId===revisionId);
+      let lesson=await tx.get('revision/'+revisionId);
+      if(!book){
+        if(!incoming)return null;
+        if(incoming.id!==revisionId || !incoming.tutorial)throw new Error('Invalid tutorial revision.');
+        lesson=validLesson(incoming);
+        book={id:uniqueId(),title:lesson.title,revisionId,language:lesson.language,groups:lesson.groups.length,
+          tutorial:tutorialInfo(lesson),infoRevision:revisionId};
+        state.books.push(book);
+        await tx.put('revision/'+revisionId,lesson);
+      }
+      if(!lesson?.tutorial)throw new Error('This tutorial is unavailable.');
+      await selectBook(tx,state,book);
+      const attempt=await tx.get(bookAttemptKey(state.activeLearner,book.id));
+      return {bookId:book.id,lesson,attempt:attempt?validateAttempt(attempt):null};
     }),
     selectLearnerBook: bookId => run('readwrite',async tx => {
       const state=await read(tx),book=state.books.find(item=>item.id===bookId);
