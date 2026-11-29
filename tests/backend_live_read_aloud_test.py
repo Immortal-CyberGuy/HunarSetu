@@ -1,3 +1,4 @@
+import base64
 import io
 import json
 import os
@@ -6,7 +7,7 @@ import tempfile
 import unittest
 import wave
 from pathlib import Path
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, MagicMock, Mock, patch
 
 from fastapi import FastAPI, HTTPException
 
@@ -34,6 +35,36 @@ class ReadAloudTests(unittest.IsolatedAsyncioTestCase):
                 read_aloud.checked_wave(self.script,self.script,silent)
         for source,different in (("1.5 mm","15 mm"),("-2°","2°"),("20%","20"),("now here","nowhere")):
             self.assertNotEqual(read_aloud.spoken_text(source),read_aloud.spoken_text(different))
+
+    async def test_reread_requires_mismatch_and_only_the_verified_take_is_returned(self):
+        def turn(text,pcm):
+            return json.dumps({"serverContent":{"outputTranscription":{"text":text},"modelTurn":{"parts":[{
+                "inlineData":{"mimeType":"audio/pcm;rate=24000","data":base64.b64encode(pcm).decode()}}]},
+                "turnComplete":True}},ensure_ascii=False)
+        wrong="लाल रंग की तीन गाँठें बाँधिए।"
+        first=turn(wrong,struct.pack("<hh",1235,-1235)*3000)
+        good=turn(self.script,self.pcm)
+        def transport(*responses):
+            socket=AsyncMock()
+            socket.recv.side_effect=[json.dumps({"setupComplete":{}}),*responses]
+            conn=MagicMock()
+            conn.__aenter__.return_value=socket
+            return conn,socket
+        conn,sock=transport(first,good)
+        with patch.object(read_aloud,"GoogleConnection",return_value=conn) as connect:
+            wav=await read_aloud.read_turn("fake","gemini-test",self.script,"hi",15)
+        self.assertEqual(connect.call_count,1)
+        self.assertEqual(sock.send.await_count,3)
+        with wave.open(io.BytesIO(wav)) as stream:
+            self.assertEqual(stream.readframes(stream.getnframes()),self.pcm)
+        for responses, code, count in (([first,first],"unverified_speech",3),
+                                       ([json.dumps({"error":{"code":429,"status":"RESOURCE_EXHAUSTED"}})],"provider_busy",2),
+                                       ([turn(self.script,b"\0"*12000)],"invalid_audio",2)):
+            conn,sock=transport(*responses)
+            with patch.object(read_aloud,"GoogleConnection",return_value=conn),self.assertRaises(HTTPException) as err:
+                await read_aloud.read_turn("fake","gemini-test",self.script,"hi",15)
+            self.assertEqual(err.exception.detail["code"],code)
+            self.assertEqual(sock.send.await_count,count)
 
     async def test_router_caches_fallback_and_all_speech_paths_consider_native_availability(self):
         with tempfile.TemporaryDirectory() as temp:

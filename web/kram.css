@@ -177,3 +177,12 @@ dialog#kram-live-dialog {
 #kram-live-dialog input::placeholder {color:#c9ccbb;}
 #kram-live-dialog :is(button,input):focus-visible {outline:3px solid #ffd3a7;outline-offset:2px;}
 @media(max-width:650px) {dialog#kram-live-dialog {width:calc(100vw - 1rem);max-height:calc(100dvh - 1rem);border-radius:1rem;}}
+
+body[data-screen="practice"] .instruction-actions .kram-step-live {
+  background: #ffcfaa;
+  border-color: #d19e78;
+  color: #29241e;
+}
+body[data-screen="practice"] .instruction-actions .kram-step-live:hover {
+  background: #ffc192;
+}

@@ -4,6 +4,8 @@ const { chromium } = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright'
 
 async function run() {
   const base = process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000';
+  const course=process.env.KRAM_NARRATION_COURSE || 'knot-practice';
+  assert.ok(['knot-practice','paper-dart','hi-plain-weave'].includes(course));
   const browser = await chromium.launch({
     headless:true,
     ...(process.env.TALIM_CHROMIUM ? {executablePath:process.env.TALIM_CHROMIUM} : {}),
@@ -24,7 +26,7 @@ async function run() {
     const scripts=[];
     page.on('request',r=>{if(r.url().endsWith('/api/learner/narration'))scripts.push(r.postDataJSON());});
     page.setDefaultTimeout(90000);
-    await page.goto(new URL('/?course=knot-practice',base).href,{waitUntil:'domcontentloaded',timeout:90000});
+    await page.goto(new URL('/?course='+course,base).href,{waitUntil:'domcontentloaded',timeout:90000});
     await page.locator('#coach-language').selectOption('hi');
     await page.locator('[data-action=start]').click();
     await page.locator('#decision[open]').waitFor();
@@ -59,7 +61,7 @@ async function run() {
     assert.equal(scripts.length,1);
     assert.equal(scripts[0].language,'hi');
     assert.notEqual(await page.locator('#confirmed').innerText(),'1');
-    console.log('PASS: real Hindi lesson audio, '+samples+' PCM samples, RMS '+Math.round(rms)+', three Chrome playbacks from a single API request.');
+    console.log('PASS: real Hindi '+course+' audio, '+samples+' PCM samples, RMS '+Math.round(rms)+', three Chrome playbacks from a single API request.');
   } finally {await browser.close();}
 }
 if(process.env.KRAM_REAL_NARRATION==='1')run().catch(e=>{console.error(e.message);process.exitCode=1;});

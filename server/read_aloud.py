@@ -87,12 +87,14 @@ async def read_turn(key, model, script, language, timeout):
     tls = ssl.create_default_context()
     tls.load_verify_locations(cafile=os.getenv("REQUESTS_CA_BUNDLE") or os.getenv("CURL_CA_BUNDLE") or certifi.where())
     async with asyncio.timeout(timeout):
+        deadline = asyncio.get_running_loop().time()+timeout
         async with GoogleConnection(ENDPOINT,additional_headers={"x-goog-api-key":key},ssl=tls,proxy=None,
                                     open_timeout=min(timeout,9),close_timeout=1,max_size=650_000,max_queue=8) as ws:
             setup = {"model":"models/"+model,"generationConfig":{"responseModalities":["AUDIO"]},
                      "outputAudioTranscription":{},"systemInstruction":{"parts":[{"text":INSTRUCTION}]}}
             await ws.send(json.dumps({"setup":setup}))
             started = False
+            reread = False
             pcm = bytearray()
             transcript = ""
             expected = spoken_text(script)
@@ -128,7 +130,20 @@ async def read_turn(key, model, script, language, timeout):
                         if len(pcm) > MAX_PCM:
                             raise ValueError()
                 if turn.get("turnComplete"):
-                    return checked_wave(script,transcript,pcm)
+                    try:
+                        return checked_wave(script,transcript,pcm)
+                    except HTTPException as exc:
+                        if (exc.detail.get("code") != "unverified_speech" or reread
+                                or deadline-asyncio.get_running_loop().time() < 4):
+                            raise
+                    # The discarded take was never returned to the learner. A single correction
+                    # shares the original connection, credential and wall-clock deadline.
+                    reread = True
+                    pcm.clear()
+                    transcript = ""
+                    correction = ("That reading did not match the supplied script. Read only these words exactly "
+                                  "as printed, without introducing them. Script: "+json.dumps(script,ensure_ascii=False))
+                    await ws.send(json.dumps({"realtimeInput":{"text":correction}},ensure_ascii=False))
 
 
 def native_read_aloud(key, model, script, language, timeout):
@@ -150,5 +165,5 @@ def native_read_aloud(key, model, script, language, timeout):
         raise problem(502,"provider_error","The read-aloud connection ended before a verified reply arrived.") from None
     except OSError as exc:
         raise transport_failure(exc) from None
-    except (ValueError,TypeError,KeyError,WebSocketException,binascii.Error):
+    except (ValueError,TypeError,AttributeError,KeyError,WebSocketException,binascii.Error):
         raise problem(502,"invalid_audio","The voice service did not return a verifiable spoken reply.") from None

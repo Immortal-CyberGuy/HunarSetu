@@ -24,7 +24,7 @@ const dialog = document.querySelector('#decision');
 const player = new Playback();
 const voice = new VoiceInput({onMode:setMode,onProblem:voiceProblem});
 const esc = val => String(val ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const actionIcons={start:'play',continue:'play','manual-start':'keyboard',repeat:'repeat-2',done:'check',undo:'rotate-ccw',pause:'pause',status:'headphones',enable:'mic','watch-video':'video',publish:'check',teacher:'mic'};
+const actionIcons={'open-live':'audio-lines',start:'play',continue:'play','manual-start':'keyboard',repeat:'repeat-2',done:'check',undo:'rotate-ccw',pause:'pause',status:'headphones',enable:'mic','watch-video':'video',publish:'check',teacher:'mic'};
 const button = (action,label,cls='',extra='') => '<button type="button" class="'+cls+'" data-action="'+esc(action)+'" '+extra+'>'+(actionIcons[action]?icon(actionIcons[action]):'')+esc(label)+'</button>';
 let shelfBooks=[],selectedLearnerBookId='',choosingBook=false;
 let db,lesson=sampleLesson,attempt=null,settings={},screen='home',temporary=false,storageIssue=false;
@@ -168,11 +168,11 @@ function renderPractice(){
     warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
     '<div class="learner-practice"><div class="learning-session"><section class="call-panel learner-instruction" aria-labelledby="instruction-heading"><div class="call-top"><h2 id="instruction-heading" class="hero-label"><i aria-hidden="true"></i>'+k.original+'</h2><span id="mode" class="mode" data-voice-state="'+voiceState()+'"><span class="voice-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-mode-label>'+esc(k[mode]||c[mode]||mode)+'</span></span></div>'+
     '<p class="group-index">'+k.step+' '+a.selected+' / '+a.total+' · '+esc(languageLabel(lesson.language,language))+'</p><p class="call" dir="auto" lang="'+esc(lesson.language||'und')+'">'+esc(source||k.missingTranscript)+'</p>'+
-    '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+cmd('repeat',k.repeat||c.repeat)+cmd('done',k.done||c.done,'primary')+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+tutorialSourceMarkup(lesson,a.selected-1,language)+'</section>'+
+    '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+button('open-live',liveButtonLabel(language),'kram-step-live',busy||failedSave?'disabled':'')+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+cmd('repeat',k.repeat||c.repeat)+cmd('done',k.done||c.done,'primary')+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+tutorialSourceMarkup(lesson,a.selected-1,language)+'</section>'+
     (lesson.id===dartRevision?foldCheckCard(language,!session||busy||failedSave,a.selected===2):'')+
     coachConversation(view,language,a.id+'/'+a.selected,!session||busy||failedSave,heard,latestReply?.text||'',translated,view.translation?view.translationLanguage||'':translated?locale:'',suggestedQuestion(source,language))+'</div>'+
     '<aside class="learner-aside">'+practiceExhibit(language)+'<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+k.outro+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(confirmedLabel)+'</span><strong id="confirmed">'+esc(displayCount(lastMarkedStep(a)))+'</strong></div><div class="tile"><span>'+esc(playedLabel)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section>'+
-    '<section class="controls-panel learner-controls"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+k.tools+'</h2></div><div class="actions">'+cmd('back',k.back||c.back)+cmd('status',k.where||c.where)+cmd('undo',k.undo||c.undo)+button('open-live',liveButtonLabel(language),'ghost',busy||failedSave?'disabled':'')+'</div>'+
+    '<section class="controls-panel learner-controls"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+k.tools+'</h2></div><div class="actions">'+cmd('back',k.back||c.back)+cmd('status',k.where||c.where)+cmd('undo',k.undo||c.undo)+'</div>'+
     '<div class="actions spacer">'+(session?button('pause',k.stop||c.stop):button('continue',k.resume||c.resume,'primary')+button('manual-start',k.manual))+(session&&manual?button('enable',k.enableMic):'')+(failedSave?button('reload',c.reload)+(canContinueTemporarily?button('temporary-continue',c.sessionOnly):''):'')+(a.complete?button('restart',k.restart||c.restart):'')+'</div></section></aside></div>'+
     voicePreferences());
 }
@@ -323,7 +323,6 @@ function cacheInstruction(index,text){
 }
 function speechWarning(error){
   const copy=learnerText(learnerLocale());
-  if(latestReply && ['provider_busy','model_unavailable','unverified_speech','invalid_audio'].includes(error?.message))latestReply.speechLimited=true;
   if(error?.name==='NotAllowedError')return copy.allowPlayback;
   if(error?.message==='voice_expired')return copy.expiredReply;
   return quotaMessage(error,learnerLocale(),copy.speechQuota) || copy.narrationError;
@@ -838,7 +837,6 @@ function coachView(){
     replyLanguage:settings.coachLanguage||'auto',languages:coachLanguages,
     responseLanguage:latestReply?.language,
     canListenReply:canReplayReply(latestReply),
-    liveVoiceAlternative:latestReply?.speechLimited&&!latestReply.clip,
     replyBusy:busy||failedSave,
     translationLanguage:key && key===pinnedTranslation?.key?pinnedTranslation.language:'',
     translation:key && key===pinnedTranslation?.key?pinnedTranslation.text:''};

@@ -1,4 +1,3 @@
-import {liveButtonLabel} from './studio-feature-labels.js';
 import {icon} from './studio-view.js';
 import {importCopy} from './tutorial-import-copy.js';
 import {studioHomeCopy} from './studio-home-copy.js';
@@ -169,7 +168,6 @@ export function coachConversation(view, language, turn, disabled, heard, reply, 
     '<div class="coach-messages" role="region" aria-labelledby="coach-reply-heading"><div class="coach-reply-head"><h3 id="coach-reply-heading" tabindex="-1">'+c.replyHeading+'</h3>'+
     (view.canListenReply?'<button type="button" class="coach-listen-reply" data-action="listen-reply"'+(view.replyBusy?' disabled':'')+'>'+icon('headphones')+escape(c.listenReply)+'</button>':'')+'</div>'+
     '<p class="statusline" id="response" dir="auto" lang="'+escape(view.responseLanguage||language)+'">'+escape(reply)+'</p><p class="reply-placeholder"'+(reply?' hidden':'')+'>'+escape(c.replyEmpty)+'</p></div>'+
-    (view.liveVoiceAlternative?'<button type="button" class="coach-listen-reply" data-action="open-live"'+(view.replyBusy?' disabled':'')+'>'+icon('audio-lines')+escape(liveButtonLabel(language))+'</button>':'')+
     '<div class="coach-translation-wrap"><h3>'+c.translated+(translationLanguage?' · '+escape(languageLabel(translationLanguage,language)):'')+'</h3>'+
     '<p id="coach-translation" dir="auto" '+(translationLanguage&&translationLanguage!=='auto'?'lang="'+escape(translationLanguage)+'"':'')+'>'+escape(translation)+'</p></div>'+
     '<span id="heard" class="coach-heard" dir="auto">'+(heard?escape(c.question+' · '+heard):'')+'</span>'+
