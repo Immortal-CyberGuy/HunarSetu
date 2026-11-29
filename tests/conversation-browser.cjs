@@ -29,7 +29,8 @@ async function run() {
     await waitReady();
     assert.deepEqual(languages,['hi','en']);
     await say('Can you tell me where I left off?');
-    assert.match(await page.locator('#response').innerText(),/No group marked complete/);
+    const words=require('../web/assets/learner-progress.json').en;
+    assert.equal(await page.locator('#response').innerText(),words.status_none_completed+' '+words.status_played.replace('{step}','1'));
     await say('What should I do next?');assert.match(await page.locator('#response').innerText(),/Have you finished/);
     await say('no');await verify('None yet','1');
     await say('yes');await verify('None yet','1');

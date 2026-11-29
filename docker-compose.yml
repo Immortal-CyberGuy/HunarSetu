@@ -1,6 +1,10 @@
 services:
   app:
     build: .
+    environment:
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
+      TALIM_GEMINI_MODEL: ${TALIM_GEMINI_MODEL:-gemini-3.5-flash-lite}
     volumes:
       - shared-lessons:/opt/talim/.shared-lessons
     ports:

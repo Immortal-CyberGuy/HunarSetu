@@ -1,5 +1,23 @@
 # Release evidence
 
+## Multilingual learner practice · 29 November 2026
+
+Both built-in lessons ship with written steps in 11 languages. English and Hindi recordings play without a cloud key. Other languages use a matching installed voice or, when the learner enables Google for the session, request synthesized speech. The new Hindi activity and its original narration are adapted from [NIOS Home Science, chapter 24](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf).
+
+| Check | Observed result |
+|---|---|
+| JavaScript | All 38 tests passed. Coverage includes multilingual lesson content, imported lesson preservation, saved checkpoints per lesson, voice activity detection, multilingual controls and confirmation boundaries. |
+| Backend | All 42 tests passed in the final full run. An earlier run under concurrent load expired the legacy two-second WebSocket test watchdog. |
+| Learner browser | Chrome rendered each of the eleven learner languages at a width of 320 pixels without horizontal overflow. Selecting Marathi displayed the translated exercise while the original Hindi recording remained available. Changing lessons and reopening restored each checkpoint independently. See the [home screen](../evidence/learner-home.png), [mobile layout](../evidence/learner-mobile.png), and [practice screen](../evidence/learner-practice.png). |
+| Voice integration | In a controlled browser, microphone PCM passed through voice activity detection, reached the provider stub and triggered a Tamil reply. The flow required a separate confirmation before progress changed. Pausing discarded a late answer. Muting suppressed synthesized speech requests. |
+| Accessibility and layout | Eight automated axe WCAG A/AA scans plus keyboard focus and 16 layout and screen checks passed. |
+| Live Hindi audio | On the first trial Gemini misheard the Hindi status question. With the revised lesson context and certificate-validated transport, Gemini transcribed “मैं कहाँ तक पहुँचा था?” correctly and chose the status action with a Hindi reply in 4.02 seconds. |
+| Native browser microphone and live Gemini | In a fresh Chrome profile the file-backed microphone delivered the synthetic English question through the actual AudioWorklet. After the capture context switched to a silent audio output sink, it delivered 1,510 PCM frames with a peak amplitude of 32,741 and zero renderer errors. The real server returned HTTP 200, English detected, Bengali reply, and the status action. The earlier recording path suspended at zero packets on the same host. Run the optional test against a configured local server with `node tests/learner-native-cloud.cjs --live`. |
+| Live cross-language audio | Gemini recognized the synthetic English “Where did I leave off?”, chose the status action, and answered in Bengali in 4.70 seconds. The saved checkpoint identified two steps complete and the third most recently played. In a second live Chrome run, controlled Hindi PCM fed to the worklet boundary produced a Bengali status receipt on screen and kept the practice at zero confirmed, one last played. |
+| Live Tamil narration | The running local app served step one as a 24 kHz WAV containing 4.16 seconds of Tamil speech. The uncached request took 9.27 seconds. Another cold request took 20.55 seconds. An original recording is available while waiting. |
+
+The speech trials used synthesized test fixtures. They establish that audio, translation and intent selection work for those inputs. Recognition accuracy with apprentices’ voices, Kashmiri speech, mixed-language conversations and loom noise still needs a field trial.
+
 ## Whole-lesson recording and everyday speech · 28 November
 
 - The eight-second bundled recording contains a continuous sentence sequence about red, cream and blue knots. The acoustic draft proposed cuts at 1.89 and 4.89 seconds. All of the teacher audio stays in the lesson. Whisper recovered the three counts and colours in a separate recorded-input trial. Under load a cold caption run also exceeded its budget; teachers can review the acoustic steps and add or correct the words themselves.

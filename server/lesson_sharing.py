@@ -20,7 +20,7 @@ STORAGE_LIMIT = 512 * 1024 * 1024
 LESSON_LIMIT = 1024
 CHUNK = 128 * 1024
 ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{32}")
-SAMPLE = re.compile(r"/assets/sample/[1-6]\.wav")
+SAMPLE = re.compile(r"/assets/(?:sample/[1-6]|lessons/hi-plain-weave/[1-4])\.wav")
 AUDIO = re.compile(r'audio/[a-z0-9.+-]+(?:[; ][a-z0-9;= .,"+_-]+)?', re.I | re.ASCII)
 VIDEO = re.compile(r'video/(?:mp4|webm)(?:;\s*codecs\s*=\s*(?:[a-z0-9.,_+-]+|"[a-z0-9.,_+ -]+"))?', re.I | re.ASCII)
 

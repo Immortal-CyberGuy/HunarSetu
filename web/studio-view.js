@@ -27,27 +27,23 @@ export const studioText=lang=>lang==='hi'?hi:en;
 export function icon(name){
   return '<svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="/ui-dist/icons.svg#'+name+'"></use></svg>';
 }
-export function navigation(lang,screen,external=false){
-  const t=studioText(lang),prefix=external?'/':'',short=lang==='hi'?['स्टूडियो','रिकॉर्ड','कार्यशाला','सहायता']:['Studio','Recorder','Workshop','Help'];
-  return [[prefix+'#home',t.workspace,'layout-grid',screen==='home'||screen==='practice'],
-    [prefix+'#teacher',t.record,'mic',screen==='teacher'],
-    ['/workshop.html',t.workshop,'layers',screen==='workshop'],
-    [prefix+'#help',t.guide,'circle-help',screen==='help']]
-    .map(([url,label,glyph,active],i)=>'<a href="'+url+'" '+(active?'aria-current="page"':'')+'>'+icon(glyph)+'<span class="nav-full">'+label+'</span><span class="nav-short">'+short[i]+'</span></a>').join('');
+export function navigation(lang,screen,external=false,learnerLabels=null){
+  const t=studioText(lang),prefix=external?'/':'';
+  const learner=['home','practice','help','shared'].includes(screen);
+  const links=learner ? [
+    [prefix+'#home',learnerLabels?.home||t.workspace,'layout-grid',screen==='home'||screen==='practice'],
+    ...(['home','practice'].includes(screen)?[['#voice-settings',learnerLabels?.settings||t.language,'settings-2',false]]:[]),
+    [prefix+'#help',learnerLabels?.help||t.guide,'circle-help',screen==='help']
+  ]:[
+    [prefix+'#home',t.workspace,'layout-grid',false], [prefix+'#teacher',t.record,'mic',screen==='teacher'],
+    ['/workshop.html',t.workshop,'layers',screen==='workshop'],[prefix+'#help',t.guide,'circle-help',screen==='help']
+  ];
+  const short=learner ? links.map(link=>link[1]) : (lang==='hi'?['स्टूडियो','रिकॉर्ड','कार्यशाला','सहायता']:['Studio','Recorder','Workshop','Help']);
+  return links.map(([url,label,glyph,active],i)=>'<a href="'+url+'" '+(active?'aria-current="page"':'')+'>'+icon(glyph)+'<span class="nav-full">'+label+'</span><span class="nav-short">'+short[i]+'</span></a>').join('');
 }
 export function heading(title,description){
   return '<div class="view-heading"><h1>'+title+'</h1>'+(description?'<p>'+description+'</p>':'')+'</div>';
 }
-export function toolsSection(t){
-  const tools=[
-    ['#teacher','mic','saffron',t.recordTitle,t.recordHint],
-    ['/workshop.html','library','indigo',t.libraryTitle,t.libraryHint],
-    ['#voice-settings','settings-2','sage',t.voiceTitle,t.voiceHint]
-  ];
-  return '<section class="workbench" aria-labelledby="workbench-title"><h2 id="workbench-title">'+t.workbench+'</h2><div class="tool-grid">'+
-    tools.map(([href,glyph,swatch,title,description])=>'<a href="'+href+'" class="tool-card '+swatch+'"><div class="tool-art" aria-hidden="true"><img decoding="async" loading="lazy" src="/assets/studio/swatch-'+swatch+'.webp" alt=""><span class="tool-icon">'+icon(glyph)+'</span></div><div class="tool-details"><h3>'+title+'</h3><p>'+description+'</p></div></a>').join('')+'</div></section>';
-}
-
 let disposeScene=null;
 export function closeLoom(){
   disposeScene?.();disposeScene=null;

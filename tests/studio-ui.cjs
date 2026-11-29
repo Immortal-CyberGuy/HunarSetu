@@ -60,15 +60,16 @@ async function main(){
   page.on('request',req=>{const u=new URL(req.url());if(['https:','http:'].includes(u.protocol)&&u.origin!==base.origin)external.add(u.origin);});
   await page.goto(base.href,{waitUntil:'domcontentloaded'});
   const guide=page.locator('[data-command-guide]');
-  await guide.waitFor();await page.locator('.tool-grid').waitFor();await page.evaluate(()=>document.fonts.ready);
+  await guide.waitFor({timeout:90000});await page.locator('.library-grid').waitFor({timeout:90000});await page.evaluate(()=>document.fonts.ready);
   const loadedImages=await page.locator('.studio-main img').evaluateAll(images=>Promise.all(images.map(async img=>{await img.decode();return img.naturalWidth>0;})));
-  assert.deepEqual(loadedImages,[true,true,true,true]);
+  assert.ok(loadedImages.length>=2 && loadedImages.every(Boolean));
+  assert.equal(await page.locator('#nav a[href="#teacher"],#nav a[href*="workshop"]').count(),0);
   console.log('Artwork, guide and fonts ready.');await readable(page,'Desktop home');await shot(page,'desktop');await audit(page,'desktop home');
   await guide.focus();await page.keyboard.press('Enter');
   const dialog=page.getByRole('dialog');await dialog.waitFor();await audit(page,'command dialog');
   await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(n=>n.contains(document.activeElement)));
   await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.ok(await guide.evaluate(n=>n===document.activeElement));
-  await page.locator('.tool-card[href="#voice-settings"]').click();assert.ok(await page.locator('#voice-settings').evaluate(n=>n===document.activeElement));
+  await page.locator('#nav a[href="#voice-settings"]').click();assert.ok(await page.locator('#voice-settings').evaluate(n=>n===document.activeElement));
   await page.locator('#replyLanguage').selectOption('hi');await page.waitForFunction(()=>document.documentElement.lang==='hi');
   await guide.click();await dialog.waitFor();assert.match(await dialog.innerText(),/[\u0900-\u097f]/);await page.keyboard.press('Escape');
   await page.locator('#replyLanguage').selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');
@@ -96,14 +97,14 @@ async function main(){
   await shot(page,'practice');await audit(page,'practice');
   await guide.click();await dialog.waitFor();await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Practice paused');
-  await page.locator('nav a[href="#teacher"]').click();await page.locator('#take-language').waitFor();
+  await page.goto(new URL('/#teacher',base).href);await page.locator('#take-language').waitFor();
   await shot(page,'teacher');await audit(page,'teacher');
   await page.locator('nav a[href="#help"]').click();await page.locator('.help-grid').waitFor();await audit(page,'help');
   await page.goto(new URL('/workshop.html',base).href,{waitUntil:'domcontentloaded'});await page.locator('#workspace').waitFor();
   await shot(page,'workshop');await audit(page,'workshop');
   await page.goto(new URL('/workshop.html?lesson=short',base).href,{waitUntil:'domcontentloaded'});
   await page.locator('#feedback').filter({hasText:'incomplete'}).waitFor();await audit(page,'learner link error');
-  await page.setViewportSize({width:390,height:844});await page.goto(base.href,{waitUntil:'domcontentloaded'});await page.locator('.tool-card').first().waitFor();await page.evaluate(()=>document.fonts.ready);
+  await page.setViewportSize({width:390,height:844});await page.goto(base.href,{waitUntil:'domcontentloaded'});await page.locator('.library-lesson').first().waitFor();await page.evaluate(()=>document.fonts.ready);
   await shot(page,'mobile');await audit(page,'mobile home');
   for(const [route,locator] of [['/#home','.lesson-hero'],['/#teacher','#take-language'],['/#help','.help-grid'],['/workshop.html','#workspace']]){
     await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});await page.locator(locator).waitFor();

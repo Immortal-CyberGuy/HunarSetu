@@ -48,6 +48,32 @@ function cleanName(value) {
 
 export function workspaceAPI(run, current, validLesson) {
   return {
+    // Install missing catalog entries in place, preserving the learner's active book and its pinned attempt.
+    learnerShelf: bundled => run('readwrite',async tx => {
+      const state=await read(tx);
+      let changed=false;
+      for(const lesson of bundled){
+        if(state.books.some(book=>book.revisionId===lesson.id))continue;
+        const book={id:uniqueId(),title:lesson.title,revisionId:lesson.id,language:lesson.language,groups:lesson.groups.length};
+        state.books.push(book);
+        if(!await tx.get('revision/'+lesson.id))await tx.put('revision/'+lesson.id,validLesson(lesson));
+        changed=true;
+      }
+      for(const book of state.books){
+        if(book.infoRevision===book.revisionId)continue;
+        const rev=await tx.get('revision/'+book.revisionId);
+        if(!rev)continue;
+        Object.assign(book,{language:rev.language||'und',groups:rev.groups.length,infoRevision:book.revisionId});
+        changed=true;
+      }
+      if(changed)await tx.put(metaKey,state);
+      return {activeBook:state.activeBook,books:state.books};
+    }),
+    selectLearnerBook: bookId => run('readwrite',async tx => {
+      const state=await read(tx),book=state.books.find(item=>item.id===bookId);
+      if(!book)throw new Error('This lesson is no longer available.');
+      await selectBook(tx,state,book);
+    }),
     workspace: () => run('readonly',async tx => {
       const state = await read(tx);
       const key = await activeAttemptKey(tx);

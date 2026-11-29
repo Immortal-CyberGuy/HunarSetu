@@ -1,6 +1,7 @@
 import {MAX_VIDEO_BYTES as MAX_MEDIA_BYTES, validateVideoClip} from './transfer.js';
 
 import {TurnAudio} from './speech-repair.js';
+import {UtteranceCapture} from './utterance-capture.js';
 
 export class Playback {
   constructor() {
@@ -104,9 +105,21 @@ export class Playback {
 }
 
 
+// The capture graph only feeds PCM to the recognizer. A silent sink lets its
+// clock run independently from the speaker used by the lesson's HTMLAudioElement.
+export function captureContext(Context=AudioContext){
+  if('setSinkId' in Context.prototype){
+    try{return new Context({sinkId:{type:'none'}});}
+    catch(error){if(!['TypeError','NotAllowedError','NotSupportedError'].includes(error.name))throw error;}
+  }
+  return new Context();
+}
+
 export class VoiceInput {
   constructor({onFinal, onProblem, onMode}) {
     this.turnAudio = new TurnAudio();
+    this.utterance = new UtteranceCapture(); this.onUtterance=null;
+    this.packetWatch=null;this.receivedPCM=false;
     this.onFinal = onFinal; this.onProblem = onProblem; this.onMode = onMode;
     this.stream = null; this.socket = null; this.context = null;
     this.epoch = 0; this.ready = false; this.worklet = null;
@@ -131,7 +144,7 @@ export class VoiceInput {
     if (generation !== this.epoch) {stream.getTracks().forEach(track=>track.stop()); throw new Error('cancelled');}
     this.stream = stream;
     try {
-      const context = new AudioContext();
+      const context = captureContext();
       this.context = context;
       await context.audioWorklet.addModule('/worklet.js');
       if (generation !== this.epoch) throw new Error('cancelled');
@@ -141,6 +154,9 @@ export class VoiceInput {
       const source = context.createMediaStreamSource(stream);
       source.connect(node).connect(silence).connect(context.destination);
       node.port.onmessage = ({data}) => {
+        if(this.onUtterance){
+          this.captureUtteranceFrame(data);return;
+        }
         if (this.ready && this.socket?.readyState === WebSocket.OPEN && this.socket.bufferedAmount < 128000) {
           this.turnAudio.push(data);
           this.socket.send(data);
@@ -157,6 +173,8 @@ export class VoiceInput {
     }
   }
   disconnect() {
+    clearInterval(this.packetWatch);this.packetWatch=null;
+    this.onUtterance=null;this.utterance.reset();
     this.turnAudio.reset();
     this.epoch++;
     this.ready = false; this.canReset = false; this.wantsInput = false; this.turn = null;
@@ -166,6 +184,8 @@ export class VoiceInput {
     if (old && old.readyState < WebSocket.CLOSING) old.close();
   }
   pause() {
+    clearInterval(this.packetWatch);this.packetWatch=null;
+    this.onUtterance=null;this.utterance.reset();
     this.turnAudio.reset();
     this.ready = false; this.wantsInput = false; this.turn = null;
     clearTimeout(this.timer);
@@ -188,7 +208,30 @@ export class VoiceInput {
     this.ready = true;
     this.onMode('listening');
   }
+  captureUtteranceFrame(data) {
+    if(!this.onUtterance || !(data instanceof ArrayBuffer) || data.byteLength!==640)return;
+    this.receivedPCM=true;
+    const result=this.utterance.push(data);
+    if(result){
+      const notify=this.onUtterance;
+      this.onUtterance=null;clearInterval(this.packetWatch);this.packetWatch=null;
+      notify(result);
+    }
+  }
+  listenForUtterance(onUtterance) {
+    if(!this.stream || !this.context)return;
+    this.disconnect();
+    this.onUtterance=onUtterance;this.receivedPCM=false;
+    this.packetWatch=setInterval(()=>{
+      if(this.onUtterance!==onUtterance)return;
+      if(!this.receivedPCM){this.disconnect();this.onProblem('input-stalled');return;}
+      this.receivedPCM=false;
+    },8000);
+    this.onMode('listening');
+  }
   listen(language) {
+    clearInterval(this.packetWatch);this.packetWatch=null;
+    this.onUtterance=null;this.utterance.reset();
     if (!this.stream || !this.context) return;
     const existing = this.socket;
     if (this.canReset && existing?.readyState === WebSocket.OPEN && this.language === language) {

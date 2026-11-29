@@ -6,7 +6,8 @@ import {sampleLesson} from './copy.js';
 import {showSharedLesson, wirePublishing, updateShareSelection} from './lesson-links.js';
 
 const $ = id => document.getElementById(id);
-document.querySelector('#nav').innerHTML=navigation('en','workshop',true);
+const sharedId=new URLSearchParams(location.search).get('lesson');
+document.querySelector('#nav').innerHTML=navigation('en',sharedId!==null?'shared':'workshop',true);
 const msg = text => { $('feedback').textContent = text; };
 let database, workspace, settings, verifiedPhrase = '';
 const formatName = (item,items) => items.filter(other=>other.title===item.title).length>1 ? item.title+' · '+item.id.slice(0,6) : item.title;
@@ -136,7 +137,6 @@ form('import',async(f,formEl)=>{
   await database.importAsNew(lesson,attempt);
   formEl.reset();msg('Imported as a separate motif for the selected learner.');
 });
-const sharedId=new URLSearchParams(location.search).get('lesson');
 if (sharedId !== null) {
   await showSharedLesson(sharedId,()=>openStore(sampleLesson),msg);
 } else {

@@ -1,5 +1,6 @@
 """Render the bundled studio voice offline. Development only: kokoro-onnx==0.5.0."""
 import argparse
+import json
 import wave
 from pathlib import Path
 
@@ -64,20 +65,30 @@ def write_wav(path, audio, rate):
         output.setparams((1, 2, rate, 0, "NONE", "not compressed"))
         output.writeframes((audio * 32767).astype("<i2").tobytes())
 
+def learner_lines():
+    path = Path(__file__).resolve().parents[1] / "web/assets/lessons/catalog.json"
+    catalog = json.loads(path.read_text(encoding="utf8"))
+    weave = catalog["hi-plain-weave-v1"]
+    rows = {"en": weave["en"], "hi": weave["hi"], "knots": catalog["sample-v1"]["hi"]}
+    for key, lang, folder in (("hi", "hi", "hi-plain-weave"), ("en", "en", "en-plain-weave"), ("knots", "hi", "hi-knots")):
+        for index, text in enumerate(rows[key], 1):
+            yield lang, f"lessons/{folder}/{index}.wav", text
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", required=True)
     parser.add_argument("--voices", required=True)
     parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parents[1] / "web/assets")
+    parser.add_argument("--learner-library", action="store_true", help="Render the bilingual learner-library audio only.")
     args = parser.parse_args()
     options = ort.SessionOptions()
     options.intra_op_num_threads = 2
     options.inter_op_num_threads = 1
     session = ort.InferenceSession(args.model, sess_options=options, providers=["CPUExecutionProvider"])
     narrator = Kokoro.from_session(session, args.voices)
-    for lang, name, text in lines():
+    for lang, name, text in (learner_lines() if args.learner_library else lines()):
         voice, locale = ("af_heart", "en-us") if lang == "en" else ("hf_alpha", "hi")
-        audio, rate = narrator.create(text, voice=voice, lang=locale, speed=(.94 if name == 'lesson-example.wav' else .96))
+        audio, rate = narrator.create(text, voice=voice, lang=locale, speed=(.97 if args.learner_library else .94 if name == 'lesson-example.wav' else .96))
         write_wav(args.output / name, audio, rate)
         print(name, flush=True)
 

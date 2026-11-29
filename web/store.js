@@ -60,6 +60,7 @@ function makeAPI(run, close) {
   return {
     close,
     ...workspace,
+    selectLearnerBook: changesSelection(workspace.selectLearnerBook),
     selectWorkspace: changesSelection(workspace.selectWorkspace),
     addLearner: changesSelection(workspace.addLearner),
     forkLesson: changesSelection(workspace.forkLesson),

@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from .lesson_drafting import drafting_router
+from .learner_coach import learner_router
 from .practice_recheck import recheck_router
 from .teacher_dictation import TeacherDictation
 from .lesson_sharing import lesson_router
@@ -121,6 +122,7 @@ def create_app(registry: ModelRegistry | None = None, lesson_directory: Path | N
     registry = registry or ModelRegistry(ROOT / "models")
     app = FastAPI(title="Talim Saathi", docs_url=None, redoc_url=None, openapi_url=None)
     shared_dir = lesson_directory or Path(os.environ.get("TALIM_LESSON_DIR") or ROOT / ".shared-lessons")
+    app.include_router(learner_router(ROOT))
     app.include_router(lesson_router(shared_dir))
     app.include_router(drafting_router(registry, ModelUnavailable))
     app.include_router(recheck_router(registry))

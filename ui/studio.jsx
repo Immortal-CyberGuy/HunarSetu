@@ -23,8 +23,9 @@ function subscribeLanguage(update) {
 function CommandReference() {
   const lang = useSyncExternalStore(subscribeLanguage, () => document.documentElement.lang);
   const hindi = lang.startsWith('hi');
-  const label = hindi ? 'आदेश' : 'Commands';
-  const title = hindi ? 'आवाज़ के आदेश' : 'Voice commands';
+  const guideLabels = {en:'Voice tips',hi:'बोलने में मदद',bn:'কী বলবেন',ta:'என்ன கேட்கலாம்',te:'ఏమి అడగాలి',mr:'काय बोलावे',gu:'શું કહેવું',kn:'ಏನು ಕೇಳಬಹುದು',ml:'എന്ത് ചോദിക്കാം',pa:'ਕੀ ਪੁੱਛੀਏ',ur:'کیا پوچھیں'};
+  const label = guideLabels[lang] || guideLabels.en;
+  const title = label;
   const closeLabel = hindi ? 'आदेश सूची बंद करें' : 'Close command reference';
   const whenOpened = open => {
     if (open) window.dispatchEvent(new Event('talim:command-guide-open'));
@@ -42,8 +43,8 @@ function CommandReference() {
             <Icon name="audio-lines" size={23} />
             <DialogTitle className="studio-guide-title">{title}</DialogTitle>
             <DialogDescription className="studio-guide-description">
-              {hindi ? 'निर्देश के बाद अपने शब्दों में कहें, जैसे “मुझे फिर से सुनाओ।” अभ्यास में सुनने की भाषा हिन्दी या अंग्रेज़ी चुन सकते हैं।' :
-                'After the call, speak as you would to your teacher. For example, “Could you play that again?” Change the listening language in Practice for Hindi or English.'}
+              {hindi ? 'निर्देश के बाद अपने शब्दों में पूछें। अंग्रेज़ी और हिन्दी की आवाज़ ऑफ़लाइन चलती है। दूसरी भाषाओं में बोलने के लिए ऑनलाइन आवाज़ चालू करें, या सवाल लिखें।' :
+                'Ask in your own words after an instruction. Offline voice supports English and Hindi. For more languages use online voice when available, or type your question.'}
             </DialogDescription>
           </div>
           <dl className="studio-guide-calls">

@@ -1,8 +1,8 @@
 # Talim Saathi | Hackathon scope and current status
 
-**Planning snapshot · 27 November 2026 · Scaler × Wispr Flow, India Runs on Voice**
+**Planning snapshot · 29 November 2026 · Scaler × Wispr Flow, India Runs on Voice**
 
-Shubham is building Talim Saathi for Round 2. CodeBlooded has completed Round 1, all three activities passed, and the signed-in dashboard has unlocked Round 2. The submission form last showed **0 of 3 required items**. The local prototype now accepts a whole lesson in one take, proposes practice steps, and supports conversational English and Hindi practice. See the [current build tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md). Ten fresh-tab trials restored four groups confirmed and five played. The combined audio-failure stress test and post-reopen live microphone rehearsal still need a clean pass. Docker startup and physical-device testing remain open. [Release validation](docs/validation.md) and [studio interface checks](docs/studio-qa.md) record the results.
+Shubham is building Talim Saathi for Round 2. CodeBlooded has completed Round 1, all three activities passed, and the signed-in dashboard has unlocked Round 2. The submission form last showed **0 of 3 required items**. The learner opens a practice library with independent checkpoints, asks for help in their preferred language, and can enable Gemini for spoken turns. The built-in library contains the original six knot calls and a four-step Hindi plain-weave exercise adapted from NIOS. Both have instructions in 11 languages. The earlier teacher recording workflow remains accessible by direct route. See the [current build tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md). Ten fresh-tab trials restored four groups confirmed and five played. The combined audio-failure stress test and post-reopen live microphone rehearsal still need a clean pass. Docker startup and physical-device testing remain open. [Release validation](docs/validation.md) and [studio interface checks](docs/studio-qa.md) record the results.
 
 ## The event and the decision
 
