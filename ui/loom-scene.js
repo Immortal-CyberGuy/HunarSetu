@@ -1,11 +1,13 @@
 import {
   ACESFilmicToneMapping, Box3, CanvasTexture, DirectionalLight, HemisphereLight, Mesh,
   MeshBasicMaterial, OrthographicCamera, PCFShadowMap, PlaneGeometry, Scene, ShadowMaterial,
-  Vector3, WebGLRenderer,
+  Vector3, WebGLRenderer, PMREMGenerator,
 } from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {createExhibit} from './weaving-models.js';
 
 const views={
+  instrument:{yaw:.36,elevation:.84,min:.18,max:1.44},
   loom:{yaw:.54,elevation:.33,min:.10,max:1.10},
   knots:{yaw:.40,elevation:.78,min:.24,max:1.34},
   'paper-dart':{yaw:.38,elevation:1.00,min:.16,max:1.54},
@@ -84,6 +86,12 @@ export function mountLoom(container,{poster=false}={}){
   renderer.setClearColor(0,0);renderer.toneMapping=ACESFilmicToneMapping;renderer.toneMappingExposure=1.08;
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=PCFShadowMap;
   renderer.shadowMap.autoUpdate=false;
+  let reflection;
+  if(kind==='instrument'){
+    const room=new RoomEnvironment(), generator=new PMREMGenerator(renderer);
+    try { reflection=generator.fromScene(room,.035); scene.environment=reflection.texture; }
+    finally { generator.dispose();room.dispose(); }
+  }
   const lights=lighting(scene,renderer);
   let yaw=view.yaw,elevation=view.elevation,model,framing,step;
   let frame=0,pointer=null,disposed=false;
@@ -111,7 +119,7 @@ export function mountLoom(container,{poster=false}={}){
   function requestDraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
   function updateStep(value){
     const parsed=Number.parseInt(value,10);
-    const next=kind==='loom'?1:clamp(parsed||1,1,kind==='plain-weave'?4:6);
+    const next=(kind==='loom'||kind==='instrument')?1:clamp(parsed||1,1,kind==='plain-weave'?4:6);
     setPosterVisible(false);
     if(next===step){requestDraw();return;}
     const nextModel=createExhibit(kind,next);
@@ -154,7 +162,7 @@ export function mountLoom(container,{poster=false}={}){
     cancelAnimationFrame(frame);observer.disconnect();events.abort();
     canvas.remove();setPosterVisible(true);delete container.dataset.loomActive;
     if(previousTab===null)container.removeAttribute('tabindex');else container.setAttribute('tabindex',previousTab);
-    release(model);lights.dispose();renderer.dispose();
+    release(model);reflection?.dispose();lights.dispose();renderer.dispose();
     if(!renderer.getContext().isContextLost())renderer.forceContextLoss();
   }
   dispose.updateStep=updateStep;

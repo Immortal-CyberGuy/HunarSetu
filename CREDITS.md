@@ -18,3 +18,7 @@ The knot and paper-weaving lessons include Hindi and English source recordings. 
 ## Paper dart
 
 Talim Saathi supplies an original six-step lesson based on a traditional paper dart. The eleven sets of instructions, staged Three.js meshes, and four fold diagrams (three learner-facing references and a later-stage comparison for the camera coach) were authored for this project. Recreate the reference images with `python scripts/render_dart_references.py` (Pillow) and the six scene posters with `node scripts/render-exhibits.cjs web/assets/studio paper-dart` after building the browser bundle. The corner diagrams illustrate known states and contain no learner captures.
+
+## Kram Studio artwork
+
+The editorial still life in `web/assets/studio/kram-studio-hero.webp` was generated for this project. The interactive studio instrument in `ui/studio-instrument.js` is original Three.js geometry. Its fallback image is rendered from the same model with `node scripts/render-exhibits.cjs web/assets/studio instrument`.

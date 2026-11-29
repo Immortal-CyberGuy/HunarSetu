@@ -21,6 +21,9 @@ function validLesson(lesson) {
   if (!lesson || typeof lesson.id !== 'string' || !lesson.id || typeof lesson.title !== 'string' || !lesson.title.trim()
       || !Array.isArray(lesson.groups) || !lesson.groups.length || lesson.groups.length > 100) throw new Error('Invalid lesson revision.');
   for (const group of lesson.groups) {
+    if (group?.source === 'tutorial' && lesson.tutorial && typeof group.transcript === 'string'
+        && group.transcript.trim() && group.sourceEvidence && typeof group.sourceEvidence.text === 'string'
+        && ['narration','shown','caption'].includes(group.sourceEvidence.kind)) continue;
     if (!group || !((typeof group.url === 'string' && group.url.trim()) || (group.blob instanceof Blob && group.blob.size > 0))) {
       throw new Error('Each group needs a playable sample or a nonempty teacher recording.');
     }
@@ -149,8 +152,9 @@ function request(req) {
   });
 }
 
-export async function openStore(sampleLesson) {
+export async function openStore(sampleLesson, initialLesson = sampleLesson) {
   validLesson(sampleLesson);
+  validLesson(initialLesson);
   if (!globalThis.indexedDB) throw new Error('Browser storage is unavailable.');
   const req = indexedDB.open(DB_NAME,1);
   req.onupgradeneeded = () => {
@@ -165,7 +169,7 @@ export async function openStore(sampleLesson) {
     req.onerror = () => reject(req.error ?? new Error('Cannot open browser storage.'));
     req.onblocked = () => {
       blocked = true;
-      reject(new Error('Close older Talim Saathi tabs and retry to update device storage.'));
+      reject(new Error('Close older Kram Studio tabs and retry to update device storage.'));
     };
   });
   db.onversionchange = () => db.close();
@@ -181,6 +185,7 @@ export async function openStore(sampleLesson) {
     completion.catch(() => {});
     try {
       const result = await operation({
+        count:() => request(table.count()),
         get:key => request(table.get(key)),
         put:(key,value) => request(table.put(value,key))
       });
@@ -194,10 +199,15 @@ export async function openStore(sampleLesson) {
   };
   try {
     await run('readwrite',async tx => {
+      if (!(await tx.get(LATEST))) {
+        // Only a completely empty device gets the new learner default.
+        const first = (await tx.count()) === 0 ? initialLesson : sampleLesson;
+        if (first.id !== sampleLesson.id) await tx.put(revisionKey(first.id),first);
+        await tx.put(LATEST,first.id);
+      }
       const existing = await tx.get(revisionKey(sampleLesson.id));
       if (!existing) await tx.put(revisionKey(sampleLesson.id),sampleLesson);
       if (await tx.get(INCLUDED) !== sampleLesson.id) await tx.put(INCLUDED,sampleLesson.id);
-      if (!(await tx.get(LATEST))) await tx.put(LATEST,sampleLesson.id);
     });
   } catch (error) {
     db.close();
@@ -207,9 +217,11 @@ export async function openStore(sampleLesson) {
 }
 
 // Explicitly chosen non-durable practice mode uses the same serialized transaction contract.
-export function makeMemoryStore(sampleLesson, saved = null) {
+export function makeMemoryStore(sampleLesson, saved = null, initialLesson = sampleLesson) {
   validLesson(sampleLesson);
-  let records = new Map([[revisionKey(sampleLesson.id),structuredClone(sampleLesson)],[INCLUDED,sampleLesson.id],[LATEST,sampleLesson.id]]);
+  validLesson(initialLesson);
+  let records = new Map([[revisionKey(sampleLesson.id),structuredClone(sampleLesson)],[INCLUDED,sampleLesson.id],[LATEST,initialLesson.id]]);
+  if (initialLesson.id !== sampleLesson.id) records.set(revisionKey(initialLesson.id),structuredClone(initialLesson));
   if (saved) {
     const lesson = validLesson(saved.lesson);
     const attempt = validateAttempt(saved.attempt);

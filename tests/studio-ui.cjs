@@ -109,7 +109,7 @@ async function main(){
   });
   page.on('pageerror',err=>errors.push(err.message));
   page.on('request',req=>{const u=new URL(req.url());if(['https:','http:'].includes(u.protocol)&&u.origin!==base.origin)external.add(u.origin);});
-  await page.goto(base.href,{waitUntil:'domcontentloaded'});
+  await page.goto(new URL('/?course=knot-practice',base).href,{waitUntil:'domcontentloaded'});
   const guide=page.locator('[data-command-guide]');
   await guide.waitFor({timeout:90000});await page.locator('.library-grid').waitFor({timeout:90000});await page.evaluate(()=>document.fonts.ready);
   const loadedImages=await page.locator('.studio-main img').evaluateAll(images=>Promise.all(images.map(async img=>{await img.decode();return img.naturalWidth>0;})));
@@ -156,7 +156,7 @@ async function main(){
       };
     });
     await noGPU.route('**/api/learner/coach',route=>route.fulfill({json:{available:false,provider:'gemini'}}));
-    await noGPU.goto(base.href,{waitUntil:'domcontentloaded'});
+    await noGPU.goto(new URL('/?course=knot-practice',base).href,{waitUntil:'domcontentloaded'});
     const noGPUHero=noGPU.locator('[data-exhibit-key="home-loom"]');
     await noGPUHero.scrollIntoViewIfNeeded();
     await assertFallback(noGPUHero,'/atelier-loom.webp');

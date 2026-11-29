@@ -1,0 +1,123 @@
+// Run against a started Kram Studio. Opt into Google with KRAM_REAL_VIDEO=1 and/or KRAM_REAL_LIVE=1.
+const assert = require('node:assert/strict');
+const { chromium } = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const root = process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000';
+const videoId = process.env.KRAM_TEST_VIDEO_ID || 'xkM2CJf9hiM';
+const url = 'https://www.youtube.com/watch?v=' + videoId;
+const realVideo = process.env.KRAM_REAL_VIDEO === '1';
+const realLive = process.env.KRAM_REAL_LIVE === '1';
+const reply = 'Place your prepared sheet on the table, then follow the selected fold.';
+const groups = [
+  ['Fold the sheet lengthwise.',0,6], ['Press the two top corners toward the crease.',6,16],
+  ['Fold down the wings.',16,23]
+].map(([text,start,end])=>({source:'tutorial',transcript:text,sourceEvidence:{text,start,end,kind:'narration',visualCue:'',lines:[]}}));
+
+async function run(){
+  const browser = await chromium.launch({headless:true,
+    ...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),
+    args:['--disable-webgl','--disable-gpu','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
+  let diagnosticPage,stage='home';
+  try {
+    const context=await browser.newContext({permissions:['camera','microphone'],viewport:{width:1180,height:850}});
+    let imports=0, sentContext, socket;
+    const issues=[];
+    const page=await context.newPage();diagnosticPage=page;
+    page.setDefaultTimeout(75000);
+    page.on('pageerror',e=>issues.push(e.message));
+    context.on('request',r=>{if(r.url().endsWith('/api/tutorials/import')) imports++;});
+    if(!realVideo)await context.route('**/api/tutorials/import',r=>r.fulfill({json:{
+      title:'Paper dart workshop',language:'en',tutorial:{videoId,kind:'youtube',sourceLabel:'AI-derived from video narration',materials:['A4 paper'],gaps:[]},groups}}));
+    context.on('request',req=>{
+      if(req.url().endsWith('/api/learner/live/token'))sentContext=req.postDataJSON();
+    });
+    if(!realLive){
+      await context.route('**/api/learner/live',r=>r.fulfill({json:{configured:true,model:'gemini-3.8-live',retryAfterSeconds:0}}));
+      await context.route('**/api/learner/live/token',r=>r.fulfill({json:{
+        token:'auth_tokens/local-integration-fixture',model:'models/gemini-3.8-live',
+        socket:'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained'
+      }}));
+      await context.addInitScript(()=>{
+        const Native=window.WebSocket;
+        window.WebSocket=class {
+          static OPEN=1;
+          constructor(address){
+            if(!address.startsWith('wss://generativelanguage.googleapis.com/'))return new Native(address);
+            this.readyState=0; this.bufferedAmount=0; window.testProvider=this;
+            setTimeout(()=>{this.readyState=1;this.onopen?.();},0);
+          }
+          receive(msg){this.onmessage?.({data:JSON.stringify(msg)});}
+          send(data){
+            const msg=JSON.parse(data);
+            if(msg.setup)setTimeout(()=>this.receive({setupComplete:{}}),0);
+            if(msg.toolResponse)window.testToolResult=msg.toolResponse;
+          }
+          close(code=1000,reason=''){if(this.readyState<2){this.readyState=3;this.onclose?.({code,reason});}}
+        };
+      });
+      socket={send:msg=>page.evaluate(data=>window.testProvider.receive(data),msg)};
+    }
+    await page.goto(root);
+    await page.locator('[data-action=open-import]').click();
+    await page.locator('#tutorial-url').fill(url);
+    await page.locator('[data-tutorial=generate]').click();
+    await page.locator('[data-tutorial=preview]:visible [data-tutorial=step-text]').first().waitFor({timeout:120000});
+    const steps=await page.locator('[data-tutorial=step-text]').count();
+    assert.ok(steps>=2 && steps<=24);
+    const title=await page.locator('#tutorial-title').inputValue();
+    stage='save reviewed lesson';
+    await page.locator('[data-tutorial=save]').click();
+    await page.locator('.group-index').waitFor();
+    assert.ok((await page.locator('.group-index').innerText()).includes('1 / '+steps));
+    const source=page.locator('[data-tutorial=source]').first();
+    assert.ok((await source.getAttribute('href')).includes(videoId));
+    stage='start live';
+    await page.locator('[data-action=open-live]').click();
+    await page.locator('[data-live=start]').click();
+    await page.waitForFunction(()=>document.querySelector('[data-live=connection]')?.textContent.includes('Connected'),{},{timeout:50000});
+    assert.ok(JSON.stringify(sentContext).includes(title));
+    assert.ok(JSON.stringify(sentContext).includes('visualCue'));
+    stage='talk to coach and confirm first step';
+    if(realLive){
+      const dialog=page.locator('#kram-live-dialog');
+      await dialog.locator('[data-live=microphone]').click();
+      await dialog.locator('[data-live=camera]').click();
+      const question=dialog.locator('[data-live=question]');
+      const ask=async text=>{await question.fill(text);await question.press('Enter');};
+      const initial=await dialog.locator('[data-live=answer]').innerText();
+      await ask('What exactly does the instructor tell me to do in step one?');
+      await page.waitForFunction(before=>{const t=document.querySelector('[data-live=answer]')?.textContent;return t&&t!==before&&t.length>20;},initial,{timeout:45000});
+      assert.notEqual(await page.locator('#confirmed').innerText(),'1');
+      await ask('I finished this step. Please mark it complete.');
+    }else{
+      await socket.send({serverContent:{outputTranscription:{text:reply},turnComplete:true}});
+      await page.waitForFunction(text=>document.querySelector('[data-live=answer]')?.textContent.includes(text),reply);
+      await socket.send({serverContent:{inputTranscription:{text:'I finished this step.'}}});
+      await socket.send({toolCall:{functionCalls:[{id:'test-mark-one',name:'practice_action',args:{
+        action:'done',step:1,learner_words:'I finished this step.'}}]}});
+    }
+    await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1',null,{timeout:45000});
+    if(!realLive)await page.waitForFunction(()=>window.testToolResult?.functionResponses?.some(result=>result.id==='test-mark-one'));
+    const close=page.locator('#kram-live-dialog [data-live=close]');
+    await close.click();
+    stage='reload after command';
+    await page.reload();
+    await page.locator('.group-index').waitFor();
+    assert.equal(await page.locator('#confirmed').innerText(),'1');
+    assert.ok((await page.locator('.group-index').innerText()).includes('2 / '+steps));
+    stage='cached reimport';
+    await page.locator('.brand').click();
+    await page.locator('[data-action=open-import]').click();
+    await page.locator('#tutorial-url').fill('https://youtu.be/'+videoId);
+    await page.locator('[data-tutorial=generate]').click();
+    await page.locator('.group-index').waitFor();
+    assert.equal(imports,1);
+    assert.equal(await page.locator('#confirmed').innerText(),'1');
+    assert.deepEqual(issues,[]);
+    console.log('PASS:',realVideo?'real YouTube import':'fixture import','→ source link →',realLive?'real Google Live':'controlled Live','→ saved action → reopen → cached URL import.',steps,'steps;',title);
+  } catch(error){
+    const state=await diagnosticPage?.locator('.group-index').evaluateAll(nodes=>nodes.map(n=>[n.textContent,n.getBoundingClientRect().toJSON()])).catch(()=>[]);
+    const details=await diagnosticPage?.locator('body').innerText({timeout:3000}).catch(()=>'');
+    throw new Error(stage+' / '+error.message+' / '+JSON.stringify(state)+' / '+(details||'').slice(-1300));
+  } finally {await browser.close();}
+}
+run().catch(error=>{console.error(error.message);process.exitCode=1;});

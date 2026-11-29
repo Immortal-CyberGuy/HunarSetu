@@ -1,6 +1,13 @@
-# Talim Saathi
+# Kram Studio
 
-Talim Saathi is a multilingual practice companion for hands-on training in small workshops. Its first lessons cover weaving, and a paper-dart exercise demonstrates voice-guided visual feedback. Choose a lesson, hear an instruction, ask for help in your own words, and resume from your last confirmed step. The studio distinguishes the last step you marked complete from the last instruction it played.
+Kram Studio turns hands-on procedures into conversations. Start live voice-and-camera coaching for the selected lesson, or paste a YouTube tutorial and practise its steps in your own language. The studio remembers the step you last confirmed. The original weaving lessons and paper-dart camera exercise are included as examples.
+
+## Try the studio
+
+1. From the repository root run `docker compose up --build` and open [Kram Studio](http://localhost:3000/). The first build requires internet. The studio and manual practice open without credentials.
+2. **Import a tutorial** accepts an eligible public YouTube link, pasted transcript, or subtitle file. Review the extracted steps and their source moments, then save and practise. A saved tutorial and its checkpoint are local to this browser. Reopening the same input and lesson language reuses the saved course.
+3. **Start live coaching** opens the current lesson. After reviewing device permissions, start the session, hold your work in view and ask a question. Interrupt, ask for another language, or tell the coach when you finish a step. You can turn the camera and microphone off independently. Live coaching and public-video analysis require a supported Gemini model with quota.
+4. With no Google credential you can try manual practice and import a short English transcript containing explicitly stated actions, such as “Fold the paper in half” followed by “Press the crease down.”
 
 For setup, credentials, a learner walkthrough, troubleshooting and release checks, see the [project handoff](PROJECT_HANDOFF.md).
 
@@ -59,6 +66,8 @@ Shared lessons persist in the Compose volume `shared-lessons`. With the native s
 Open the [workshop directly](http://127.0.0.1:3000/workshop.html) to work with multiple local learners and motifs. Each learner has independent progress. A teacher can add an observation after inspecting a physical sample; observations are stored separately from learner confirmations. Search lessons, review revision history, test a personal command phrase, and export or import a portable lesson package. Including a learner's progress in an export is an explicit choice. A damaged saved attempt can be archived to allow a fresh start while preserving the teacher's recordings.
 
 ## Submission artifacts and evidence
+
+The video and deck below document the earlier Talim Saathi release. The Kram Studio feature and verification record is [here](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md).
 
 - [Local demonstration video](release/Talim-Saathi-Demo.mp4) — actual running app with labeled synthesized microphone input.
 - [Searchable pitch deck](release/Talim-Saathi-Pitch.pdf) — seven pages.

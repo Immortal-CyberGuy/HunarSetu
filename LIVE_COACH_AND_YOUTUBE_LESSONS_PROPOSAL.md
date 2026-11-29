@@ -1,0 +1,62 @@
+# Kram Studio · Live visual coaching and YouTube lessons
+
+## Approved implementation · Kram Studio
+
+Shubham approved both features and the proposed command-led defaults. The product is now branded Kram Studio, a voice-first guide for turning real procedures into conversations. The existing desktop folder, GitHub project, shared URLs and learner records stay compatible.
+
+| Phase | Status | Resume point |
+| --- | --- | --- |
+| 1. Baseline and scope | Complete | Existing data and old URLs retained. New home routes into the same revision-aware learner store. Cloud model list includes the native Live model. No billing configuration was changed. |
+| 2. Live practice | Complete | Google Live receives microphone audio and recent work-surface images, responds with native speech and readable captions, and invokes guarded local checkpoint actions. Mute, camera off, interruption, reconnect, device cleanup and quota feedback are implemented. |
+| 3. Tutorial import | Complete | A supported public YouTube tutorial or supplied captions become editable, source-linked steps. Save/reopen, deduplication by source and language, WebVTT/SRT/plain text and a curated gardening example are integrated. |
+| 4. Studio design | Complete | Branded learner home, lesson-specific Three.js studies and the studio instrument are shipped with static renders and 11-language live/import interfaces. |
+| 5. Integration and QA | In release verification | The combined browser flow imported a lesson, opened Live, confirmed step one, restored step two on reload, and reused the existing lesson for the equivalent short URL. Testing also covers provider-independent failures and real Google calls. |
+| 6. Release | In progress | Final checkpoint and Docker CI status are recorded in this section. |
+
+### Recorded verification
+
+- A real Google Live session in Chrome received a synthetic microphone question and a public two-corner paper-fold photograph through a file-backed camera. Chrome played native speech and displayed the matching caption. No private recording was used.
+- The public Royal Horticultural Society tutorial produced five steps with video anchors at 20, 37, 57, 108 and 123 seconds in one real extraction. A separate supplied-caption run produced Hindi instructions while preserving source timestamps. Generated wording and boundaries can vary by run.
+- The isolated import browser test covered the curated example, unavailable public video, subtitle file, editable preview, source time links, reload, cache reuse and Urdu right-to-left layout. The backend tests separately covered a provider quota response and a submission without credentials.
+- The home and both dialogs passed the automated axe WCAG A/AA checks in Chrome. The responsive studio was inspected at 320, 390 and desktop widths. The media test used synthetic inputs. Manual rehearsal with the presenter's actual phone, microphone and speaker remains open.
+- The shipped English transcript fallback accepts explicit actions. Link-only analysis and live media require a supported Google project with quota. The old single-photo exercise is also available from the paper-dart lesson.
+
+The following sections preserve the approved design and its original baseline. The table above tracks the implementation.
+
+## What you should be able to do
+
+Paste a tutorial link and get a sequence you can practise without writing any steps. Put the phone on a stand, start a live session, and say “Look at the fold on my left. Is that what the instructor meant?” Talim uses the camera view, your question and the current step. You can interrupt, switch languages, hear the instruction again, jump to the relevant part of the tutorial or resume after a break.
+
+Today the shipped app supports one still at a time at step two of the paper dart. Its text instructions, illustrated examples, manual controls and local checkpoints work without Google. A previous live test received a 429 from speech synthesis. The recent “try again in 18 hours” message is a provider cooldown. That message alone does not identify which other models are available.
+
+## 1. Live camera and voice
+
+**Start and stop.** Choose a lesson and tap **Start live coaching**. A single explanation tells you that sound and sampled camera frames go to Google while the session is active. The practice screen shows the live preview, current step, connection status, mic and camera controls, reply text and **End live session**. Tapping stop or leaving the session releases the devices. After that initial consent, asking a question requires no capture or send button.
+
+**What happens at the workbench.** Keep the paper still and ask “What do I fold next?” The coach responds using a recent frame. If the tip is under your hand, it asks you to uncover it. You can interrupt with “Wait, explain in Hindi” while it is speaking. “Look at mine” requests advice. “I finished that fold” records completion locally. A camera observation alone never records completion. The proposed default is to speak when addressed and wait while the learner works. The existing still-photo check remains available for people who prefer it.
+
+**Google integration.** Use Gemini Live for a bidirectional session with streamed microphone audio, sampled video, native voice replies and an output transcript for the reply panel. The device can show a smooth preview; Google currently accepts up to one image frame per second. Use short-lived, server-issued credentials with the permanent key kept in FastAPI. Preserve a local step checkpoint through quota failures, interruptions and reconnects. Do not store raw camera or mic streams in Talim. Google Cloud Vision is a separate image-annotation service useful for tasks such as reading printed labels. No OCR dependency is proposed for folding. [Gemini Live](https://ai.google.dev/gemini-api/docs/live) · [Video input and interruptions](https://ai.google.dev/gemini-api/docs/live-guide) · [Session management](https://ai.google.dev/gemini-api/docs/live-session) · [Ephemeral credentials](https://ai.google.dev/gemini-api/docs/ephemeral-tokens) · [Cloud Vision features](https://docs.cloud.google.com/vision/docs/features-list)
+
+**Limits and feedback.** Check Live model entitlement and usable quota after approval as the first integration test. Show which operation is limited, the provider’s retry time if supplied, and the controls still available. A failed voice session must leave the lesson open at the same step. Extra keys from one Google project share quotas. A Live session uses native audio and may have a different quota from the current speech endpoint. Live access still needs verification with this project. [Google rate limits](https://ai.google.dev/gemini-api/docs/rate-limits)
+
+## 2. A YouTube tutorial becomes a lesson automatically
+
+1. Paste a single tutorial URL. Normalize supported YouTube watch, short and share links to a video ID. For an eligible public video, use Gemini’s documented YouTube input to derive a timestamped working transcript from the narration. Label the source **AI-derived from video narration**. For exact caption wording, also accept a pasted transcript or a supplied subtitle file. YouTube’s official caption download requires permission to edit that particular video. A public link does not grant it. [Gemini YouTube input, currently in preview](https://ai.google.dev/gemini-api/docs/video-understanding#youtube) · [YouTube caption permissions](https://developers.google.com/youtube/v3/docs/captions/download)
+2. Extract the instructor’s actual actions in order. Preserve quantities, units, orientation, materials, prerequisites and cautions when the source gives them. Each step has a short spoken instruction, its source segment or caption span, and an optional visible cue. For “fold it like this,” use the corresponding demonstration only if it clearly resolves the action, and label that evidence **shown in video**. Flag missing or contradictory information. A supplied transcript without timing gets text references.
+3. Show the resulting lesson immediately. The learner can start, inspect the source moment or correct the draft. Writing and dividing the steps by hand is optional. Save the generated lesson and its source reference, with independent progress. Opening it again or saying “repeat” reuses the saved lesson.
+4. Handle private, unlisted, unavailable, nonprocedural and silent videos explicitly. Offer transcript input for a link the service cannot open. For silent footage, offer clearly labeled visual derivation when there are demonstrable steps. A talk without a procedure gets an explanation. The importer should never produce a plausible invented procedure just to fill the screen.
+
+## How the features connect
+
+A saved tutorial lesson works with manual practice or voice. In Live mode, Talim receives the current instruction and relevant source cue. For example, “Is the logo facing the right way?” is answerable if the instructor showed where the logo goes and the learner’s camera shows it. “Has the glue dried?” requires a physical check by the learner. The existing paper-dart checkpoint has tested visual examples. Other tutorials need their own evidence before making equally specific claims.
+
+## Delivery checkpoints after approval
+
+| Phase | Deliverable and acceptance test | Current status |
+| --- | --- | --- |
+| 1. Verify provider access | Open a short Live session, hear and read a reply, and analyze one eligible public tutorial. Record Live, speech and import availability separately, including retry information. | Approved |
+| 2. Live paper-dart coach | Use real camera and mic on localhost or HTTPS. Test one fold, two folds, a covered corner, interruption, language switch, stop and reconnect. Measure time from the end of the question to the first audible response. Confirm progress only changes on an intended command. | Approved |
+| 3. Tutorial importer | Try a clear procedural tutorial, a non-instructional video, an unavailable link and supplied captions. Check each extracted step against its source, verify numbers and order, and reopen a saved lesson without another analysis call. | Approved |
+| 4. Integrated release | Paste a link, start the generated lesson, ask about the current work on camera, repeat a step in another language, close and resume. Confirm that the public Docker build still opens without keys. Update this file with tests, limitations and the release revision. | Approved |
+
+**Proposed approval:** Build both features with command-led Gemini Live coaching and automatic, source-linked lesson extraction for eligible public YouTube tutorials. Keep the camera quiet between questions by default. Decisions still open to the owner are whether the coach should volunteer corrections while watching, and whether exact YouTube captions must be mandatory instead of accepting a clearly labelled generated transcript.

@@ -48,7 +48,7 @@ export function wirePublishing(database,perform,announce) {
 }
 
 export async function showSharedLesson(id,openDatabase,announce) {
-  document.title='Shared lesson · Talim Saathi';
+  document.title='Shared lesson · Kram Studio';
   element('pageTitle').textContent='Shared lesson';
   element('intro').hidden=true;
   element('receivedLesson').hidden=false;

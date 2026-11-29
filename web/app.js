@@ -1,3 +1,7 @@
+import {studioDashboard,studioInstrument} from './kram-home.js';
+import {openLiveCoach} from './live-coach.js';
+import {openTutorialImporter,tutorialSourceMarkup} from './tutorial-import.js';
+import {liveButtonLabel,sourceButtonLabel,closeSourceLabel} from './studio-feature-labels.js';
 import {closeLoom,syncLoom,heading,icon,navigation,studioText} from './studio-view.js';
 import {coachConversation,coachPreferences,languageLabel,learnerHelp,learnerText,libraryView,sourceCredit,suggestedQuestion,isLearnerExample} from './learner-view.js';
 import {exhibitText} from './exhibit-view.js';
@@ -29,6 +33,7 @@ let session=false,manual=false,busy=false,mode='paused',warning='',latestReply=n
 let lockRelease=null,editingClose=false,failedSave=false,editorLoading=false,lockPending=false;
 let pendingFocus=null,recKind='audio',composer=null;
 let textSession=false,failedInstruction='';
+let studioDialog=null, openingLive=false;
 const extractedInstructions=new Map();
 function stepKey(index){return JSON.stringify([lesson.id,index]);}
 function sourceInstruction(index){return lesson.groups[index]?.transcript?.trim() || extractedInstructions.get(stepKey(index)) || '';}
@@ -59,7 +64,7 @@ function chrome(){
   if(document.documentElement.lang!==code)document.documentElement.lang=code;
   document.documentElement.dir=code==='ur'?'rtl':'ltr';
   document.body.dataset.screen=screen;
-  document.title=({home:learnerText(code).home,teacher:studioText(L()).record,practice:title(lesson),help:learnerText(code).help}[screen] || t().home)+' · Talim Saathi';
+  document.title=({home:learnerText(code).home,teacher:studioText(L()).record,practice:title(lesson),help:learnerText(code).help}[screen] || t().home)+' · Kram Studio';
   const activeNav=screen+'-'+code;
   if(nav.dataset.state!==activeNav){nav.innerHTML=navigation(L(),screen,false,learnerText(code));nav.dataset.state=activeNav;}
 }
@@ -112,13 +117,14 @@ function exhibitMarkup(variant,step,key,language,practice=false){
     '<img '+priority+' src="/assets/studio/atelier-'+poster+'.webp" width="1080" height="720" alt="'+esc(text[variant])+'"></div></div>';
 }
 function practiceExhibit(language){
+  if(!builtInLesson(lesson.id))return studioInstrument(language,'practice-'+lesson.id);
   const variant=lesson.id===paperDartLesson.id?'paper-dart':lesson.id===hindiLesson.id?'plain-weave':lesson.id===sampleLesson.id?'knots':'loom';
   return exhibitMarkup(variant,attempt.selected,'practice-'+lesson.id,language,true);
 }
 function render(){
   chrome();
   if(storageIssue){
-    keepFocus('<h1>Talim Saathi</h1><section><p>'+esc(t().storageStart)+'</p><div class="actions">'+button('reload',t().reload)+(db?.recoverDamagedAttempt?button('recover-attempt',t().recover):'')+button('memory',t().sessionOnly,'primary')+'</div></section>');return;
+    keepFocus('<h1>Kram Studio</h1><section><p>'+esc(t().storageStart)+'</p><div class="actions">'+button('reload',t().reload)+(db?.recoverDamagedAttempt?button('recover-attempt',t().recover):'')+button('memory',t().sessionOnly,'primary')+'</div></section>');return;
   }
   if(screen==='teacher'){renderEditor();return;}
   if(screen==='practice'){renderPractice();return;}
@@ -130,15 +136,14 @@ function render(){
   const chosen=selectedLearnerBookId||lesson.id;
   const current=items.find(item=>item.id===chosen);
   const name=current?.title||title(lesson);
-  const progress=attempt?'<span>'+icon('circle-check')+esc(attempt.confirmed)+' / '+esc(attempt.total)+'</span>':'';
   const startLabel=attempt?(attempt.complete?k.review||c.review:k.resume||c.resume):k.startVoice;
-  keepFocus(heading(k.home,'')+warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
-    '<section class="lesson-hero learning-hero" aria-labelledby="lesson-name"><div class="hero-copy"><div class="hero-label"><i aria-hidden="true"></i>'+(lesson.id===paperDartLesson.id?k.selectedLesson:k.selected)+'</div>'+
-    '<h2 id="lesson-name" dir="auto">'+esc(name)+'</h2><p class="hero-hint">'+k.begin+'</p>'+
-    '<div class="lesson-meta"><span>'+icon('layers')+lesson.groups.length+' '+k.steps+'</span><span>'+icon('headphones')+esc(languageLabel(lesson.language,language))+'</span>'+progress+'</div>'+
-    '<div class="actions hero-actions">'+button('start',startLabel,'primary')+button('manual-start',k.manual,'ghost')+(attempt?button('restart',k.restart||c.restart,'ghost'):'')+'</div>'+currentCredit()+'</div>'+
-    (lesson.id===paperDartLesson.id?exhibitMarkup('paper-dart',6,'home-paper-dart',language):exhibitMarkup('loom',1,'home-loom',language))+'</section>'+
-    libraryView(items,chosen,language)+voicePreferences());
+  const primary=button('start',startLabel,'primary')+button('manual-start',k.manual,'ghost')+
+    (attempt?button('restart',k.restart||c.restart,'ghost'):'');
+  const exhibit=lesson.id===paperDartLesson.id?exhibitMarkup('paper-dart',6,'home-paper-dart',language):
+    lesson.id===sampleLesson.id||lesson.id===hindiLesson.id?exhibitMarkup('loom',1,'home-loom',language):'';
+  keepFocus(warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
+    studioDashboard({language,lesson,attempt,name,primary,exhibit,credit:currentCredit(),library:libraryView(items,chosen,language)})+
+    voicePreferences());
 }
 function renderPractice(){
   const language=learnerLocale(), k=learnerText(language),c=t(),a=attempt,view=coachView();
@@ -149,18 +154,18 @@ function renderPractice(){
   const cmd=(name,label,cls='')=>button(name,label,cls,(!session||busy||failedSave)?'disabled':'');
   const marked=new Set(completedSteps(a));
   const stepConfirmed=language==='en'?'Last step you marked complete':noticeReply(language,'confirmed');
-  const confirmedLabel=lesson.id===dartRevision?stepConfirmed:k.confirmed||c.confirmed;
-  const playedLabel=lesson.id===dartRevision?noticeReply(language,'played'):k.played||c.played;
+  const confirmedLabel=(lesson.id===dartRevision||lesson.tutorial)?stepConfirmed:k.confirmed||c.confirmed;
+  const playedLabel=(lesson.id===dartRevision||lesson.tutorial)?noticeReply(language,'played'):k.played||c.played;
   const segments=Array.from({length:a.total},(_,i)=>'<i class="'+(marked.has(i+1)?'confirmed':i+1===a.selected?'current':'')+'"></i>').join('');
   keepFocus(heading(esc(title(lesson)),a.complete?esc(k.complete||c.complete):'')+
     warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
     '<div class="learner-practice"><div class="learning-session"><section class="call-panel learner-instruction" aria-labelledby="instruction-heading"><div class="call-top"><h2 id="instruction-heading" class="hero-label"><i aria-hidden="true"></i>'+k.original+'</h2><span id="mode" class="mode" data-voice-state="'+voiceState()+'"><span class="voice-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-mode-label>'+esc(k[mode]||c[mode]||mode)+'</span></span></div>'+
     '<p class="group-index">'+k.step+' '+a.selected+' / '+a.total+' · '+esc(languageLabel(lesson.language,language))+'</p><p class="call" dir="auto" lang="'+esc(lesson.language||'und')+'">'+esc(source||k.missingTranscript)+'</p>'+
-    '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+cmd('repeat',k.repeat||c.repeat)+cmd('done',k.done||c.done,'primary')+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+'</section>'+
+    '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+cmd('repeat',k.repeat||c.repeat)+cmd('done',k.done||c.done,'primary')+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+tutorialSourceMarkup(lesson,a.selected-1,language)+'</section>'+
     (lesson.id===dartRevision?foldCheckCard(language,!session||busy||failedSave,a.selected===2):'')+
     coachConversation(view,language,a.id+'/'+a.selected,!session||busy||failedSave,heard,latestReply?.text||'',translated,view.translation?view.translationLanguage||'':translated?locale:'',suggestedQuestion(source,language))+'</div>'+
     '<aside class="learner-aside">'+practiceExhibit(language)+'<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+k.outro+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(confirmedLabel)+'</span><strong id="confirmed">'+esc(displayCount(lastMarkedStep(a)))+'</strong></div><div class="tile"><span>'+esc(playedLabel)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section>'+
-    '<section class="controls-panel learner-controls"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+k.tools+'</h2></div><div class="actions">'+cmd('back',k.back||c.back)+cmd('status',k.where||c.where)+cmd('undo',k.undo||c.undo)+'</div>'+
+    '<section class="controls-panel learner-controls"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+k.tools+'</h2></div><div class="actions">'+cmd('back',k.back||c.back)+cmd('status',k.where||c.where)+cmd('undo',k.undo||c.undo)+button('open-live',liveButtonLabel(language),'ghost',busy||failedSave?'disabled':'')+'</div>'+
     '<div class="actions spacer">'+(session?button('pause',k.stop||c.stop):button('continue',k.resume||c.resume,'primary')+button('manual-start',k.manual))+(session&&manual?button('enable',k.enableMic):'')+(failedSave?button('reload',c.reload)+(canContinueTemporarily?button('temporary-continue',c.sessionOnly):''):'')+(a.complete?button('restart',k.restart||c.restart):'')+'</div></section></aside></div>'+
     voicePreferences());
 }
@@ -212,6 +217,8 @@ async function ask(title,msg){
   return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue==='yes'),{once:true}));
 }
 function pauseSession(){
+  document.querySelector('.kram-source-dialog')?.close();
+  studioDialog?.abort();studioDialog=null;
   stopCoachTurn();
   failedInstruction='';textSession=false;
   generation++; session=false;busy=false;voice.stop();player.stop();dismissVideo();mode='paused';manual=false;
@@ -248,7 +255,7 @@ async function refresh(){
 }
 async function boot(memory=false){
   try{
-    db=memory?makeMemoryStore(sampleLesson):await openStore(sampleLesson);temporary=memory;storageIssue=false;await refresh();
+    db=memory?makeMemoryStore(sampleLesson,null,paperDartLesson):await openStore(sampleLesson,paperDartLesson);temporary=memory;storageIssue=false;await refresh();
     const address=new URL(location.href);
     const catalogCourse=new Map([['hi-plain-weave',hindiLesson.id],['knot-practice',sampleLesson.id],['paper-dart',paperDartLesson.id]]).get(address.searchParams.get('course'));
     if(catalogCourse){
@@ -431,7 +438,10 @@ async function perform(action,language){
 async function watchDemonstration() {
   if(screen!=='practice'||busy||!attempt)return;
   const clip=lesson.groups[attempt.selected-1]?.video;
-  if(!clip){await perform('missingVideo');return;}
+  if(!clip){
+    if(lesson.tutorial&&sourceMoment())return;
+    await perform('missingVideo');return;
+  }
   const epoch=generation;
   const wasListening=session&&!manual;
   busy=true;voice.pause();player.stop();mode='paused';render();
@@ -444,7 +454,7 @@ async function watchDemonstration() {
     }
   }
 }
-async function startSession(fresh=false,manualOnly=false){
+async function startSession(fresh=false,manualOnly=false,quiet=false){
   if(busy||lockPending)return;
   if(!manualOnly && !coachEnabled()){
     if(!cloudAvailable)await loadCoachAvailability();
@@ -455,7 +465,7 @@ async function startSession(fresh=false,manualOnly=false){
     }
   }
   if(fresh&&attempt&&!await ask(t().restartQ,t().restartM))return;
-  pauseSession();const epoch=generation;
+  pauseSession();textSession=quiet;const epoch=generation;
   if(!await writer()){setWarning(t().otherTab);return;}
   if(epoch!==generation){lockRelease?.();lockRelease=null;return;}
   warning='';failedSave=false;latestReply=null;heard='';
@@ -544,6 +554,75 @@ async function route(next,push=true,force=false){
     if(push){app.focus({preventScroll:true});window.scrollTo(0,0);}
   }catch(e){warning=t().screenError;render();}
 }
+async function importTutorial(){
+  if(studioDialog||screen!=='home'||openingLive)return;
+  const active=new AbortController();
+  studioDialog=active;
+  let selected=false;
+  try{
+    await openTutorialImporter({database:db,language:learnerLocale(),signal:active.signal,onLesson:async()=>{
+      if(active.signal.aborted||screen!=='home')return;
+      await refresh();selected=true;render();
+    }});
+  }finally{if(studioDialog===active)studioDialog=null;}
+  if(selected&&!active.signal.aborted&&screen==='home')await startSession(false,true,true);
+}
+
+function sourceMoment(active){
+  const evidence=tutorialSourceMarkup(lesson,attempt.selected-1,learnerLocale());
+  if(!evidence||document.querySelector('.kram-source-dialog'))return false;
+  const panel=document.createElement('dialog');
+  panel.className='kram-source-dialog';
+  panel.setAttribute('aria-label',sourceButtonLabel(learnerLocale()));
+  const close=document.createElement('button');
+  close.type='button';close.autofocus=true;close.textContent=closeSourceLabel(learnerLocale());
+  close.addEventListener('click',()=>panel.close());
+  panel.innerHTML=evidence;panel.append(close);document.body.append(panel);
+  const dismiss=()=>panel.close();
+  active?.signal.addEventListener('abort',dismiss,{once:true});
+  panel.addEventListener('close',()=>{active?.signal.removeEventListener('abort',dismiss);panel.remove();},{once:true});
+  panel.showModal();return true;
+}
+
+async function startStudioLive(){
+  if(openingLive||studioDialog||busy||failedSave||!['home','practice'].includes(screen))return;
+  openingLive=true;
+  let active;
+  try{
+    if(!session||screen!=='practice')await startSession(false,true,true);
+    if(screen!=='practice'||!session||!attempt||failedSave||document.hidden)return;
+    stopCoachTurn();voice.stop();player.stop();manual=true;textSession=true;
+    active=new AbortController();studioDialog=active;
+    const lessonId=lesson.id,attemptId=attempt.id;
+    const current=()=>!active.signal.aborted&&session&&screen==='practice'&&lesson.id===lessonId&&attempt?.id===attemptId;
+    const getContext=()=>({
+      lessonId,title:title(lesson),selected:attempt.selected,confirmed:attempt.confirmed,language:learnerLocale(),
+      steps:lesson.groups.map((group,i)=>sourceInstruction(i)||lessonCaption(lesson,i,learnerLocale())||''),
+      sources:lesson.groups.map(group=>group.sourceEvidence?{
+        evidence:group.sourceEvidence.text||'',visualCue:group.sourceEvidence.visualCue||'',
+        start:group.sourceEvidence.start??null
+      }:null)
+    });
+    const onCommand=async(action,expectedStep)=>{
+      if(!current()||busy||failedSave||expectedStep!==attempt.selected)return false;
+      if(action==='source')return sourceMoment(active);
+      if(!['done','next','back','repeat'].includes(action))return false;
+      if(action==='next'&&expectedStep===attempt.total||action==='back'&&expectedStep===1)return false;
+      if(action==='done'&&completedSteps(attempt).includes(expectedStep))return false;
+      const before=attempt.confirmed;
+      await perform(action,learnerLocale());
+      return current()&&!failedSave&&(action!=='done'||attempt.confirmed===before+1);
+    };
+    await openLiveCoach({getContext,onCommand,signal:active.signal,onReply:(text,language)=>{
+      if(current()&&typeof text==='string'&&text.trim())setResponse(text,language||learnerLocale());
+    }});
+  }finally{
+    active?.abort();if(studioDialog===active)studioDialog=null;
+    openingLive=false;
+    if(screen==='practice'&&session){mode='waiting';render();}
+  }
+}
+
 async function handle(action){
   if(action.startsWith('camera-')){await beginRecord(Number(action.slice(7)),'video');return;}
   if(action.startsWith('video-preview-')){
@@ -561,6 +640,8 @@ async function handle(action){
   }
   if(action.startsWith('record-')){await beginRecord(Number(action.slice(7)));return;}
   switch(action){
+    case 'open-live': await startStudioLive();break;
+    case 'open-import': await importTutorial();break;
     case 'recover-attempt':
       if(db?.recoverDamagedAttempt&&await ask(t().recover,t().recoverExplain)){
         try{await db.recoverDamagedAttempt();await refresh();storageIssue=false;await route('home',true,true);}

@@ -128,7 +128,7 @@ $('export').addEventListener('click',()=>perform(async()=>{
   const {lesson,attempt}=await database.transferSource($('includeProgress').checked);
   const blob=await packLesson(lesson,attempt);
   const url=URL.createObjectURL(blob), link=document.createElement('a');
-  link.href=url;link.download='talim-lesson.json';document.body.append(link);link.click();link.remove();
+  link.href=url;link.download='kram-lesson.json';document.body.append(link);link.click();link.remove();
   setTimeout(()=>URL.revokeObjectURL(url),10000);
   msg('Lesson package prepared for download.');
 }));

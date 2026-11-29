@@ -1,8 +1,8 @@
-# Talim Saathi | Hackathon scope and current status
+# Kram Studio | Hackathon scope and current status
 
 **Planning snapshot · 29 November 2026 · Scaler × Wispr Flow, India Runs on Voice**
 
-Shubham is building Talim Saathi for Round 2. CodeBlooded has completed Round 1, all three activities passed, and the signed-in dashboard has unlocked Round 2. The submission form last showed **0 of 3 required items**. The learner opens a practice library with independent checkpoints, asks for help in their preferred language, and can enable Gemini for spoken turns. The built-in library contains the original six knot calls, a four-step Hindi plain-weave exercise adapted from NIOS and a six-step paper-dart training demo with a voice-initiated camera check. Each has written instructions in 11 languages. The earlier teacher recording workflow remains accessible by direct route. See the [current build tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md). Ten fresh-tab trials restored four groups confirmed and five played. The combined audio-failure stress test and post-reopen live microphone rehearsal still need a clean pass. Linux Docker startup was verified on GitHub. Field testing with a trainee and their own phone is still open. [Release validation](docs/validation.md) and [studio interface checks](docs/studio-qa.md) record the results.
+Shubham is building Kram Studio for Round 2. A learner can bring a YouTube tutorial, review the steps, and practise with a live multilingual voice and camera coach. The first weaving lesson remains available alongside the paper-dart demo. [Current implementation and release record](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md). CodeBlooded has completed Round 1, all three activities passed, and the signed-in dashboard has unlocked Round 2. The submission form last showed **0 of 3 required items**. The learner opens a practice library with independent checkpoints, asks for help in their preferred language, and can enable Gemini for spoken turns. The built-in library contains the original six knot calls, a four-step Hindi plain-weave exercise adapted from NIOS and a six-step paper-dart training demo with a voice-initiated camera check. Each has written instructions in 11 languages. The earlier teacher recording workflow remains accessible by direct route. See the [current build tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md). Ten fresh-tab trials restored four groups confirmed and five played. The combined audio-failure stress test and post-reopen live microphone rehearsal still need a clean pass. Linux Docker startup was verified on GitHub. Field testing with a trainee and their own phone is still open. [Release validation](docs/validation.md) and [studio interface checks](docs/studio-qa.md) record the results.
 
 ## The event and the decision
 
@@ -12,11 +12,11 @@ The hackathon asks builders to make the main task in a product for India possibl
 |---|---|
 | Registered team | CodeBlooded. The dashboard shows Shubham Garg as owner and three joined members on a locked roster. |
 | Actual build capacity | Shubham is the sole builder. The schedule, testing and packaging assume one person. A single member can submit for the team. |
-| Project name | Talim Saathi |
+| Project name | Kram Studio |
 | This build is | An extension of my Round 1 idea |
 | Planned Round 2 theme | Livelihoods and small business. The buyer is a small workshop owner training new workers in a repeated manual task. The paper dart demonstrates a visual checkpoint that a judge can reproduce. |
 | State | Enter the state where Shubham or the team is based, following the dashboard wording. This field still needs the actual value. Srinagar describes the user's setting. |
-| Product decision | Build a spoken practice companion for an individual Kashmiri carpet-weaving apprentice. The learner can recover their place after an interruption. |
+| Product decision | Guide people through practical tasks by voice. The coach can inspect the current work, explain a source-linked step and recover the learner’s confirmed place after an interruption. |
 
 The five available themes are public infrastructure and civic services, healthcare access, inclusive education, livelihoods and small business, and everyday access for all. The dashboard records the 25 November masterclass as missed and Round 2 as unlocked.
 

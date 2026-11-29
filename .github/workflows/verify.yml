@@ -15,7 +15,7 @@ jobs:
       - name: Check the studio, recognition readiness and bundled audio
         run: |
           curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://localhost:3000/readyz
-          curl -fsS http://localhost:3000/ | grep -F 'Talim Saathi'
+          curl -fsS http://localhost:3000/ | grep -F 'Kram Studio'
           curl -fsS http://localhost:3000/assets/lesson-example.wav -o /tmp/talim-teacher.wav
           curl -fsS http://localhost:3000/assets/sample/5.wav -o /tmp/talim-five.wav
           python -c "import wave; assert all(wave.open(p).getnframes() > 1000 for p in ['/tmp/talim-five.wav','/tmp/talim-teacher.wav'])"
@@ -33,6 +33,25 @@ jobs:
           for state in ('one_corner', 'both_corners', 'unclear', 'later_stage'):
               assert get('/assets/paper-dart/' + state + '.png').startswith(b'\x89PNG\r\n\x1a\n')
           assert get('/assets/studio/atelier-paper-dart-6.webp')[8:12] == b'WEBP'
+          PY
+      - name: Verify keyless studio and source-linked practice
+        run: |
+          python - <<'PY'
+          import json
+          from urllib.request import Request, urlopen
+          base = 'http://localhost:3000'
+          def read(path, body=None):
+              data = json.dumps(body).encode() if body is not None else None
+              req = Request(base + path, data=data, headers={'Content-Type':'application/json','Origin':base})
+              with urlopen(req, timeout=15) as response:
+                  return json.load(response)
+          assert read('/api/learner/live')['configured'] is False
+          assert read('/api/tutorials/status') == {'configured':False,'publicVideo':False,'transcript':True}
+          lesson = read('/api/tutorials/import', {
+              'transcript':'0:04 Fold the sheet in half.\n0:12 Press the crease flat.',
+              'language':'en'
+          })
+          assert [step['sourceEvidence']['start'] for step in lesson['groups']] == [4,12], lesson
           PY
       - name: Exercise actual model inside the running container
         run: |

@@ -5,7 +5,7 @@ import {phrases} from './learner-phrases.js';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 const en = {
-  replyHeading: "Talim’s reply",
+  replyHeading: "Coach’s reply",
   replyEmpty: "Your coach’s reply will appear here.",
   listenReply: "Listen to reply",
   speechQuota: "The speech service has reached its limit. You can read the reply here and try listening later.",
@@ -15,11 +15,11 @@ const en = {
   micStalled:"Your microphone opened, but no audio data arrived. Reconnect it and choose Enable microphone, or type your question.",
   serviceError:"Voice recognition is unavailable. Type your question or use the practice buttons.",
   enableMic:"Enable microphone",
-  home:'My practice', selected:'At your loom', available:'Choose a lesson', startVoice:'Start voice practice', manual:'Use buttons',
+  home:'My practice', selected:'Selected lesson', available:'Choose a lesson', startVoice:'Start voice practice', manual:'Use buttons',
   begin:'I’ll read you one step at a time. If you lose your place, ask me where you left off.', step:'Step', steps:'steps',
   selectedLesson:'Selected', choose:'Select', settings:'Language & voice', display:'Interface language', listening:"Listening",
-  output:'Audio feedback', prefs:'Playback preferences', ask:'Ask Talim', original:'Original instruction', translated:'Translation', askPlaceholder:'Ask about this step…',
-  send:'Ask', translate:'Translate this step', explain:'Explain this step', coachLabel:'Talim Saathi', question:'Your question',
+  output:'Audio feedback', prefs:'Playback preferences', ask:'Ask the coach', original:'Original instruction', translated:'Translation', askPlaceholder:'Ask about this step…',
+  send:'Ask', translate:'Translate this step', explain:'Explain this step', coachLabel:'Kram Studio', question:'Your question',
   reply:'Coach reply language', cloud:'Multilingual voice with Google Gemini', consent:"Google Gemini processes your speech, reads instructions and speaks replies. Enabling it sends your questions, the current instruction and your practice position to Google. If the step has no written instruction, its recording may also be sent for transcription.",
   cloudOff:"The Google voice service is unavailable. You can read the step, type a request or use the practice buttons.",
   checking:"Checking Google voice…",
@@ -27,7 +27,7 @@ const en = {
   lessonSource:'Lesson source', inProgress:'You last confirmed step', noneYet:'You haven’t marked a step finished.',
   assist:'Let’s work through this together.', note:'Listen to the instruction. When you finish the step, let me know.',
   help:'Practice help', listeningHelp:'Speaking during practice', listeningInfo:"Enable Google voice and allow microphone access. After an instruction, wait for the listening signal and ask in your own words.",
-  findPlace:'Finding your place', placeInfo:'Ask “Where did I leave off?” I’ll tell you which step you last marked finished and which one you last heard. Check the yarn, then replay the step you need.',
+  findPlace:'Finding your place', placeInfo:'Ask “Where did I leave off?” I’ll tell you which step you last marked finished and which one you last heard. Check your work, then replay the step you need.',
   helpLanguage:'Languages and privacy', helpLanguageInfo:"Change the reply language at any step. Google voice uses the internet. Your place is saved in this browser.",
   quick:'Try saying', tryOne:'Could you play that again?', tryTwo:'I’ve finished this step.', tryThree:'Where did I leave off?',
   saved:'Your place is saved in this browser.', feedback:'Your conversation', assistantSettings:'Coach settings',
@@ -46,7 +46,7 @@ const en = {
   undo:"Undo a confirmation"
 };
 const hi = {
-  replyHeading: "तालीम का जवाब",
+  replyHeading: "कोच का जवाब",
   replyEmpty: "साथी का जवाब यहाँ दिखेगा।",
   listenReply: "जवाब सुनें",
   speechQuota: "आवाज़ सेवा की सीमा पूरी हो गई है। जवाब यहाँ पढ़ें या कुछ देर बाद सुनें।",
@@ -56,11 +56,11 @@ const hi = {
   micStalled:"माइक खुला, लेकिन उससे आवाज़ नहीं आई। माइक फिर जोड़कर चालू करें या सवाल लिखें।",
   serviceError:"बोली पहचानने की सेवा अभी उपलब्ध नहीं है। सवाल लिखें या अभ्यास के बटन इस्तेमाल करें।",
   enableMic:"माइक चालू करें",
-  home:'मेरा अभ्यास', selected:'आपके करघे पर', available:'पाठ चुनें', startVoice:'आवाज़ से शुरू करें', manual:'बटन से अभ्यास',
+  home:'मेरा अभ्यास', selected:'चुना हुआ पाठ', available:'पाठ चुनें', startVoice:'आवाज़ से शुरू करें', manual:'बटन से अभ्यास',
   begin:'मैं एक बार में एक निर्देश सुनाऊँगी। जगह भूल जाएँ तो मुझसे पूछें कि आप कहाँ रुके थे।', step:'चरण', steps:'चरण',
   selectedLesson:'चुना हुआ', choose:'चुनें', settings:'भाषा और आवाज़', display:'स्क्रीन की भाषा', listening:"आपकी बात सुन रही हूँ",
-  output:'बोले गए जवाब', prefs:'प्लेबैक सेटिंग', ask:'तालीम से पूछें', original:'मूल निर्देश', translated:'अनुवाद', askPlaceholder:'इस चरण के बारे में पूछें…',
-  send:'पूछें', translate:'इस चरण का अनुवाद', explain:'इस चरण को समझाएँ', coachLabel:'तालीम साथी', question:'आपका सवाल',
+  output:'बोले गए जवाब', prefs:'प्लेबैक सेटिंग', ask:'कोच से पूछें', original:'मूल निर्देश', translated:'अनुवाद', askPlaceholder:'इस चरण के बारे में पूछें…',
+  send:'पूछें', translate:'इस चरण का अनुवाद', explain:'इस चरण को समझाएँ', coachLabel:'क्रम स्टूडियो', question:'आपका सवाल',
   reply:'साथी के जवाब की भाषा', cloud:'Google Gemini से बहुभाषी आवाज़', consent:"Google Gemini आपकी बात समझता है और निर्देश व जवाब बोलकर सुनाता है। इसे चालू करने पर आपका सवाल, मौजूदा निर्देश और अभ्यास की स्थिति Google को भेजी जाती है। लिखित निर्देश न होने पर उस चरण की रिकॉर्डिंग भी लिखने के लिए भेजी जा सकती है।",
   cloudOff:"Google की आवाज़ सेवा उपलब्ध नहीं है। निर्देश पढ़ें, सवाल लिखें या अभ्यास के बटन इस्तेमाल करें।",
   checking:"Google की आवाज़ सेवा जाँची जा रही है…",
@@ -68,7 +68,7 @@ const hi = {
   lessonSource:'पाठ का स्रोत', inProgress:'आपने आख़िरी बार यह चरण पूरा बताया', noneYet:'आपने अभी कोई चरण पूरा नहीं बताया है।',
   assist:'आइए, साथ मिलकर अभ्यास करें।', note:'निर्देश सुनें। जब यह चरण पूरा हो जाए, तो मुझे बताएँ।',
   help:'अभ्यास में मदद', listeningHelp:'अभ्यास के दौरान बोलना', listeningInfo:"Google की आवाज़ चालू करें और माइक की अनुमति दें। निर्देश के बाद सुनने का संकेत मिलने पर अपने शब्दों में पूछें।",
-  findPlace:'अपनी जगह याद करें', placeInfo:'पूछें, “मैं कहाँ तक पहुँचा था?” मैं बताऊँगी कि आपने आख़िरी बार कौन-सा चरण पूरा बताया और कौन-सा सुना। धागा देखकर ज़रूरी चरण फिर से सुनें।',
+  findPlace:'अपनी जगह याद करें', placeInfo:'पूछें, “मैं कहाँ तक पहुँचा था?” मैं बताऊँगी कि आपने आख़िरी बार कौन-सा चरण पूरा बताया और कौन-सा सुना। अपना काम जाँचकर ज़रूरी चरण फिर से सुनें।',
   helpLanguage:'भाषाएँ और निजता', helpLanguageInfo:"किसी भी चरण पर जवाब की भाषा बदलें। Google की आवाज़ सेवा के लिए इंटरनेट चाहिए। आपकी जगह इसी ब्राउज़र में सहेजी जाती है।",
   quick:'ऐसे बोलें', tryOne:'मुझे फिर से सुनाओ।', tryTwo:'मैंने यह चरण पूरा कर लिया।', tryThree:'मैं कहाँ तक पहुँचा था?',
   saved:'आपकी जगह इसी ब्राउज़र में सहेजी जाती है।', feedback:'आपकी बातचीत', assistantSettings:'साथी की सेटिंग',
@@ -105,13 +105,13 @@ export function libraryView(items, selectedId, language) {
   const cards=items.map(item=>{
     const active=selectedId===item.id;
     const revision=item.revisionId || item.id;
-    const material=revision==='paper-dart-v1'?'paper-dart':revision==='sample-v1'?'knots':revision==='hi-plain-weave-v1'?'plain-weave':'loom';
+    const material=revision==='paper-dart-v1'?'paper-dart':revision==='sample-v1'?'knots':revision==='hi-plain-weave-v1'?'plain-weave':'instrument';
     const meta=escape(languageLabel(item.language,language))+' · '+escape(item.groups)+' '+c.steps;
     return '<button type="button" class="library-lesson" data-material="'+material+'" aria-pressed="'+active+'" data-action="choose-lesson" data-book-id="'+escape(item.id)+'">'+
-      '<span class="library-art" aria-hidden="true"><img loading="lazy" decoding="async" width="480" height="320" src="/assets/studio/atelier-'+material+'.webp" alt=""></span>'+
+      '<span class="library-art" aria-hidden="true"><img loading="lazy" decoding="async" width="480" height="320" src="/assets/studio/'+(material==='instrument'?'kram-instrument':'atelier-'+material)+'.webp" alt=""></span>'+
       '<span class="library-info"><span class="library-language">'+meta+'</span><strong dir="auto">'+escape(item.title)+'</strong>'+
       (item.description?'<span class="library-description" dir="auto">'+escape(item.description)+'</span>':'')+
-      (['loom','paper-dart'].includes(material)?'':'<span class="material-samples" aria-hidden="true"><i></i><i></i><i></i>'+(material==='plain-weave'?'<i></i>':'')+'</span>')+'</span>'+
+      (['instrument','paper-dart'].includes(material)?'':'<span class="material-samples" aria-hidden="true"><i></i><i></i><i></i>'+(material==='plain-weave'?'<i></i>':'')+'</span>')+'</span>'+
       '<span class="library-check" aria-hidden="true">'+(active?icon('check'):'')+'</span></button>';
   }).join('');
   return '<section class="learner-library" aria-labelledby="library-heading"><h2 id="library-heading">'+c.available+'</h2><div class="library-grid">'+cards+'</div></section>';

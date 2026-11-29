@@ -1,0 +1,79 @@
+import {textIntent} from './learner-coach.js';
+
+const supportedActions = new Set(['done','next','back','repeat','source']);
+const normalize = value => String(value || '').normalize('NFKC').toLocaleLowerCase()
+  .replace(/[^\p{L}\p{M}\p{N}\s]+/gu,' ').replace(/\s+/g,' ').trim();
+
+export function liveContext(context) {
+  const steps = (context.steps || []).slice(0,100).map(s=>String(s).trim().slice(0,1800));
+  const sources = (context.sources || []).slice(0,steps.length).map(item=>item ? {
+    evidence:String(item.evidence || '').slice(0,900),
+    visualCue:String(item.visualCue || '').slice(0,500),
+    start:Number.isFinite(item.start) && item.start>=0 && item.start<=86400 ? item.start : null,
+  } : null);
+  return {lessonId:String(context.lessonId || '').slice(0,140), title:String(context.title || '').slice(0,180),
+    steps,sources,selected:context.selected,confirmed:context.confirmed,language:context.language || 'auto'};
+}
+
+export function extendCaption(previous, fragment) {
+  if(!fragment) return previous;
+  if(fragment === previous || fragment.startsWith(previous) && previous) return fragment;
+  return (previous+fragment).slice(-4500);
+}
+
+export function canApplyAction(args, context, utterance) {
+  if(!args || !supportedActions.has(args.action) || !Number.isInteger(args.step) || args.step!==context.selected) return false;
+  const heard=normalize(utterance), quoted=normalize(args.learner_words);
+  if(!heard || !quoted || quoted.length<2 || !(' '+heard+' ').includes(' '+quoted+' ')) return false;
+  if(args.action==='done') {
+    // A model selecting a positive substring of a negative or tentative statement cannot finish a step.
+    if(heard!==quoted) return false;
+    if(/^(?:y|yes|yeah|yep|yup|sure|ok|okay|right|correct|affirmative|absolutely|haan|han|ji|हाँ|हां|जी|ठीक|ঠিক|হ্যাঁ|ஆம்|ஆமாம்|ஆமா|సరే|అవును|हो|होय|હા|હાં|ಹೌದು|അതെ|ആം|ਹਾਂ|جی|ہاں)(?:\s+(?:please|जी|ji))?$/u.test(heard)) return false;
+    const interpreted=textIntent(heard);
+    if(['yes','no','negative','checkNext','clarify','checkUndo','undo','next','repeat','pause','status','back','question','explain','translate'].includes(interpreted)) return false;
+    if(/(?:\b(?:not|never|maybe|didn't|didn t|haven t|haven't|probably|whether|should|could|am i|did i|is it|if|no)\b|नहीं|नही|शायद|नको|नाही|இல்லை|இன்னும்|இல்ல|లేదు|కాదు|இருக்கா|ಇಲ್ಲ|ಇನ್ನೂ|ഇല്ല|ഇനിയും|নেই|না(?:\s|$)|নয়|હજુ|નથી|ਨਹੀਂ|نہیں|شاید)/u.test(heard)) return false;
+  }
+  return true;
+}
+
+export function closeMessage(event) {
+  const reason=String(event?.reason || '');
+  if(event?.code===1013 || /quota|resource.exhausted|rate.?limit|too many/i.test(reason))
+    return 'Google Live has reached its service limit. Your lesson and written steps are available.';
+  if(event?.code===1008 || /denied|permission|unsupported|not found/i.test(reason))
+    return 'Google did not authorize this Live session. Check Live model access and quota. Your lesson is saved.';
+  return 'The live connection ended. Reconnect to continue from the current step.';
+}
+
+export function base64Bytes(bytes) {
+  let result='';
+  for(let i=0;i<bytes.length;i+=8192) result+=String.fromCharCode(...bytes.subarray(i,i+8192));
+  return btoa(result);
+}
+
+export class LiveSound {
+  constructor(context) { this.context=context;this.playing=new Set();this.next=0; }
+  play(inline) {
+    if(!inline?.mimeType?.startsWith('audio/pcm') || !inline.data) return;
+    const raw=atob(inline.data), count=Math.floor(raw.length/2);
+    if(!count) return;
+    const rate=Number(/rate=(\d+)/.exec(inline.mimeType)?.[1] || 24000);
+    if(rate<8000 || rate>96000) return;
+    const buffer=this.context.createBuffer(1,count,rate), channel=buffer.getChannelData(0);
+    for(let i=0;i<count;i++){
+      let signed=raw.charCodeAt(i*2)|raw.charCodeAt(i*2+1)<<8;
+      if(signed>=32768)signed-=65536;
+      channel[i]=signed/32768;
+    }
+    const source=this.context.createBufferSource();
+    source.buffer=buffer;source.connect(this.context.destination);
+    source.onended=()=>{source.disconnect();this.playing.delete(source);};
+    this.playing.add(source);
+    const start=Math.max(this.context.currentTime+.012,this.next);
+    source.start(start);this.next=start+buffer.duration;
+  }
+  interrupt() {
+    for(const source of this.playing) {try{source.stop();}catch{} }
+    this.playing.clear();this.next=0;
+  }
+}

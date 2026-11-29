@@ -120,10 +120,10 @@ function unpackGroup(item, version) {
 
 export async function unpackLesson(file) {
   if (!(file instanceof Blob) || !file.size || file.size > MAX_BUNDLE) {
-    throw new Error('Choose a nonempty Talim package of at most 50 MiB.');
+    throw new Error('Choose a nonempty Kram lesson package of at most 50 MiB.');
   }
   const data = JSON.parse(await file.text());
-  if (data?.format !== FORMAT || ![1, 2].includes(data.version)) throw new Error('Unknown Talim package format or version.');
+  if (data?.format !== FORMAT || ![1, 2].includes(data.version)) throw new Error('Unknown Kram lesson package format or version.');
   validateHeader(data.lesson);
   const {title, language} = data.lesson;
   const groups = data.lesson.groups.map(item => unpackGroup(item, data.version));

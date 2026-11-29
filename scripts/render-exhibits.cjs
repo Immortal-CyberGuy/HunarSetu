@@ -8,6 +8,7 @@ const { chromium } = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright'
 const web = path.resolve(__dirname, '..', 'web');
 const output = process.argv[2] ? path.resolve(process.argv[2]) : path.join(web, 'assets', 'studio');
 const exhibits = [
+  { variant: 'instrument', steps: 1, width: 840, height: 560 },
   { variant: 'loom', steps: 1, width: 1080, height: 720 },
   { variant: 'knots', steps: 6, width: 810, height: 540 },
   { variant: 'paper-dart', steps: 6, width: 810, height: 540 },
@@ -92,7 +93,7 @@ async function main() {
 
     for (const exhibit of exhibits.filter(item => !process.argv[3] || item.variant === process.argv[3])) {
       const images = await page.evaluate(renderExhibit, exhibit);
-      const base = 'atelier-' + exhibit.variant;
+      const base = exhibit.variant === 'instrument' ? 'kram-instrument' : 'atelier-' + exhibit.variant;
       for (const [index, encoded] of images.entries()) {
         const step = index + 1;
         const filename = exhibit.steps === 1 ? base : base + '-' + step;

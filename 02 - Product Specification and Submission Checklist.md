@@ -1,4 +1,4 @@
-# Talim Saathi | Product specification and Round 2 submission checklist
+# Kram Studio | Product specification and Round 2 submission checklist
 
 **Owner and sole builder:** Shubham Garg · **Registered team:** CodeBlooded · **Planned Round 2 track:** Livelihoods and small business · **Submission deadline:** 30 November 2026, 11:59 pm as displayed on the dashboard.
 
@@ -9,6 +9,8 @@ The [paper-dart implementation and live-check record](PAPER_DART_IMPLEMENTATION.
 Earlier API-only learner verification passed 42 JavaScript and 46 backend tests. The production browser AudioWorklet sent synthetic English speech through Gemini and received a Bengali status answer. Real Hindi recognition, Tamil audio generation, per-lesson resume, and mobile Urdu layout were also checked. [Validation and screenshots](docs/validation.md).
 
 ## Parent project tracker
+
+**Kram Studio release.** The current feature and verification record covers Google Live voice and camera, YouTube lesson import, and the redesigned 3D learner studio. Keep the demonstration and submitted deck aligned with these working flows. [Release tracker](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md).
 
 **29 November 2026 · Default 3D and Gemini quota handling.** The loom and both lesson studies become interactive on their own screens. The server supports three credential slots, shares cooldowns across them, and reuses public instruction audio after restart. [Voice configuration and limits](docs/learner-coach.md) · [Studio verification](docs/studio-qa.md).
 

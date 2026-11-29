@@ -92,7 +92,9 @@ const dartLabels = {
   "ur": "اس مرحلے پر تہہ کیا ہوا کاغذی جہاز"
 };
 
+const instrumentNames={en:'A graphite studio recorder with a camera lens and a metal dial',hi:'कैमरा लेंस और धातु के डायल वाला स्टूडियो रिकॉर्डर',bn:'ক্যামেরা লেন্স ও ধাতব ডায়ালসহ স্টুডিও রেকর্ডার',ta:'கேமரா லென்ஸ் மற்றும் உலோகச் சுழல் கொண்ட ஸ்டூடியோ ரெக்கார்டர்',te:'కెమెరా లెన్స్, మెటల్ డయల్ ఉన్న స్టూడియో రికార్డర్',mr:'कॅमेरा लेन्स आणि धातूची तबकडी असलेला स्टुडिओ रेकॉर्डर',gu:'કેમેરા લેન્સ અને ધાતુના ડાયલવાળું સ્ટુડિયો રેકોર્ડર',kn:'ಕ್ಯಾಮೆರಾ ಲೆನ್ಸ್ ಮತ್ತು ಲೋಹದ ಡಯಲ್ ಇರುವ ಸ್ಟುಡಿಯೊ ರೆಕಾರ್ಡರ್',ml:'ക്യാമറ ലെൻസും ലോഹ ഡയലും ഉള്ള സ്റ്റുഡിയോ റെക്കോർഡർ',pa:'ਕੈਮਰਾ ਲੈਂਸ ਅਤੇ ਧਾਤ ਦੇ ਡਾਇਲ ਵਾਲਾ ਸਟੂਡੀਓ ਰਿਕਾਰਡਰ',ur:'کیمرے کے لینس اور دھاتی ڈائل والا اسٹوڈیو ریکارڈر'};
+
 export function exhibitText(language) {
   const hint=labels[language] || labels.en;
-  return {...hint,'paper-dart':dartLabels[language] || dartLabels.en};
+  return {...hint,instrument:instrumentNames[language]||instrumentNames.en,'paper-dart':dartLabels[language] || dartLabels.en};
 }

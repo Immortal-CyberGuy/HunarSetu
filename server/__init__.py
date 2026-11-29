@@ -1,1 +1,1 @@
-"""Talim Saathi speech and static application service."""
+"""Kram Studio speech, visual coaching and lesson service."""
