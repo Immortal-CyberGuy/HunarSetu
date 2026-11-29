@@ -275,8 +275,8 @@ Fill these fields from the final submission and keep the evidence until the eval
 
 | Item | Enter before sign-off |
 |---|---|
-| Public GitHub repository and tested commit | Local release commit bbe6cb648aa5. Public URL and clean Docker CI still pending. |
-| Clean-clone date, operating system, browser, command and mapped URL | Windows native startup and two real PCM fixture checks passed on 27 Nov at http://127.0.0.1:3000/. Compose v2.39.4 config validated. Fresh Linux Docker run pending in configured CI. |
+| Public GitHub repository and tested commit | [Public code and reviewer handoff](https://github.com/Immortal-CyberGuy/talim_sathi). The [verification history](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml) identifies the exact commit and check result. |
+| Clean-clone date, operating system, browser, command and mapped URL | Windows native startup and two real PCM fixture checks passed on 27 Nov at http://127.0.0.1:3000/. Compose v2.39.4 config validated. The [clean-checkout workflow](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml) records Linux Docker startup for each published revision. |
 | Actual microphone languages tested and observed results | Synthesized EN and HI fixtures; English recovery commands passed. Hindi decoding was inconsistent. Native Chromium file-backed mic passed. A human speaker in the workshop remains untested. See server/SPEECH_TESTS.md. |
 | Confirmed recovery and correction test results | 10/10 tab-reopen checks, true decoder recovery 4/5 and repeat with 0 page errors. See evidence/voice-recovery.json and tests/BROWSER-RESULTS.md. |
 | YouTube URL, visibility and exact duration | Local file [demo](release/Talim-Saathi-Demo.mp4), 51.669 s, H.264/AAC. YouTube upload and signed-out visibility check pending. |

@@ -2,6 +2,8 @@
 
 Talim Saathi is a multilingual practice companion for learners at the loom. Choose a lesson, hear an instruction, ask for help in your own words, and resume from your last confirmed step. The studio distinguishes the last step you marked complete from the last instruction it played.
 
+For setup, credentials, a learner walkthrough, troubleshooting and release checks, see the [project handoff](PROJECT_HANDOFF.md).
+
 ## Learner studio
 
 Open [the learner studio](http://127.0.0.1:3000/) or [go directly to the Hindi plain-weave lesson](http://127.0.0.1:3000/?course=hi-plain-weave). The Hindi exercise teaches two rows of plain weave with paper strips and tape. Its four original recorded steps draw on NIOS Home Science, chapter 24. The other built-in lesson is a six-call knot-pattern exercise. Each learner can switch lessons without losing their place. [NIOS source](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf)
