@@ -17,12 +17,20 @@ def checksum(path):
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
+def ensure_model_readable(path):
+    # Docker installs these public weights as root and decodes as the service user.
+    mode = path.stat().st_mode
+    if mode & 0o444 != 0o444:
+        path.chmod(mode | 0o444)
+
+
 def install_dictation(target, cache=None):
     target.mkdir(parents=True, exist_ok=True)
     destination = target / FILENAME
     if destination.exists():
         if checksum(destination) != SHA256:
             raise RuntimeError(f"Unexpected checksum for {destination}. Replace the damaged file before retrying.")
+        ensure_model_readable(destination)
         print(f"{FILENAME}: installed", flush=True)
         return
     candidate = cache / FILENAME if cache else None
@@ -39,6 +47,7 @@ def install_dictation(target, cache=None):
                     copyfileobj(source, output)
         if checksum(temporary) != SHA256:
             raise RuntimeError("Unexpected checksum in downloaded teacher dictation weights.")
+        ensure_model_readable(temporary)
         os.replace(temporary, destination)
     finally:
         if temporary:

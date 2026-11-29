@@ -45,6 +45,10 @@ async def check_reused_recognizer(url, cases):
 
 
 async def check(url):
+    # Use the same service account that will open the teacher model for decoding.
+    weights = Path(__file__).resolve().parents[1] / "models" / "ggml-small-q5_1.bin"
+    with weights.open("rb") as handle:
+        assert handle.read(4) == b"lmgg", "Teacher dictation weights have an invalid header"
     # Stand in for a reviewer leaving before mic authorization finishes.
     async with connect(url, proxy=None, open_timeout=15):
         pass
