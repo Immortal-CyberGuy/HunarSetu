@@ -1,9 +1,9 @@
 # Two-minute reviewer test
 
-1. Run `docker compose up` from the repository root. The initial build downloads the checksum-verified speech models. Open **http://localhost:3000/** while the container is running. No account or keys are needed.
-2. Start the illustrative six-group lesson in a modern desktop Chromium browser. Allow microphone access. Listen for the end of the call before saying a command. Say **done** after each of the first four groups. **Say again** requests a repeat.
-3. Hear the fifth call, “Four blue knots.” Leave this group unconfirmed. Close the tab, reopen the same URL in the same browser profile, resume and say **where was I?** Verify that four was marked complete and five was last played. Say **say again**. The fifth clip replays. Inspect the yarn to decide where to continue.
-4. Try a correction, **go back**, an unrelated phrase or **not done**. Observe the last confirmed group. Buttons provide an equivalent manual path when microphone access is unavailable.
-5. Open **Record a lesson**. Upload a single explanation or try the example recording. Listen to the proposed steps, adjust any cut or transcript, and publish. Open the learner link in a second browser profile and replay the first step to hear the teacher's original voice.
+1. Run `docker compose up` and open **http://localhost:3000/**. Without credentials, select **Use buttons**. Read the first step, mark it complete and reopen the same lesson. The completed count updates and the last spoken count stays empty.
+2. To test voice, use a host with its server-side `GEMINI_API_KEY` configured. Open **Language & voice**, choose a reply language, enable Gemini and select **Start voice practice**. Allow microphone access.
+3. In the six-step knot exercise, say **I finished this step** and confirm when asked. Complete the first four steps and hear the fifth. Close and reopen the tab in the same browser profile. Enable Gemini again, resume, and ask **Where did I leave off?** The coach should report four marked complete and five last played.
+4. Choose another reply language and request a repeat of the current step. The count stays the same while the coach reads the instruction in the selected language. Say **I’m not done yet** and check that the step stays open.
+5. Open the Hindi plain-weave lesson to try the same flow with another set of instructions. To test a shared recorded lesson, open its learner link and enable Gemini. If a step has no caption, the API can transcribe the recording and narrate the instruction in the selected language.
 
 The program remembers reported progress; it cannot inspect a knot. The sample calls are synthetic illustrative examples. A physical demonstration by a learner or teacher supplies a different kind of evidence from software and recorded-input testing.

@@ -171,7 +171,7 @@ export function uniqueId() {
 
 export function newAttempt(revisionId, total = 6) {
   if (typeof revisionId !== 'string' || !revisionId || !Number.isInteger(total) || total < 1 || total > 100) throw new Error('Invalid lesson revision or group count.');
-  return {id: uniqueId(), revisionId, total, confirmed: 0, selected: 1, lastPlayed: null,
+  return {id: uniqueId(), revisionId, total, confirmed: 0, selected: 1, lastPlayed: null, lastPresented: null,
     pending: 1, complete: false, version: 0, recentEvents: []};
 }
 
@@ -183,6 +183,7 @@ export function validateAttempt(a) {
       || !Number.isInteger(a.confirmed) || a.confirmed < 0 || a.confirmed > a.total
       || !index(a.selected) || a.selected > a.confirmed + 1
       || (a.lastPlayed !== null && !index(a.lastPlayed))
+      || (a.lastPresented != null && !index(a.lastPresented))
       || (a.pending !== null && a.pending !== a.selected)
       || a.complete !== (a.confirmed === a.total)
       || !Number.isSafeInteger(a.version) || a.version < 0
@@ -212,9 +213,12 @@ export function transition(current, action, value) {
     case 'resume': return result('resume');
     case 'repeat': return requestPlayback('repeat', current.selected);
     case 'status': return result('status');
-    case 'played':
+    case 'presented':
+    case 'played': {
       if (!Number.isInteger(value) || value !== current.selected || value !== current.pending) return result('duplicate');
-      return result('played', null, {lastPlayed:value, pending:null});
+      const delivery = action === 'played' ? {lastPlayed:value} : {lastPresented:value};
+      return result(action, null, {...delivery, pending:null});
+    }
     case 'back':
       if (current.selected === 1) return result('first');
       return requestPlayback('back', current.selected - 1);
@@ -225,7 +229,7 @@ export function transition(current, action, value) {
       if (current.complete) return result('already-finished');
       const next = current.confirmed + 1;
       if (current.selected !== next) return requestPlayback('review-return', next);
-      if (current.pending !== null || current.lastPlayed !== next) return requestPlayback('play-first', next);
+      if (current.pending !== null || (current.lastPlayed !== next && current.lastPresented !== next)) return requestPlayback('play-first', next);
       if (next === current.total) return result('finished', null, {confirmed:next, complete:true, pending:null});
       return requestPlayback('confirmed', next + 1, {confirmed:next});
     }

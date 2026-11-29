@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {learnerText, learnerHelp, libraryView, sourceCredit, suggestedQuestion} from '../web/learner-view.js';
+import {coachPreferences, learnerText, learnerHelp, libraryView, sourceCredit, suggestedQuestion} from '../web/learner-view.js';
 import {navigation} from '../web/studio-view.js';
 
 const spokenLocales=['en','hi','bn','ta','te','mr','gu','kn','ml','pa','ur'];
@@ -41,5 +41,19 @@ test('practice help, command examples and microphone recovery follow the learner
     assert.ok(markup.includes('lang="'+code+'"'));
     for(const key of [...keys.slice(0,6),'tryOne','tryTwo','tryThree']) assert.ok(markup.includes(labels[key]),code+' '+key);
     if(!['en','hi'].includes(code)) assert.doesNotMatch(markup,/Speaking during practice|Where did I leave off/);
+  }
+});
+
+test('every voice setting and recovery message describes the API speech path in its learner language',()=>{
+  const keys=['consent','voiceConsentNeeded','cloudOff','missingTranscript','narrationError','preparingVoice','retryVoice','voiceOutput','textOutput'];
+  for (const key of keys) assert.equal(new Set(spokenLocales.map(code=>learnerText(code)[key])).size,spokenLocales.length,key);
+  for (const code of spokenLocales) {
+    const copy=learnerText(code);
+    const view={available:true,enabled:false,loading:false,languages:[{code,label:code}],replyLanguage:code};
+    const settings=coachPreferences(view,code);
+    assert.ok(settings.includes(copy.consent) && copy.consent.includes('Google'),code);
+    assert.ok(coachPreferences({...view,available:false},code).includes(copy.cloudOff),code);
+    assert.ok(learnerHelp(code).includes('Google'),code);
+    assert.doesNotMatch(learnerHelp(code)+settings,/offline voice|offline listening|ऑफ़लाइन|অফলাইন|ஆஃப்லை|ఆఫ్‌లైన్|ऑफलाइन|ઑફલાઇન|ಆಫ್‌ಲೈನ್|ഓഫ്‌ലൈൻ|ਔਫਲਾਈਨ|آف لائن/iu);
   }
 });

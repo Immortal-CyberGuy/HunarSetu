@@ -13,7 +13,7 @@
 .learning-hero .source-credit a,.learner-instruction .source-credit a {color:#ffcca3}
 .learner-instruction .source-credit {color:#d9d7ce;font-size:.86rem;margin-top:1rem}
 .learner-practice {display:grid;grid-template-columns:minmax(0,1.55fr) minmax(17rem,.8fr);align-items:start;gap:1rem}
-.learner-aside,.learning-session {display:grid;align-content:start;min-width:0;gap:1rem}
+.learner-aside,.learning-session {display:grid;grid-template-columns:minmax(0,1fr);align-content:start;min-width:0;gap:1rem}
 .learner-controls {margin-top:0}
 .learner-instruction .call {margin-block:.6rem 1rem;line-height:1.26;overflow-wrap:anywhere}
 .learner-instruction .hero-label {font-family:var(--sans);margin:0}
@@ -51,3 +51,9 @@ body[data-screen=home] #nav a,body[data-screen=practice] #nav a,body[data-screen
 @media(max-width:680px){.learner-practice,.coach-settings{grid-template-columns:minmax(0,1fr)}.learner-library h2{font-size:1.55rem}.learner-aside{gap:.8rem}.learning-session{gap:.8rem}.library-lesson img{width:4.6rem}.coach-input button{padding-inline:.8rem}.header-inner #nav{gap:.8rem}.library-info strong{font-size:1.08rem}.library-lesson{padding-inline-end:.75rem;gap:.7rem}}
 @media(prefers-reduced-motion:reduce){.library-lesson{transition:none}}
 :lang(ta) .hero-label,:lang(hi) .hero-label,:lang(ur) .hero-label{letter-spacing:normal}
+@media(max-width:380px) {
+  .learner-aside .tile {flex-wrap:wrap;row-gap:.25rem}
+  .learner-aside .panel-heading h2 {min-width:0;overflow-wrap:anywhere}
+  .header-inner .brand {white-space:normal}
+  .header-inner #nav a {overflow-wrap:anywhere}
+}

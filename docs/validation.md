@@ -1,6 +1,18 @@
 # Release evidence
 
-## Multilingual learner practice · 29 November 2026
+## API-only learner voice · 29 November 2026
+
+The learner browser sends speech to the Gemini API and plays audio from the server. An API test double exercised English, Hindi and Tamil step narration, changing the language during the lesson, completion confirmation, stale replies, muted practice and service failures. Local recognition sockets, device speech and bundled learner recordings were blocked in this browser test. The keyless studio passed eight axe checks, and Chrome kept the last spoken checkpoint empty when the learner read and completed a written step.
+
+A file-backed Chrome microphone played the bundled English question after the initial Bengali instruction. The browser sent 16 kHz audio to the running Gemini endpoint and received HTTP 200, detected English, Bengali reply, and the status action. Both the initial instruction and the status response returned playable Bengali WAVs through the API. The test measured 1,450 input frames and a peak amplitude of 32,741. This controlled run does not measure recognition accuracy on a physical loom.
+
+A separate live Google test translated a custom English caption into Hindi in 7.76 seconds. An audio-only instruction was transcribed and translated into Bengali in 1.99 seconds. Redeeming its token produced 2.33 seconds of Bengali WAV audio in 3.19 seconds. The live translation used a loanword for “knot.” A later prompt revision gives Gemini common textile terms in context.
+
+Two isolated profiles exercised a shared lesson: a teacher recorded an audio step and uploaded a playable demonstration. The learner opened the published link, received Hindi narration through the API fixture, watched the demonstration without changing progress, and reopened the saved lesson. Chrome’s emulated camera did not produce a usable take in a separate run, so that run did not verify camera capture.
+
+All 42 JavaScript and 46 backend regression tests passed. Run `node tests/learner-coach-browser.cjs` for deterministic browser coverage and `node tests/learner-native-cloud.cjs --live --with-voice` on a locally configured server to send the repository’s synthetic microphone fixture through Google.
+
+## Earlier mixed-mode learner release · 29 November 2026
 
 Both built-in lessons ship with written steps in 11 languages. English and Hindi recordings play without a cloud key. Other languages use a matching installed voice or, when the learner enables Google for the session, request synthesized speech. The new Hindi activity and its original narration are adapted from [NIOS Home Science, chapter 24](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf).
 

@@ -8,12 +8,13 @@ async function run(){
  try{
   const ctx=await browser.newContext({permissions:['microphone']});
   const page=await ctx.newPage();debugPage=page;page.setDefaultTimeout(55000);
-  const errors=[],narrations=[],turns=[];
+  const errors=[],narrations=[],turns=[],unexpected=[];
   page.on('pageerror',e=>{errors.push(e.message);console.error('Learner page error',e.message);});
   page.on('console',m=>{if(m.type()==='error')console.error('Browser',m.text().slice(0,200));});
-  await ctx.route('**/api/learner/coach',r=>r.fulfill({json:{available:true,provider:'gemini',model:'fixture'}}));
+  let configured=false, failSpeech=false;
+  await ctx.route('**/api/learner/coach',r=>r.fulfill({json:{available:configured,provider:'gemini',model:'fixture'}}));
   const sample=await ctx.request.get(root+'/assets/sample/1.wav');assert.equal(sample.status(),200);const wav=await sample.body();
-  await ctx.route('**/api/learner/narration',r=>{narrations.push(r.request().postDataJSON());return r.fulfill({body:wav,contentType:'audio/wav'});});
+  await ctx.route('**/api/learner/narration',r=>{narrations.push(r.request().postDataJSON());if(failSpeech)return r.fulfill({status:503,json:{detail:{code:'provider_busy'}}});return r.fulfill({body:wav,contentType:'audio/wav'});});
   await ctx.route('**/api/learner/speech/**',r=>r.fulfill({body:wav,contentType:'audio/wav'}));
   const queue=[];
   await ctx.route('**/api/learner/turn',async route=>{
@@ -21,15 +22,24 @@ async function run(){
    if(!queue.length){await route.fulfill({status:503,json:{detail:{code:'fixture-offline'}}});return;}
    const result=queue.shift();
    if(result.wait){await result.wait;}
-   try{await route.fulfill({json:{action:result.action,language:'ta',transcript:result.transcript||body.text,reply:result.reply||'இந்தப் படி.',speechToken:'test-narration-ticket'}});}catch{}
+   try{await route.fulfill({json:{action:result.action,confirmed:result.confirmed===true,language:'ta',transcript:result.transcript||body.text,reply:result.reply||'இந்தப் படி.',speechToken:'test-narration-ticket'}});}catch{}
   });
-  await ctx.routeWebSocket('**/ws/commands',ws=>ws.onMessage(data=>{
-    if(typeof data!=='string')return;const m=JSON.parse(data);
-    if(m.type==='start')ws.send(JSON.stringify({type:'ready',turnReset:true}));
-    if(m.type==='reset')ws.send(JSON.stringify({type:'listening',turn:m.turn}));
-  }));
+  await ctx.routeWebSocket('**/ws/commands',ws=>{
+    unexpected.push('local recognition socket');ws.close();
+  });
+  await ctx.route('**/api/practice-recheck',route=>{
+    unexpected.push('local speech recheck');return route.abort();
+  });
+  await ctx.route(/\/assets\/(?:sample|lessons|prompts)\/.*\.wav(?:\?|$)/,route=>{
+    unexpected.push('bundled learner speech');return route.abort();
+  });
   await page.addInitScript(()=>{
-    if(globalThis.speechSynthesis)Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[]});
+    window.deviceSpeechCalls=0;
+    if(globalThis.speechSynthesis){
+      Object.defineProperty(speechSynthesis,'getVoices',{value:()=>[
+        {localService:true,lang:'en-IN'},{localService:true,lang:'hi-IN'},{localService:true,lang:'ta-IN'}]});
+      Object.defineProperty(speechSynthesis,'speak',{value:()=>{window.deviceSpeechCalls++;throw Error('unexpected device voice');}});
+    }
     const rawPlay=HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play=function(){this.playbackRate=3;return rawPlay.apply(this,arguments);};
     // Exercise the browser worklet-to-VAD boundary with reproducible 16 kHz audio.
@@ -49,15 +59,34 @@ async function run(){
       }
     };
   });
-  await page.goto(root,{waitUntil:'domcontentloaded'});
+  await page.goto(root+'/?course=hi-plain-weave',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-action=manual-start]').click();
+  await page.waitForFunction(()=>document.querySelector('[data-action=done]')?.disabled===false);
+  assert.notEqual(await page.locator('#last-played').innerText(),'1');
+  await page.locator('[data-action=done]').click();
+  await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1');
+  assert.notEqual(await page.locator('#last-played').innerText(),'2');
+  assert.equal(narrations.length,0);assert.equal(turns.length,0);
+  configured=true;
+  await page.goto(root+'/?course=knot-practice',{waitUntil:'domcontentloaded'});
   await page.locator('#coach-enabled').waitFor();console.log('Learner controls loaded.');
   assert.equal(await page.locator('#coach-enabled').isChecked(),false);
-  await page.locator('#coach-language').selectOption('ta');await page.locator('#coach-enabled').check();
+  await page.locator('#coach-language').selectOption('en');await page.locator('#coach-enabled').check();
   await page.locator('[data-action=start]').click();
   const ready=()=>page.waitForFunction(()=>document.querySelector('[data-action=done]')?.disabled===false&&document.querySelector('#confirmed'));
   await page.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1');await ready();
-  console.log('First translated instruction played.');
-  assert(narrations.some(x=>x.language==='ta'&&x.kind==='instruction'&&x.selected===1));
+  assert(narrations.some(x=>x.language==='en'&&x.kind==='instruction'&&x.selected===1));
+  for(const language of ['hi','ta']){
+    const count=narrations.length;
+    await page.locator('#coach-language').selectOption(language);
+    await page.waitForFunction(code=>document.querySelector('#coach-language')?.value===code,language);
+    await ready();
+    await page.locator('[data-action=repeat]').click();
+    await ready();
+    assert(narrations.slice(count).some(x=>x.language===language&&x.kind==='instruction'&&x.selected===1));
+    assert.notEqual(await page.locator('#confirmed').innerText(),'1');
+  }
+  console.log('English, Hindi and Tamil instructions all used the API.');
   queue.push({action:'status',transcript:'நான் எங்கே இருந்தேன்?',reply:'test status receipt'});
   await page.evaluate(()=>window.fixtureSpeak());
   await page.waitForFunction(()=>document.querySelector('#heard')?.textContent.includes('நான் எங்கே இருந்தேன்'));
@@ -66,10 +95,10 @@ async function run(){
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.readUInt32LE(24),16000);
   assert(narrations.some(x=>x.kind==='status'&&x.language==='ta'&&x.lastPlayed===1));
   const input=page.locator('#coach-form input[name=question], #coach-form textarea[name=question]');
-  async function ask(text,action){queue.push({action,transcript:text});await input.fill(text);await input.press('Enter');await page.waitForFunction(t=>document.querySelector('#heard')?.textContent.includes(t),text);await ready();}
+  async function ask(text,action,confirmed=false){queue.push({action,transcript:text,confirmed});await input.fill(text);await input.press('Enter');await page.waitForFunction(t=>document.querySelector('#heard')?.textContent.includes(t),text);await ready();}
   await ask('முடித்துவிட்டேன்','done');
   assert.notEqual(await page.locator('#confirmed').innerText(),'1');
-  await ask('ஆம்','done');
+  await ask('ஆம்','done',true);
   await page.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='2');
   assert.equal(await page.locator('#confirmed').innerText(),'1');
   assert(narrations.some(x=>x.kind==='instruction'&&x.selected===2&&x.language==='ta'));
@@ -78,6 +107,7 @@ async function run(){
   await page.locator('[data-action=pause]').click();release();await page.waitForTimeout(280);
   assert.equal(await page.locator('#confirmed').innerText(),'1');
   const spokenCount=narrations.length;
+  await page.locator('[data-pref=spokenFeedback]').evaluate(el=>{const d=el.closest('details');if(d)d.open=true;});
   await page.locator('[data-pref=spokenFeedback]').selectOption('text');
   await page.locator('[data-action=continue]').click();await ready();
   await page.locator('[data-action=repeat]').click();await ready();
@@ -85,8 +115,23 @@ async function run(){
   await input.fill('எத்தனை முடிச்சுகள்');await input.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#coach-enabled')?.checked===false);
   await ready();assert.equal(await page.locator('#confirmed').innerText(),'1');
+  // The Hindi lesson was only read earlier. A failed API reply cannot turn it into heard progress.
+  await page.goto(root+'/?course=hi-plain-weave',{waitUntil:'domcontentloaded'});
+  await page.locator('#coach-language').selectOption('hi');
+  await page.locator('#coach-enabled').check();
+  await page.locator('[data-pref=spokenFeedback]').evaluate(el=>{const d=el.closest('details');if(d)d.open=true;});
+  await page.locator('[data-pref=spokenFeedback]').selectOption('voice');
+  failSpeech=true;
+  const failedAudio=page.waitForResponse(resp=>resp.url().endsWith('/api/learner/narration')&&resp.status()===503);
+  await page.locator('[data-action=manual-start]').click();
+  await failedAudio;
+  await ready();
+  assert.equal(await page.locator('#confirmed').innerText(),'1');
+  assert.notEqual(await page.locator('#last-played').innerText(),'2');
+  assert.equal(await page.evaluate(()=>window.deviceSpeechCalls),0);
+  assert.deepEqual(unexpected,[]);
   assert.deepEqual(errors,[]);
-  console.log('PASS consent, multilingual VAD from worklet PCM, audible Tamil instructions and status without device voices, confirmation, next translated instruction, stale-turn cancellation, muted practice and keyless fallback.');
+  console.log('PASS consent, multilingual VAD from worklet PCM, audible Tamil instructions and status without device voices, confirmation, next translated instruction, stale-turn cancellation, text-only recovery and zero local listening or speech playback.');
  }catch(error){if(debugPage)console.error('Visible learner state:',(await debugPage.locator('body').innerText({timeout:5000}).catch(()=>'' )).slice(0,1600));throw error;}finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

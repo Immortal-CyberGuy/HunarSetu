@@ -25,7 +25,7 @@ export function checkUploadedVideo(file) {
   });
 }
 
-export function showVideo(clip,labels,group,closeAtEnd=false) {
+export function showVideo(clip,labels,group,closeAtEnd=false,muted=false) {
   dismissVideo();
   const dialog=document.createElement('dialog');
   dialog.id='lesson-video-dialog';
@@ -35,7 +35,7 @@ export function showVideo(clip,labels,group,closeAtEnd=false) {
   heading.id='lesson-video-title';
   heading.textContent=labels.watchVideo+' · '+labels.group+' '+group;
   const video=document.createElement('video');
-  video.controls=true;video.playsInline=true;
+  video.controls=true;video.playsInline=true;video.muted=muted;
   video.setAttribute('aria-label',heading.textContent);
   const message=document.createElement('p');
   message.setAttribute('role','status');

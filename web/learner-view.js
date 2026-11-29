@@ -9,44 +9,65 @@ const en = {
   micStalled:"Your microphone opened, but no audio data arrived. Reconnect it and choose Enable microphone, or type your question.",
   serviceError:"Voice recognition is unavailable. Type your question or use the practice buttons.",
   enableMic:"Enable microphone",
-  originalNow:'Play original audio now',home:'My practice', selected:'At your loom', available:'Choose a lesson', startVoice:'Start voice practice', manual:'Use buttons',
+  home:'My practice', selected:'At your loom', available:'Choose a lesson', startVoice:'Start voice practice', manual:'Use buttons',
   begin:'I’ll read you one step at a time. If you lose your place, ask me where you left off.', step:'Step', steps:'steps',
-  selectedLesson:'Selected', choose:'Select', settings:'Language & voice', display:'Interface language', listening:'Offline listening language',
+  selectedLesson:'Selected', choose:'Select', settings:'Language & voice', display:'Interface language', listening:"Listening",
   output:'Audio feedback', prefs:'Playback preferences', ask:'Ask Talim', original:'Original instruction', translated:'Translation', askPlaceholder:'Ask about this step…',
   send:'Ask', translate:'Translate this step', explain:'Explain this step', coachLabel:'Talim Saathi', question:'Your question',
-  reply:'Coach reply language', cloud:'Multilingual voice with Google Gemini', consent:'When enabled, your spoken or typed question, current instruction, and practice position are sent to Google. Google may also voice the reply.',
-  cloudOff:'Online voice is unavailable on this server. English and Hindi voice practice and typed practice requests are available.',
-  checking:'Checking online voice availability…', localSpeech:'Offline voice understands English and Hindi. Change the reply language below for typed requests.',
+  reply:'Coach reply language', cloud:'Multilingual voice with Google Gemini', consent:"Google Gemini processes your speech, reads instructions and speaks replies. Enabling it sends your questions, the current instruction and your practice position to Google. If the step has no written instruction, its recording may also be sent for transcription.",
+  cloudOff:"The Google voice service is unavailable. You can read the step, type a request or use the practice buttons.",
+  checking:"Checking Google voice…",
   tools:'Practice controls', next:'What can I ask?', example:'“Where was I?”', outro:'Your progress',
   lessonSource:'Lesson source', inProgress:'You last confirmed step', noneYet:'You haven’t marked a step finished.',
   assist:'Let’s work through this together.', note:'Listen to the instruction. When you finish the step, let me know.',
-  help:'Practice help', listeningHelp:'Speaking during practice', listeningInfo:'Choose Start voice practice and allow microphone access. Wait until the coach is listening, then speak. You can replay the instruction as often as you like.',
+  help:'Practice help', listeningHelp:'Speaking during practice', listeningInfo:"Enable Google voice and allow microphone access. After an instruction, wait for the listening signal and ask in your own words.",
   findPlace:'Finding your place', placeInfo:'Ask “Where did I leave off?” I’ll tell you which step you last marked finished and which one you last heard. Check the yarn, then replay the step you need.',
-  helpLanguage:'Languages and privacy', helpLanguageInfo:'You can listen to the original lesson, choose a reply language, or type a question. Offline voice supports English and Hindi. Turn on online voice to speak another language. Your place is saved in this browser.',
+  helpLanguage:'Languages and privacy', helpLanguageInfo:"Change the reply language at any step. Google voice uses the internet. Your place is saved in this browser.",
   quick:'Try saying', tryOne:'Could you play that again?', tryTwo:'I’ve finished this step.', tryThree:'Where did I leave off?',
-  saved:'Your place is saved in this browser.', feedback:'Your conversation', originalAudio:'Original audio', local:'Studio voice', assistantSettings:'Coach settings'
+  saved:'Your place is saved in this browser.', feedback:'Your conversation', assistantSettings:'Coach settings',
+  voiceConsentNeeded:"Enable Google voice to speak and hear replies, or use text and buttons.",
+  preparingVoice:"Preparing speech…",
+  retryVoice:"Retry voice",
+  missingTranscript:"This step has no written instruction. Enable Google voice to transcribe its recording.",
+  narrationError:"I couldn’t read this aloud. Try again or follow the text.",
+  closeGuide:"Close voice tips",
+  voiceOutput:"Spoken replies",
+  textOutput:"Text replies",
+  repeat:"Replay this step",
+  done:"Finish this step",
+  where:"Find my place",
+  back:"Previous step",
+  undo:"Undo a confirmation"
 };
 const hi = {
   micError:"माइक इस्तेमाल करने की अनुमति देकर फिर कोशिश करें। आप सवाल लिख सकते हैं या अभ्यास के बटन इस्तेमाल कर सकते हैं।",
   micStalled:"माइक खुला, लेकिन उससे आवाज़ नहीं आई। माइक फिर जोड़कर चालू करें या सवाल लिखें।",
   serviceError:"बोली पहचानने की सेवा अभी उपलब्ध नहीं है। सवाल लिखें या अभ्यास के बटन इस्तेमाल करें।",
   enableMic:"माइक चालू करें",
-  originalNow:'अभी मूल आवाज़ सुनें',home:'मेरा अभ्यास', selected:'आपके करघे पर', available:'पाठ चुनें', startVoice:'आवाज़ से शुरू करें', manual:'बटन से अभ्यास',
+  home:'मेरा अभ्यास', selected:'आपके करघे पर', available:'पाठ चुनें', startVoice:'आवाज़ से शुरू करें', manual:'बटन से अभ्यास',
   begin:'मैं एक बार में एक निर्देश सुनाऊँगी। जगह भूल जाएँ तो मुझसे पूछें कि आप कहाँ रुके थे।', step:'चरण', steps:'चरण',
-  selectedLesson:'चुना हुआ', choose:'चुनें', settings:'भाषा और आवाज़', display:'स्क्रीन की भाषा', listening:'ऑफ़लाइन सुनने की भाषा',
+  selectedLesson:'चुना हुआ', choose:'चुनें', settings:'भाषा और आवाज़', display:'स्क्रीन की भाषा', listening:"आपकी बात सुन रही हूँ",
   output:'बोले गए जवाब', prefs:'प्लेबैक सेटिंग', ask:'तालीम से पूछें', original:'मूल निर्देश', translated:'अनुवाद', askPlaceholder:'इस चरण के बारे में पूछें…',
   send:'पूछें', translate:'इस चरण का अनुवाद', explain:'इस चरण को समझाएँ', coachLabel:'तालीम साथी', question:'आपका सवाल',
-  reply:'साथी के जवाब की भाषा', cloud:'Google Gemini से बहुभाषी आवाज़', consent:'इसे चालू करने पर आपका बोला या लिखा सवाल, मौजूदा निर्देश और अभ्यास की स्थिति Google को भेजे जाते हैं। Google जवाब भी बोल सकता है।',
-  cloudOff:'इस सर्वर पर ऑनलाइन आवाज़ उपलब्ध नहीं है। हिन्दी और अंग्रेज़ी में बोलकर अभ्यास कर सकते हैं या अपना सवाल लिख सकते हैं।',
-  checking:'ऑनलाइन आवाज़ की उपलब्धता जाँची जा रही है…', localSpeech:'ऑफ़लाइन आवाज़ हिन्दी और अंग्रेज़ी समझती है। लिखे सवालों के लिए जवाब की भाषा नीचे चुनें।',
+  reply:'साथी के जवाब की भाषा', cloud:'Google Gemini से बहुभाषी आवाज़', consent:"Google Gemini आपकी बात समझता है और निर्देश व जवाब बोलकर सुनाता है। इसे चालू करने पर आपका सवाल, मौजूदा निर्देश और अभ्यास की स्थिति Google को भेजी जाती है। लिखित निर्देश न होने पर उस चरण की रिकॉर्डिंग भी लिखने के लिए भेजी जा सकती है।",
+  cloudOff:"Google की आवाज़ सेवा उपलब्ध नहीं है। निर्देश पढ़ें, सवाल लिखें या अभ्यास के बटन इस्तेमाल करें।",
+  checking:"Google की आवाज़ सेवा जाँची जा रही है…",
   tools:'अभ्यास के बटन', next:'मैं क्या पूछूँ?', example:'“मैं कहाँ रुका था?”', outro:'आपकी प्रगति',
   lessonSource:'पाठ का स्रोत', inProgress:'आपने आख़िरी बार यह चरण पूरा बताया', noneYet:'आपने अभी कोई चरण पूरा नहीं बताया है।',
   assist:'आइए, साथ मिलकर अभ्यास करें।', note:'निर्देश सुनें। जब यह चरण पूरा हो जाए, तो मुझे बताएँ।',
-  help:'अभ्यास में मदद', listeningHelp:'अभ्यास के दौरान बोलना', listeningInfo:'आवाज़ से अभ्यास शुरू करें और माइक्रोफ़ोन की अनुमति दें। साथी के सुनने पर बोलें। आप जितनी बार चाहें, निर्देश फिर सुन सकते हैं।',
+  help:'अभ्यास में मदद', listeningHelp:'अभ्यास के दौरान बोलना', listeningInfo:"Google की आवाज़ चालू करें और माइक की अनुमति दें। निर्देश के बाद सुनने का संकेत मिलने पर अपने शब्दों में पूछें।",
   findPlace:'अपनी जगह याद करें', placeInfo:'पूछें, “मैं कहाँ तक पहुँचा था?” मैं बताऊँगी कि आपने आख़िरी बार कौन-सा चरण पूरा बताया और कौन-सा सुना। धागा देखकर ज़रूरी चरण फिर से सुनें।',
-  helpLanguage:'भाषाएँ और निजता', helpLanguageInfo:'मूल रिकॉर्डिंग सुनें, जवाब की भाषा चुनें या सवाल लिखें। ऑफ़लाइन हिन्दी और अंग्रेज़ी में बोल सकते हैं। दूसरी भाषाओं में बोलने के लिए ऑनलाइन आवाज़ चालू करें। आपकी जगह इसी ब्राउज़र में सहेजी जाती है।',
+  helpLanguage:'भाषाएँ और निजता', helpLanguageInfo:"किसी भी चरण पर जवाब की भाषा बदलें। Google की आवाज़ सेवा के लिए इंटरनेट चाहिए। आपकी जगह इसी ब्राउज़र में सहेजी जाती है।",
   quick:'ऐसे बोलें', tryOne:'मुझे फिर से सुनाओ।', tryTwo:'मैंने यह चरण पूरा कर लिया।', tryThree:'मैं कहाँ तक पहुँचा था?',
-  saved:'आपकी जगह इसी ब्राउज़र में सहेजी जाती है।', feedback:'आपकी बातचीत', originalAudio:'मूल आवाज़', local:'स्टूडियो की आवाज़', assistantSettings:'साथी की सेटिंग'
+  saved:'आपकी जगह इसी ब्राउज़र में सहेजी जाती है।', feedback:'आपकी बातचीत', assistantSettings:'साथी की सेटिंग',
+  voiceConsentNeeded:"बोलने और जवाब सुनने के लिए Google की आवाज़ चालू करें। आप लिखकर या बटन से भी अभ्यास कर सकते हैं।",
+  preparingVoice:"आवाज़ तैयार हो रही है…",
+  retryVoice:"आवाज़ फिर आज़माएँ",
+  missingTranscript:"इस चरण का लिखित निर्देश नहीं है। रिकॉर्डिंग को लिखित रूप में पाने के लिए Google की आवाज़ चालू करें।",
+  narrationError:"मैं इसे बोलकर नहीं सुना पाई। फिर कोशिश करें या स्क्रीन पर निर्देश पढ़ें।",
+  closeGuide:"बोलने में मदद बंद करें",
+  voiceOutput:"बोलकर जवाब",
+  textOutput:"लिखित जवाब"
 };
 Object.assign(hi,{resume:'अभ्यास जारी रखें',review:'अभ्यास देखें',repeat:'फिर सुनें',done:'यह चरण पूरा हुआ',back:'पिछला चरण',where:'मेरी जगह',undo:'पुष्टि वापस लें',stop:'विराम',confirmed:'आखिरी पूरा बताया चरण',played:'आखिरी सुना चरण',restart:'नया अभ्यास'});
 const copy = {en,hi};
@@ -109,9 +130,9 @@ export function suggestedQuestion(transcript, language) {
   if(/नीचे|\bunder\b/iu.test(transcript))return options[1];
   return '';
 }
-export function coachConversation(view, language, turn, disabled, heard, reply, offlineCaption, translationLanguage, suggested) {
+export function coachConversation(view, language, turn, disabled, heard, reply, writtenCaption, translationLanguage, suggested) {
   const c=learnerText(language), blocked=disabled?' disabled':'';
-  const translation=view.translation || offlineCaption;
+  const translation=view.translation || writtenCaption;
   return '<section class="learner-coach" aria-labelledby="coach-heading"><div class="coach-heading"><span class="coach-glyph" aria-hidden="true">'+icon('audio-lines')+'</span><h2 id="coach-heading">'+c.ask+'</h2></div>'+
     '<div class="coach-translation-wrap"><h3>'+c.translated+(translationLanguage?' · '+escape(languageLabel(translationLanguage,language)):'')+'</h3>'+
     '<p id="coach-translation" dir="auto" '+(translationLanguage&&translationLanguage!=='auto'?'lang="'+escape(translationLanguage)+'"':'')+'>'+escape(translation)+'</p></div>'+

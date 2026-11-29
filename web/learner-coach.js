@@ -37,50 +37,31 @@ export async function requestTurn({audio,text,context,replyLanguage,signal}) {
     for(let i=0;i<bytes.length;i+=8192)raw+=String.fromCharCode(...bytes.subarray(i,i+8192));
     body.audio=btoa(raw);
   }else body.text=text;
-  const r=await fetch('/api/learner/turn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal});
-  if(!r.ok){let code='';try{code=(await r.json()).detail?.code||'';}catch{}
-    const error=new Error(code||'coach-service'); error.status=r.status; throw error;}
-  const result=await r.json();
+  const controller=new AbortController();
+  const cancel=()=>controller.abort();
+  if(signal?.aborted)cancel();
+  signal?.addEventListener('abort',cancel,{once:true});
+  const timeout=setTimeout(cancel,35000);
+  let result;
+  try{
+    const r=await fetch('/api/learner/turn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
+    if(!r.ok){
+      let code='';try{code=(await r.json()).detail?.code||'';}catch{}
+      const error=new Error(code||'coach-service');error.status=r.status;throw error;
+    }
+    result=await r.json();
+  }finally{clearTimeout(timeout);signal?.removeEventListener('abort',cancel);}
   if(!actions.has(result.action)||typeof result.transcript!=='string'||typeof result.reply!=='string')throw new Error('coach-protocol');
   const locale=/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(result.language||'')?result.language:'en';
   return {...result,reply:result.reply.trim().slice(0,1400),transcript:result.transcript.trim().slice(0,800),language:locale};
 }
-export function matchingVoice(language) {
-  const lang=String(language||'').toLowerCase().split('-')[0];
-  try{return globalThis.speechSynthesis?.getVoices().find(voice=>voice.localService===true&&voice.lang.toLowerCase().split('-')[0]===lang)||null;}
-  catch{return null;}
-}
-let endSpeech=null;
-export function cancelCoachSpeech(){endSpeech?.();}
-export function sayLocally(text,language,onStart) {
-  const voice=matchingVoice(language);
-  if(!voice||!text||!globalThis.SpeechSynthesisUtterance)return Promise.resolve(false);
-  cancelCoachSpeech();
-  return new Promise(resolve=>{
-    const speech=new SpeechSynthesisUtterance(text);
-    let started=false, finished=false;
-    const finish=ok=>{
-      if(finished)return;finished=true;clearTimeout(timer);
-      speech.onstart=speech.onend=speech.onerror=null;endSpeech=null;resolve(ok);
-    };
-    const cancel=()=>{finish(false);try{speechSynthesis.cancel();}catch{}};
-    // A device without a functioning speech engine must release the microphone again.
-    const timer=setTimeout(cancel,Math.min(60000,Math.max(5000,text.length*145+2500)));
-    endSpeech=cancel;speech.voice=voice;speech.lang=voice.lang;speech.rate=.98;
-    speech.onstart=()=>{started=true;onStart?.();};
-    speech.onend=()=>finish(started);speech.onerror=()=>finish(false);
-    try{speechSynthesis.speak(speech);}catch{finish(false);}
-  });
-}
-export function cloudAction(action,pending,transcript=''){
-  if(action!=='done' && action!=='undo')return action;
-  const phrase=basic(transcript);
-  const intent=textIntent(phrase,{awaiting:true});
-  if(intent==='negative')return 'negative';
-  const positive=intent==='yes'||intent==='done';
-  if(action==='done')return pending==='done' && positive ? 'done':'checkNext';
-  if(action==='undo')return pending==='undo' && positive ? 'undo':'checkUndo';
+export function cloudAction(action,pending,confirmed=false){
+  if(action==='done')return pending==='done' && confirmed===true ? 'done':'checkNext';
+  if(action==='undo')return pending==='undo' && confirmed===true ? 'undo':'checkUndo';
   return action;
+}
+export function noticeReply(locale,kind){
+  return (progressCopy[locale]||progressCopy.en)[kind]||'';
 }
 export function statusReply(locale,confirmed,lastPlayed){
   const p=progressCopy[locale]||progressCopy.en;

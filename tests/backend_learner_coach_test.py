@@ -108,6 +108,7 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
                 ctx=dict(self.context,awaitingConfirmation=done,awaitingUndo=undo)
                 status,result=await self.post(app,{"text":utterance or "background", "context":ctx})
                 self.assertEqual((status,result["action"]),(200,expected))
+                self.assertEqual(result.get("confirmed", False), expected in ("done", "undo"))
 
     async def test_provider_output_is_checked_and_credentials_are_not_exposed(self):
         app=self.app()
@@ -153,7 +154,7 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 403)
         status, body = await call(app, "POST", path)
         self.assertEqual((status, body), (200, b"fixture-audio"))
-        self.speaker.assert_called_once_with(result["reply"], "synthetic-test-token")
+        self.speaker.assert_called_once_with(result["reply"], "synthetic-test-token", result["language"])
         self.assertEqual((await call(app, "POST", path))[0], 404)
         self.provider.return_value = output("affirm", "yes")
         _, accepted = await self.post(app, {"text":"yes", "context":dict(self.context,awaitingConfirmation=True)})
@@ -190,7 +191,7 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
             return await call(app,"POST","/api/learner/narration",[json.dumps(data).encode()],[(b"content-type",b"application/json")])
         self.assertEqual((await narrate(fields))[0],200)
         self.assertEqual((await narrate(fields))[0],200)
-        self.speaker.assert_called_once_with("இரண்டாவது","synthetic-test-token")
+        self.speaker.assert_called_once_with("இரண்டாவது","synthetic-test-token","ta-in")
         self.assertEqual((await narrate(dict(fields,kind="status")))[0],200)
         self.assertEqual(self.speaker.call_args.args[0], "படி 1 முடிந்தது. கடைசியாகக் கேட்டது படி 2.")
         self.assertEqual((await narrate(dict(fields,kind="confirmUndo")))[0],200)
@@ -235,3 +236,71 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
                 status,_ = await call(app,"POST","/api/learner/speech/" + response["speechToken"])
                 self.assertEqual(status,200)
                 self.assertEqual(self.speaker.call_args.args[0],expected)
+
+    async def step(self, app, fields, origin="http://localhost"):
+        code, raw = await call(app, "POST", "/api/learner/lesson-step", [json.dumps(fields).encode()],
+                               [(b"content-type", b"application/json"), (b"origin", origin.encode())])
+        return code, json.loads(raw)
+
+    async def test_private_step_source_and_translation_are_bound_to_the_spoken_reply(self):
+        app = self.app()
+        original = "Tie four red knots."
+        self.provider.return_value = dict(intelligible=True, instruction="an edited line", translation="चार लाल गाँठें लगाएँ।")
+        code, body = await self.step(app, dict(language="hi", sourceLanguage="en", instruction=original))
+        self.assertEqual((code, body["instruction"], body["translation"], body["language"]),
+                         (200, original, "चार लाल गाँठें लगाएँ।", "hi"))
+        self.assertEqual(self.provider.call_args.args[0]["generationConfig"]["responseJsonSchema"], coach.STEP_SCHEMA)
+        prompt = self.provider.call_args.args[0]["systemInstruction"]["parts"][0]["text"]
+        self.assertIn(coach.WEAVING_TERMS, prompt)
+        self.assertIn("গিঁট", prompt)
+        self.speaker.assert_not_called()
+        endpoint = "/api/learner/speech/" + body["speechToken"]
+        self.assertEqual((await call(app,"POST",endpoint))[0], 200)
+        self.speaker.assert_called_once_with("चार लाल गाँठें लगाएँ।", "synthetic-test-token", "hi")
+        self.assertEqual((await call(app,"POST",endpoint))[0], 404)
+        self.provider.reset_mock()
+        code, body = await self.step(app, dict(language="en", sourceLanguage="en", instruction=original))
+        self.assertEqual((code,body["translation"]), (200, original))
+        self.provider.assert_not_called()
+
+    async def test_custom_audio_uses_audio_understanding_and_rejects_unclear_or_oversized_input(self):
+        app = self.app()
+        fields = dict(language="ta", sourceLanguage="und")
+        buffer = io.BytesIO()
+        with wave.open(buffer, "wb") as wav:
+            wav.setparams((1,2,16000,0,"NONE","")); wav.writeframes(b"\x01\x00" * 256000)
+        source = buffer.getvalue()
+        audio = base64.b64encode(source+b"discard-trailing-metadata").decode()
+        self.provider.return_value = dict(intelligible=True,instruction="Tie three knots.",translation="மூன்று முடிச்சுகள் போடவும்.")
+        code, body = await self.step(app, dict(fields,audio=audio))
+        self.assertEqual((code,body["instruction"]), (200,"Tie three knots."))
+        inline = self.provider.call_args.args[0]["contents"][0]["parts"][1]["inlineData"]
+        self.assertEqual(base64.b64decode(inline["data"]), source)
+        self.provider.return_value = dict(intelligible=False,instruction="",translation="")
+        self.assertEqual((await self.step(app, dict(fields,audio=audio)))[1]["detail"]["code"], "unclear_step")
+        self.provider.reset_mock()
+        for extra in ({"instruction":"  "}, {"url":"https://example.invalid/private"},
+                      {"instruction":"private", "audio":audio}, {"audio":"not-base64"},
+                      {"instruction":"x"*(coach.MAX_STEP_TEXT+1)}, {"instruction":"x","language":"<html>"}):
+            self.assertEqual((await self.step(app,dict(fields,**extra)))[0],422)
+        self.assertEqual((await self.step(app,dict(fields,instruction="private"),"https://other.invalid"))[0],403)
+        self.provider.assert_not_called()
+
+    async def test_long_coach_answers_remain_speakable(self):
+        app = self.app()
+        message = "This is a longer instruction. " * 27
+        self.provider.return_value = output("answer", reply=message)
+        code, payload = await self.post(app)
+        self.assertEqual(code,200)
+        self.assertIn("speechToken",payload)
+        self.assertEqual((await call(app,"POST","/api/learner/speech/"+payload["speechToken"]))[0],200)
+        self.assertEqual(self.speaker.call_args.args[0],message.strip())
+
+    def test_all_configured_languages_have_step_and_recovery_narration(self):
+        assets = Path(__file__).resolve().parents[1] / "web/assets"
+        labels = json.loads((assets/"learner-progress.json").read_text(encoding="utf8"))
+        for lang, strings in labels.items():
+            for kind in ("finished","first","nothingToUndo","playFirst","reviewReturn","undone","missingVideo","clarify"):
+                selection = coach.Narration(lessonId="custom",selected=1,language=lang,kind=kind,
+                                            confirmed=0,lastPlayed=None,total=2)
+                self.assertEqual(selection.script(assets), strings[kind])

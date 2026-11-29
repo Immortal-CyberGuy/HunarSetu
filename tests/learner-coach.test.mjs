@@ -81,3 +81,37 @@ test('missing microphone packets offer recovery, silent frames stay legal, and p
   voice.listenForUtterance(()=>{});const abandoned=tick;voice.pause();abandoned();
   assert.deepEqual(events,['input-stalled']);
 });
+
+test('speech actions need the server affirmative and the same pending operation',()=>{
+  assert.equal(cloudAction('done','done',true),'done');
+  assert.equal(cloudAction('undo','undo',true),'undo');
+  assert.equal(cloudAction('done','done',false),'checkNext');
+  assert.equal(cloudAction('undo','done',true),'checkUndo');
+  assert.equal(cloudAction('done',null,true),'checkNext');
+});
+
+test('built-in voices and custom instructions obtain audio only from the provider API',async t=>{
+  const {fetchNarration,fetchCustomStep,fetchReplyAudio}=await import('../web/learner-narration.js');
+  const controller=new AbortController();
+  const clip=new Blob(['sample'],{type:'audio/wav'});
+  const calls=[];
+  let available=true;
+  t.mock.method(globalThis,'fetch',async(path,options)=>{
+    calls.push({path,body:options.body?JSON.parse(options.body):null});
+    if(!available)return {ok:false,status:503};
+    if(path==='/api/learner/lesson-step')return {ok:true,json:async()=>({instruction:'One knot',translation:'एक गाँठ',language:'hi',speechToken:'issued-lesson-ticket'})};
+    return {ok:true,blob:async()=>clip};
+  });
+  const request={kind:'instruction',lessonId:'sample-v1',selected:1,language:'en',total:6,confirmed:0,lastPlayed:null};
+  for(const language of ['en','hi','bn'])assert.equal(await fetchNarration({...request,language},controller.signal),clip);
+  const custom=await fetchCustomStep({language:'hi',sourceLanguage:'en',instruction:'One knot'},controller.signal);
+  assert.equal(custom.translation,'एक गाँठ');
+  assert.deepEqual(calls.at(-1),{path:'/api/learner/lesson-step',body:{language:'hi',sourceLanguage:'en',instruction:'One knot'}});
+  assert.equal(await fetchReplyAudio(custom.speechToken,controller.signal),clip);
+  available=false;
+  await assert.rejects(fetchNarration(request,controller.signal),/503/);
+  assert.equal(calls.at(-1).path,'/api/learner/narration');
+  controller.abort();
+  await assert.rejects(fetchNarration(request,controller.signal),{name:'AbortError'});
+  assert.equal(calls.length,6);
+});

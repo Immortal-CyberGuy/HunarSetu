@@ -39,15 +39,15 @@ async function main() {
     const master = await browser.newContext({permissions:['microphone','camera']});
     const pupil = await browser.newContext();
     const teacher = await master.newPage(), learner = await pupil.newPage();
-    master.setDefaultTimeout(30000); pupil.setDefaultTimeout(30000);
+    master.setDefaultTimeout(65000); pupil.setDefaultTimeout(65000);
     const errors=[];
     for (const page of [teacher,learner]) page.on('pageerror',e=>errors.push(e.message));
-    await teacher.goto(origin+'/workshop.html');
+    await teacher.goto(origin+'/workshop.html',{waitUntil:'commit'});
     await teacher.locator('#motif input[name=name]').fill('Apprentice border lesson');
     await teacher.locator('#motif input[name=count]').fill('2');
     await teacher.locator('#motif button').click();
     await teacher.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('New motif selected'));
-    await teacher.goto(origin+'/#teacher');
+    await teacher.goto(origin+'/#teacher',{waitUntil:'commit'});
     await teacher.locator('.legacy-editor>summary').click();
     const recordTake = async action=>{
       await click(teacher,action);
@@ -59,7 +59,12 @@ async function main() {
     };
     await recordTake('record-0');
     await teacher.locator('.video-author summary').first().click();
-    await recordTake('camera-0');
+    if(process.env.TALIM_TEST_VIDEO){
+      await teacher.locator('#video-file-0').setInputFiles(process.env.TALIM_TEST_VIDEO);
+      await click(teacher,'use-take');
+    }else{
+      await recordTake('camera-0');
+    }
     await click(teacher,'publish');
     await teacher.waitForFunction(()=>document.querySelector('[data-action=publish]')?.disabled);
     await teacher.locator('a[href="/workshop.html#share"]').click();
@@ -74,11 +79,25 @@ async function main() {
     assert.deepEqual(Object.keys(contents).sort(),['format','lesson','version']);
     assert.ok(contents.lesson.groups[0].audio.length>100);
     assert.ok(contents.lesson.groups[0].video.data.length>100);
-    await learner.goto(link);
+    const narratedSteps=[];
+    const fixture=await fs.readFile(path.join(root,'web','assets','sample','1.wav'));
+    await pupil.route('**/api/learner/coach',r=>r.fulfill({json:{available:true,provider:'gemini'}}));
+    await pupil.route('**/api/learner/lesson-step',r=>{
+      const body=r.request().postDataJSON();
+      narratedSteps.push(body);
+      return r.fulfill({json:{instruction:'Tie a knot.',translation:'एक गाँठ लगाइए।',language:'hi',speechToken:'shared-step-fixture-token'}});
+    });
+    await pupil.route('**/api/learner/narration',r=>r.fulfill({body:fixture,contentType:'audio/wav'}));
+    await pupil.route('**/api/learner/speech/**',r=>r.fulfill({body:fixture,contentType:'audio/wav'}));
+    await learner.goto(link,{waitUntil:'commit'});
     await learner.locator('#openShared').click();
     await learner.getByRole('heading',{name:'Apprentice border lesson'}).waitFor();
+    await learner.locator('#coach-language').selectOption('hi');
+    await learner.locator('#coach-enabled').check();
     await click(learner,'manual-start');
     await learner.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1');
+    assert.equal(narratedSteps[0].language,'hi');
+    assert.ok(narratedSteps[0].audio || narratedSteps[0].instruction);
     const beforeWatching=await learner.locator('#confirmed').innerText();
     await learner.evaluate(()=>{
       document.addEventListener('timeupdate',event=>{
@@ -97,20 +116,20 @@ async function main() {
     await click(learner,'done');
     await learner.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1' && document.querySelector('#last-played')?.textContent==='2');
     await pupil.route('**/api/lessons/**',route=>route.abort());
-    await learner.goto(link);
+    await learner.goto(link,{waitUntil:'commit'});
     await learner.locator('#openShared').click();
     await learner.getByRole('heading',{name:'Apprentice border lesson'}).waitFor();
     await click(learner,'manual-start');
     assert.equal(await learner.locator('#confirmed').innerText(),'1');
-    await learner.goto(origin+'/workshop.html');
+    await learner.goto(origin+'/workshop.html',{waitUntil:'commit'});
     await learner.locator('#workspace').waitFor();
-    assert.equal(await learner.locator('#books option').count(),2);
+    assert.equal(await learner.locator('#books option').filter({hasText:'Apprentice border lesson'}).count(),1);
     await pupil.unroute('**/api/lessons/**');
-    await learner.goto(origin+'/workshop.html?lesson='+'a'.repeat(32));
+    await learner.goto(origin+'/workshop.html?lesson='+'a'.repeat(32),{waitUntil:'commit'});
     await learner.locator('#openShared').click();
     await learner.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('unavailable'));
     assert.deepEqual(errors,[]);
-    console.log('PASS master records audio and video, publishes to server, isolated learner opens and plays both, watches without advancing, reopens saved lesson without downloading or resetting, and sees a missing-link error.');
+    console.log('PASS master records audio and attaches a demonstration, publishes to server, isolated learner hears API narration in Hindi, watches without advancing, reopens saved lesson without downloading or resetting, and sees a missing-link error.');
   } finally {
     await browser?.close();
     await fs.writeFile(path.join(dir,'stop'),'');

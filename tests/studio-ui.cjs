@@ -32,7 +32,7 @@ async function localSite(){
   return {base:new URL('http://127.0.0.1:'+server.address().port),close:()=>new Promise(resolve=>server.close(resolve))};
 }
 const shots=process.env.TALIM_SCREENSHOTS;
-const issues=[],practiceFailures=[];
+const issues=[];
 let audits=0;
 async function audit(page,name){
   await page.addScriptTag({path:axe});
@@ -56,6 +56,25 @@ async function main(){
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   context.setDefaultTimeout(30000);context.setDefaultNavigationTimeout(90000);
   const page=await context.newPage(),errors=[],external=new Set();
+  const voiceRequests=[];
+  await page.route('**/api/learner/coach',route=>route.fulfill({json:{available:false,provider:'gemini'}}));
+  page.on('request',req=>{
+    if(req.method()==='POST' && new URL(req.url()).pathname.startsWith('/api/learner/')) voiceRequests.push(req.url());
+  });
+  page.on('websocket',socket=>voiceRequests.push(socket.url()));
+  await page.addInitScript(()=>{
+    window.audioAttempts={media:0,deviceVoice:0,microphone:0};
+    const play=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(...args){window.audioAttempts.media++;return play.apply(this,args);};
+    if(window.speechSynthesis){
+      const synth=window.speechSynthesis, speak=synth.speak.bind(synth);
+      synth.speak=(...args)=>{window.audioAttempts.deviceVoice++;return speak(...args);};
+    }
+    if(navigator.mediaDevices){
+      const devices=navigator.mediaDevices,capture=devices.getUserMedia.bind(devices);
+      devices.getUserMedia=(...args)=>{window.audioAttempts.microphone++;return capture(...args);};
+    }
+  });
   page.on('pageerror',err=>errors.push(err.message));
   page.on('request',req=>{const u=new URL(req.url());if(['https:','http:'].includes(u.protocol)&&u.origin!==base.origin)external.add(u.origin);});
   await page.goto(base.href,{waitUntil:'domcontentloaded'});
@@ -70,9 +89,9 @@ async function main(){
   await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(n=>n.contains(document.activeElement)));
   await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.ok(await guide.evaluate(n=>n===document.activeElement));
   await page.locator('#nav a[href="#voice-settings"]').click();assert.ok(await page.locator('#voice-settings').evaluate(n=>n===document.activeElement));
-  await page.locator('#replyLanguage').selectOption('hi');await page.waitForFunction(()=>document.documentElement.lang==='hi');
+  await page.locator('#coach-language').selectOption('hi');await page.waitForFunction(()=>document.documentElement.lang==='hi');
   await guide.click();await dialog.waitFor();assert.match(await dialog.innerText(),/[\u0900-\u097f]/);await page.keyboard.press('Escape');
-  await page.locator('#replyLanguage').selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');
+  await page.locator('#coach-language').selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');
   await page.locator('[data-loom-toggle]').click();
   await page.waitForFunction(()=>document.querySelector('[data-loom-toggle]')?.getAttribute('aria-pressed')==='true');
   assert.ok(await page.locator('[data-loom-stage] canvas').count());
@@ -81,19 +100,30 @@ async function main(){
   await page.route('**/ui-dist/loom-scene.js',route=>route.abort());
   await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-loom-toggle]').click();
   await page.waitForFunction(()=>document.querySelector('.art-status')?.textContent.includes('still preview'));
-  assert.ok(await page.locator('[data-action=start]').isEnabled());
+  assert.ok(await page.locator('#coach-enabled').isDisabled());
+  assert.equal(await page.locator('#commandLanguage').count(),0);
   await page.unroute('**/ui-dist/loom-scene.js');
-  await page.bringToFront();await page.locator('[data-action=manual-start]').click();
-  const played=()=>document.querySelector('#last-played')?.textContent==='1';
-  const playbackSettled=()=>document.querySelector('#last-played')?.textContent==='1' || document.querySelector('#warning')?.textContent.includes('Audio could not play');
-  await page.waitForFunction(playbackSettled,null,{timeout:60000});
-  if(!await page.evaluate(played)){
-    assert.equal(await page.locator('#confirmed').innerText(),'None yet');
-    console.log('First call reported a playback error. Checking the learner’s Repeat recovery.');
-    await page.locator('[data-action=repeat]').click();
-    try{await page.waitForFunction(played,null,{timeout:60000});}
-    catch{practiceFailures.push(await page.locator('main').innerText());}
-  }else console.log('First call played successfully after 3D and fallback checks.');
+  await page.bringToFront();
+  await page.locator('[data-action=start]').click();
+  await page.waitForFunction(()=>document.querySelector('#voice-settings')?.contains(document.activeElement));
+  assert.equal(await page.locator('#coach-enabled').isChecked(),false);
+  await page.locator('[data-action=manual-start]').click();
+  await page.locator('#confirmed').waitFor();
+  const readStep=number=>page.waitForFunction(number=>{
+    const marker=document.querySelector('.group-index')?.textContent||'';
+    return marker.includes(number+' /') && document.querySelector('[data-action=done]')?.disabled===false;
+  },number);
+  await readStep(1);
+  const neverPlayed=await page.locator('#last-played').innerText();
+  assert.ok(neverPlayed.length>0 && !/^[1-9]\d*$/.test(neverPlayed));
+  assert.equal(await page.locator('#confirmed').innerText(),neverPlayed);
+  await page.locator('[data-action=done]').click();
+  await readStep(2);
+  assert.equal(await page.locator('#confirmed').innerText(),'1');
+  assert.equal(await page.locator('#last-played').innerText(),neverPlayed);
+  assert.deepEqual(await page.evaluate(()=>window.audioAttempts),{media:0,deviceVoice:0,microphone:0});
+  assert.deepEqual(voiceRequests,[],'Keyless practice should use text and buttons throughout.');
+  console.log('Keyless practice reads steps, saves explicit completion and never records a step as spoken.');
   await shot(page,'practice');await audit(page,'practice');
   await guide.click();await dialog.waitFor();await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Practice paused');
@@ -116,7 +146,6 @@ async function main(){
   assert.deepEqual([...external],[],'All media and UI libraries should come from this host.');
   assert.deepEqual(errors,[],'Uncaught browser errors');
   assert.deepEqual(issues,[],JSON.stringify(issues,null,2));
-  assert.deepEqual(practiceFailures,[],'Manual practice must play the first call or recover using Repeat.');
   console.log('PASS '+audits+' WCAG A/AA axe scans, 16 viewport/screen combinations, Hindi, keyboard focus, reduced motion, 3D and fallback, guide pauses practice, zero external origins or uncaught errors.');
  }finally{await browser?.close();await close();}
 }

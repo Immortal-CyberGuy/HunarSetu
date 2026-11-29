@@ -1,47 +1,62 @@
+// Exercise typed natural conversation against the same cloud transport as spoken turns.
 const assert=require('node:assert/strict');
-const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
-async function run() {
-  const browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
-  try {
-    const context=await browser.newContext({permissions:['microphone'],locale:'hi-IN'});
-    const page=await context.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    const languages=[];let socket=null,id=0;
-    await context.routeWebSocket('**/ws/commands',ws=>ws.onMessage(raw=>{
-      if(typeof raw!=='string')return;
-      const msg=JSON.parse(raw);
-      if(msg.type==='start'){languages.push(msg.language);socket=ws;ws.send(JSON.stringify({type:'ready',turnReset:true}));}
-      if(msg.type==='reset')ws.send(JSON.stringify({type:'listening',turn:msg.turn}));
-    }));
-    await page.addInitScript(()=>{const original=HTMLMediaElement.prototype.play;HTMLMediaElement.prototype.play=function(){this.playbackRate=3;return original.apply(this,arguments);};});
-    await page.goto(process.env.TALIM_STUDIO_URL||'http://127.0.0.1:3000/');
+const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE||'playwright');
+const root=process.env.TALIM_STUDIO_URL||'http://127.0.0.1:3000';
+const statusCopy=require('../web/assets/learner-progress.json');
+async function run(){
+  const browser=await chromium.launch({headless:true,...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+  try{
+    const context=await browser.newContext({locale:'hi-IN'});
+    const errors=[],unexpected=[],turns=[];
+    const page=await context.newPage();
+    page.setDefaultTimeout(60000);page.on('pageerror',error=>errors.push(error.message));
+    page.on('websocket',socket=>unexpected.push(socket.url()));
+    page.on('request',req=>{if(/\/learner\/(?:speech\/|narration)|\/assets\/(?:sample|prompts)\//.test(req.url()))unexpected.push(req.url());});
+    await context.route('**/api/learner/coach',route=>route.fulfill({json:{available:true}}));
+    await context.route('**/api/learner/turn',async route=>{
+      const body=route.request().postDataJSON();
+      const language=body.replyLanguage;
+      assert.equal(typeof body.text,'string');assert(!body.audio);turns.push(body);
+      let action='answer',confirmed=false;
+      switch(body.text){
+        case 'Can you remind me where I stopped?':case 'ताना कहाँ तक पहुँचा था?':action='status';break;
+        case 'I think this one is finished':action='checkNext';break;
+        case 'नहीं, ज़रा रुकिए':action='negative';break;
+        case 'हाँ जी, मैंने यह कर लिया':action='done';confirmed=body.context.awaitingConfirmation;break;
+      }
+      await route.fulfill({json:{action,confirmed,language,transcript:body.text,reply:'Fixture reply',detectedLanguage:language}});
+    });
+    await page.goto(root,{waitUntil:'domcontentloaded'});
+    await page.locator('#coach-language').selectOption('en');
     await page.locator('[data-pref=spokenFeedback]').selectOption('text');
-    await page.locator('[data-action=start]').click();
-    const waitReady=()=>page.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Listening for your command',null,{timeout:70000});
-    const verify=async(c,p)=>{await waitReady();assert.equal(await page.locator('#confirmed').innerText(),c);assert.equal(await page.locator('#last-played').innerText(),p);};
-    const say=async (phrase,conf=.98,mean=conf)=>{
-      await waitReady();socket.send(JSON.stringify({type:'final',id:++id,text:phrase,confidence:conf,meanConfidence:mean}));
-      await page.waitForFunction(t=>document.querySelector('#heard')?.textContent.endsWith(t),phrase);
-      await waitReady();
+    await page.locator('#coach-enabled').check();
+    await page.locator('[data-action=manual-start]').click();
+    const ready=()=>page.waitForFunction(()=>document.querySelector('[data-action=done]')?.disabled===false);
+    const ask=async text=>{
+      await ready();const field=page.locator('#coach-form [name=question]');await field.fill(text);await field.press('Enter');
+      await page.waitForFunction(phrase=>document.querySelector('#heard')?.textContent.includes(phrase),text);await ready();
     };
-    await verify('None yet','1');assert.equal(languages.at(-1),'hi');
-    await page.locator('[data-pref=commandLanguage]').selectOption('en');
-    await page.waitForFunction(()=>document.querySelector('[data-pref=commandLanguage]')?.value==='en');
-    await waitReady();
-    assert.deepEqual(languages,['hi','en']);
-    await say('Can you tell me where I left off?');
-    const words=require('../web/assets/learner-progress.json').en;
-    assert.equal(await page.locator('#response').innerText(),words.status_none_completed+' '+words.status_played.replace('{step}','1'));
-    await say('What should I do next?');assert.match(await page.locator('#response').innerText(),/Have you finished/);
-    await say('no');await verify('None yet','1');
-    await say('yes');await verify('None yet','1');
-    await say('I have finish this step',.58,.81);assert.match(await page.locator('#response').innerText(),/Have you finished/);
-    await say('yes');await verify('1','2');
-    await say('I did not catch that');await verify('1','2');
-    await say('I have not finished this step');await verify('1','2');
-    await say('What comes next?');await page.locator('[data-action=pause]').click();
-    await page.locator('[data-action=continue]').click();await waitReady();
-    await say('yes');await verify('1','2');
-    assert.deepEqual(errors,[]);console.log('PASS: browser locale, live language switch, natural status/replay and safe next/yes/no/expired-session confirmations.');
-  } finally{await browser.close();}
+    const counters=async n=>{
+      await page.waitForFunction(count=>Number(document.querySelector('#confirmed')?.textContent)===count || count===0&&!/\d/.test(document.querySelector('#confirmed')?.textContent||''),n);
+      assert(!/\d/.test(await page.locator('#last-played').innerText()),'Reading must never count as heard audio');
+    };
+    await ask('Can you remind me where I stopped?');await counters(0);
+    assert.equal(await page.locator('#response').innerText(),statusCopy.en.status_none_completed+' '+statusCopy.en.status_none_played);
+    await page.locator('#coach-language').selectOption('hi');await ready();
+    await ask('ताना कहाँ तक पहुँचा था?');
+    assert.equal(await page.locator('#response').innerText(),statusCopy.hi.status_none_completed+' '+statusCopy.hi.status_none_played);
+    await ask('I think this one is finished');await counters(0);
+    await ask('नहीं, ज़रा रुकिए');await counters(0);
+    await ask('हाँ जी, मैंने यह कर लिया');await counters(0);
+    assert.equal(turns.at(-1).context.awaitingConfirmation,false);
+    await ask('हाँ जी, मैंने यह कर लिया');await counters(1);
+    assert.equal(turns.at(-1).context.awaitingConfirmation,true);
+    await ask('I think this one is finished');await page.locator('[data-action=pause]').click();
+    await page.locator('[data-action=manual-start]').click();await ready();await ask('हाँ जी, मैंने यह कर लिया');await counters(1);
+    assert.equal(turns.at(-1).context.awaitingConfirmation,false);
+    assert.deepEqual([...new Set(turns.map(turn=>turn.replyLanguage))],['en','hi']);
+    assert.deepEqual(unexpected,[]);assert.deepEqual(errors,[]);
+    console.log('PASS typed API conversation, Hindi status, natural affirmative guard, pause invalidation and muted practice.');
+  }finally{await browser.close();}
 }
-run().catch(e=>{console.error(e);process.exitCode=1});
+run().catch(error=>{console.error(error);process.exitCode=1;});

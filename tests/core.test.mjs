@@ -34,6 +34,29 @@ test('no confirmation before a call actually starts, including when the next cli
   assert.equal(transition(a,'repeat').play,5);
   assert.equal(apply(a,'played',4),a);
 });
+test('reading a step can authorize confirmation without changing the last spoken step', async () => {
+  const db=makeMemoryStore(sample);
+  let {attempt}=await db.createAttempt(null);
+  const old={...attempt};
+  delete old.lastPresented;
+  assert.equal(validateAttempt(old),old);
+  assert.equal(apply(old,'presented',2),old);
+  const first=apply(old,'played',1);
+  const second=apply(first,'done');
+  assert.equal(transition(second,'done').notice,'play-first');
+  attempt=await db.saveAttempt(attempt,apply(second,'presented',2));
+  assert.equal(attempt.lastPlayed,1);
+  assert.equal(attempt.lastPresented,2);
+  assert.equal(attempt.confirmed,1);
+  const {packLesson,unpackLesson}=await import('../web/transfer.js');
+  const bundle=await unpackLesson(await packLesson(sample,attempt));
+  const copy=await db.importAsNew(bundle.lesson,bundle.attempt);
+  assert.equal(apply(copy.attempt,'done').confirmed,2);
+  assert.equal(copy.attempt.lastPlayed,1);
+  const retry=apply(copy.attempt,'repeat');
+  assert.equal(transition(retry,'done').notice,'play-first');
+  assert.throws(()=>validateAttempt({...old,lastPresented:99}));
+});
 test('ten persisted interrupted practice cycles keep played and completed distinct', async () => {
   for(let i=0;i<10;i++) {
     const db=makeMemoryStore(sample);
