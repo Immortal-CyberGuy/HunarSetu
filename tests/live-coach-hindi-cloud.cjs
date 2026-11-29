@@ -65,6 +65,37 @@ async function main(){
         return result;
       };
     });
+    if(process.env.KRAM_TEST_CHART==='1'){
+      await context.addInitScript(()=>{
+        // The browser also runs with Chrome's fake-device flag. No hardware input is used.
+        const acquire=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+        navigator.mediaDevices.getUserMedia=async constraints=>{
+          if(!constraints.video)return acquire(constraints);
+          const chart=document.createElement('canvas');
+          chart.width=640;chart.height=360;
+          const ctx=chart.getContext('2d');
+          const paint=()=>{
+            ctx.fillStyle='white';ctx.fillRect(0,0,640,360);
+            ctx.fillStyle='#004dff';ctx.beginPath();ctx.arc(160,180,70,0,2*Math.PI);ctx.fill();
+            ctx.fillStyle='#ed1717';ctx.fillRect(400,100,160,160);
+          };
+          paint();
+          const stream=chart.captureStream(6);
+          const timer=setInterval(paint,180);
+          window.addEventListener('pagehide',()=>clearInterval(timer),{once:true});
+          if(constraints.audio){
+            for(const track of (await acquire({audio:constraints.audio})).getTracks())stream.addTrack(track);
+          }
+          return stream;
+        };
+        window.liveChartFrames=0;
+        const send=WebSocket.prototype.send;
+        WebSocket.prototype.send=function(data){
+          if(typeof data==='string' && data.includes('"image/jpeg"'))window.liveChartFrames++;
+          return send.call(this,data);
+        };
+      });
+    }
     const page=await context.newPage();diagnosticPage=page;page.setDefaultTimeout(55000);
     if(process.env.KRAM_LIVE_MODULE_TEST==='1'){
       await context.route('**/__kram_hindi_test',r=>r.fulfill({contentType:'text/html',body:
@@ -74,7 +105,11 @@ async function main(){
     const control=k=>page.locator('#kram-live-dialog [data-live="'+k+'"]');
     await page.locator('[data-action=open-live]').first().click();
     await control('language').selectOption(lang);
-    await control('camera').click();await control('microphone').click();
+    // Explicitly choose no local inputs during the welcome. The Hindi mic recording must start at the question.
+    await control('camera').click();
+    await page.waitForFunction(()=>document.querySelector('[data-live=camera]').getAttribute('aria-pressed')==='true');
+    await control('camera').click();
+    assert.equal(await control('microphone').getAttribute('aria-pressed'),'false');
     stage='hear spoken welcome';await control('start').click();
     await page.waitForFunction(()=>!document.querySelector('[data-live=replay]').disabled && window.audioEvidence.peak>.002,null,{timeout:65000});
     const welcome=await control('answer').textContent();
@@ -109,6 +144,22 @@ async function main(){
       assert.ok(Math.abs((after.energy-snapshot.energy)-(native.energy-before.energy))<.01);
     }
     console.log(JSON.stringify({mode:lang,heard,answer,currentStep:status.currentStep,confirmedCount:status.confirmedCount,nativeSeconds:+(chunks/24000).toFixed(2),speakerPeak:+native.peak.toFixed(3),identicalReplays:2}));
+    if(process.env.KRAM_TEST_CHART==='1'){
+      stage='show synthetic camera chart and ask about the live view';
+      await control('camera').click();
+      await page.waitForFunction(()=>window.liveChartFrames>=3,null,{timeout:20000});
+      const field=control('question');
+      await field.fill('Look at the current camera view. What colour and shape is on each side? Please name all four details.');
+      await field.press('Enter');
+      const answerMatches=text=>({blue:/blue|नील|ब्लू/i.test(text),circle:/circl|round|वृत्त|गोल|सर्कल/i.test(text),red:/red|लाल|रेड/i.test(text),square:/square|वर्ग|चौकोर|स्क्वेयर/i.test(text)});
+      await page.waitForFunction(old=>{
+        const current=document.querySelector('[data-live=answer]')?.textContent||'';
+        return current!==old && /blue|नील|ब्लू/i.test(current) && /red|लाल|रेड/i.test(current) && !document.querySelector('[data-live=replay]').disabled;
+      },answer,{timeout:55000});
+      const visualAnswer=await control('answer').textContent();
+      assert.ok(Object.values(answerMatches(visualAnswer)).every(Boolean),visualAnswer);
+      console.log(JSON.stringify({syntheticCameraFrames:await page.evaluate(()=>window.liveChartFrames),visualAnswer}));
+    }
     await control('end').click();
   }catch(error){
     const info=await diagnosticPage?.evaluate(()=>({dialog:document.querySelector('#kram-live-dialog')?.innerText?.slice(-1100),evidence:window.audioEvidence,audio:window.testAudioContexts?.map(c=>[c.state,c.currentTime,c.sampleRate])})).catch(()=>null);

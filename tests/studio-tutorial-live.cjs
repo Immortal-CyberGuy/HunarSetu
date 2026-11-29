@@ -81,8 +81,10 @@ async function run(){
     stage='talk to coach and confirm first step';
     if(realLive){
       const dialog=page.locator('#kram-live-dialog');
-      await dialog.locator('[data-live=microphone]').click();
-      await dialog.locator('[data-live=camera]').click();
+      for(const name of ['microphone','camera']) {
+        const active=dialog.locator('[data-live="'+name+'"][aria-pressed="true"]');
+        await active.click();
+      }
       const question=dialog.locator('[data-live=question]');
       const ask=async text=>{await question.fill(text);await question.press('Enter');};
       const initial=await dialog.locator('[data-live=answer]').innerText();

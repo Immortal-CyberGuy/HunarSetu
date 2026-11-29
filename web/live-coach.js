@@ -17,10 +17,16 @@ function captionLanguage(text,preferred,fallback) {
 function layout(c,lang){
   const dialog=document.createElement('dialog');
   dialog.id='kram-live-dialog';dialog.className='kram-live-dialog';dialog.setAttribute('aria-labelledby','klv-title');
-  dialog.innerHTML=`<header><h2 id="klv-title">Live coaching</h2><button type="button" data-live="close" aria-label="Close live coaching">×</button></header>
-  <div class="klv-body"><div class="klv-view"><video playsinline muted autoplay aria-label="Your work surface"></video>
+  dialog.innerHTML=`<header><h2 id="klv-title" tabindex="-1">Live coaching</h2><button type="button" data-live="close" aria-label="Close live coaching">×</button></header>
+  <div class="klv-body"><div class="klv-devices"><div class="klv-view"><video playsinline muted autoplay aria-label="Your work surface"></video>
     <div class="klv-hud"><span class="klv-state" data-live="connection"><i></i><span>Offline</span></span><span data-live="view-label">Camera off</span></div></div>
-    <div class="klv-panel"><div class="klv-step"><small data-live="step-number">Current step</small><p data-live="step"></p></div>
+    <div class="klv-row"><button type="button" data-live="microphone" aria-pressed="false">Enable microphone</button>
+    <button type="button" data-live="camera" aria-pressed="false">Enable camera</button></div>
+    <div class="klv-device-feedback">
+      <label data-live="meter-wrap" hidden><span data-live="meter-label"></span> <meter data-live="mic-level" min="0" max="1" value="0"></meter></label>
+      <p data-live="camera-error" role="status" hidden></p><p data-live="microphone-error" role="status" hidden></p>
+    </div>
+    </div><div class="klv-panel"><div class="klv-step"><small data-live="step-number">Current step</small><p data-live="step"></p></div>
     <div class="klv-speech"><h3>Coach reply</h3><p data-live="answer" aria-live="polite">Ask a question when you’re ready.</p>
     <div class="klv-audio-controls"><button type="button" data-live="replay" disabled></button><button type="button" data-live="speaker" hidden></button></div>
     <audio data-live="native-speaker" controls hidden preload="metadata"></audio>
@@ -29,13 +35,13 @@ function layout(c,lang){
     <p class="klv-metadata" data-live="disclosure">Starting shares microphone audio and up to one camera frame per second with Google while this session is active. Camera and microphone can be switched off independently.</p>
     <p class="klv-status" data-live="notice" role="status"></p>
     <form class="klv-input" hidden><input data-live="question" aria-label="Ask the live coach" maxlength="700" placeholder="Or type your question"><button type="submit">Send</button></form>
-    <footer class="klv-foot"><div class="klv-row"><button type="button" data-live="microphone" aria-pressed="true">Mic on</button>
-    <button type="button" data-live="camera" aria-pressed="true">Camera on</button></div>
+    <footer class="klv-foot">
     <div class="klv-row"><button type="button" class="klv-primary" data-live="start">Start live coaching</button>
     <button type="button" data-live="end" hidden>End live session</button></div></footer>`;
   dialog.lang=lang;dialog.dir=lang==='ur'?'rtl':'ltr';
   const select=selector=>dialog.querySelector(selector);
   select('#klv-title').textContent=c.title;select('[data-live=close]').ariaLabel=c.close;
+  select('[data-live=meter-label]').textContent=c.micLevel;
   select('video').ariaLabel=c.preview;select('.klv-speech h3').textContent=c.reply;
   select('[data-live=question]').placeholder=c.ask;select('[data-live=question]').ariaLabel=c.ask;
   select('[type=submit]').textContent=c.send;
@@ -70,7 +76,13 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   const c=liveCopy(lang,docLang);
   const dialog=layout(c,lang), el=name=>dialog.querySelector('[data-live="'+name+'"]');
   const video=dialog.querySelector('video'), inputForm=dialog.querySelector('form');
-  const choices={microphone:true,camera:true};
+  const inputs={
+    microphone:{stream:null,request:0,pending:false,error:''},
+    camera:{stream:null,request:0,pending:false,error:''}
+  };
+  let devicesChosen=false,capture=null,source=null,processor=null,sink=null;
+  let cancelWarmup=null,recoverTimer=0;
+  const meter=el('mic-level');
   const canvas=document.createElement('canvas');
   const openControl=document.activeElement;
   let current=null, handle='', closed=false, automaticRetries=0, retryUntil=0, cooldownTimer=0;
@@ -128,42 +140,65 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   function notice(text){el('notice').textContent=text;}
   function state(label,on=false){
     const badge=el('connection');badge.dataset.on=String(on);badge.lastElementChild.textContent=({Connected:c.online,Offline:c.offline,Connecting:c.connecting,Disconnected:c.disconnected})[label]||label;
-    for(const key of Object.keys(choices)){
-      const button=el(key);
-      button.textContent=c[(key==='camera'?'cam':'mic')+(choices[key]?'On':'Off')];
-      button.setAttribute('aria-pressed',String(choices[key]));
-    }
-    el('view-label').textContent=current?.ready&&video.srcObject?c.cameraLive:c.camOff;
+    renderDevices();
     el('start').hidden=!!current;el('end').hidden=!current;inputForm.hidden=!current?.ready;
+  }
+  function renderDevices(){
+    for(const [key,input] of Object.entries(inputs)){
+      const active=!!input.stream && !input.pending;
+      const button=el(key),detail=el(key+'-error');
+      button.textContent=key==='camera'?(active?c.camOn:c.enableCam):(active?c.micOn:c.enableMic);
+      button.setAttribute('aria-pressed',String(active));
+      button.setAttribute('aria-busy',String(input.pending));
+      button.disabled=input.pending;
+      const message=input.pending?c.devicePending:input.error;
+      detail.textContent=message?message.replace('{device}',c[key]):'';
+      detail.hidden=!message;
+    }
+    const preview=!!inputs.camera.stream && !inputs.camera.pending;
+    el('view-label').textContent=preview?(current?.ready?c.cameraLive:c.localCamera):c.camOff;
+    el('meter-wrap').hidden=!inputs.microphone.stream || inputs.microphone.pending;
   }
   function send(run, packet) {
     if(current!==run || run.ws?.readyState!==WebSocket.OPEN)return false;
     run.ws.send(JSON.stringify(packet));return true;
   }
-  function stopMic(run) {
-    if(!run)return;
-    run.source?.disconnect();run.processor?.disconnect();run.sink?.disconnect();
-    if(run.processor)run.processor.port.onmessage=null;
-    run.source=null;run.processor=null;run.sink=null;run.chunks=[];stopTracks(run.mic);run.mic=null;
-  }
-  function stopCamera(run) {
-    if(!run)return;
-    stopTracks(run.camera);run.camera=null;video.srcObject=null;run.frameAt=0;
+  function stopInput(key,error=''){
+    const input=inputs[key];
+    ++input.request;
+    input.pending=false;input.error=error;
+    if(key==='microphone'){
+      clearTimeout(recoverTimer);cancelWarmup?.();cancelWarmup=null;
+      if(processor){processor.port.onmessage=null;processor.onprocessorerror=null;}
+      source?.disconnect();processor?.disconnect();sink?.disconnect();
+      source=null;processor=null;sink=null;meter.value=0;
+      if(capture){
+        capture.onstatechange=null;
+        if(capture.state!=='closed')capture.close().catch(()=>{});
+        capture=null;
+      }
+      if(current){
+        current.chunks=[];
+        if(input.stream && current.ready)send(current,{realtimeInput:{audioStreamEnd:true}});
+      }
+    }else{
+      video.pause();video.srcObject=null;
+      if(current)current.frameAt=0;
+    }
+    stopTracks(input.stream);input.stream=null;
+    if(!closed)renderDevices();
   }
   function release(run) {
     if(!run || current!==run)return;
-    current=null;lockDevices(false);run.abort.abort();clearTimeout(run.timeout);clearInterval(run.frameTimer);
+    current=null;run.abort.abort();clearTimeout(run.timeout);clearInterval(run.frameTimer);
     run.sound?.interrupt();run.sound?.resetTurn();
-    if(audio && !sound?.completed && !closed){
-      audio.onstatechange=null;audio.close().catch(()=>{});audio=null;sound=null;
-    }
     if(!closed){el('replay').disabled=!sound?.completed;if(lastCaption)el('answer').textContent=lastCaption;}
-    stopMic(run);stopCamera(run);
     if(run.ws && run.ws.readyState<2){try{run.ws.close(1000,'Session ended');}catch{}}
   }
   function end(){
     if(closed)return;
     closed=true;clearTimeout(cooldownTimer);if(current)release(current);handle='';
+    stopInput('camera');stopInput('microphone');
     signal?.removeEventListener('abort',end);window.removeEventListener('pagehide',end);
     setClip(null);
     if(audio){audio.onstatechange=null;if(audio.state!=='closed')audio.close().catch(()=>{});}
@@ -181,99 +216,124 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     if(current!==run)return;
     release(run);notice(text);el('start').textContent=c.reconnect;state('Disconnected');
   }
-  async function mic(run,stream){
-    run.mic=stream;
-    for(const track of stream.getAudioTracks())track.addEventListener('ended',()=>{
-      if(current!==run || run.mic!==stream)return;
-      choices.microphone=false;stopMic(run);send(run,{realtimeInput:{audioStreamEnd:true}});
-      state('Connected',true);notice(c.permission);
-    },{once:true});
-    if(run.audio.state!=='running')await Promise.race([run.audio.resume().catch(outputState),new Promise(resolve=>setTimeout(resolve,800))]);
-    if(!run.worklet)run.worklet=run.audio.audioWorklet.addModule('/worklet.js');
-    await run.worklet;
-    if(current!==run||run.mic!==stream||!choices.microphone){stopTracks(stream);return;}
-    run.source=run.audio.createMediaStreamSource(stream);
-    run.processor=new AudioWorkletNode(run.audio,'talim-pcm');
-    run.sink=run.audio.createGain();run.sink.gain.value=0;
-    run.processor.port.onmessage=event=>{
-      if(current!==run||!run.ready||run.ws.bufferedAmount>262144)return;
-      run.chunks.push(new Uint8Array(event.data));
+  const cameraSettings={facingMode:{ideal:'environment'},width:{ideal:960},height:{ideal:720},frameRate:{ideal:20}};
+  const micSettings={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
+  function deviceError(error){
+    switch(error?.name){
+      case 'NotAllowedError': case 'SecurityError': case 'PermissionDeniedError': return c.deviceDenied;
+      case 'NotFoundError': case 'DevicesNotFoundError': case 'OverconstrainedError': return c.deviceMissing;
+      case 'NotReadableError': case 'TrackStartError': case 'AbortError': return c.deviceBusy;
+      default: return c.deviceFailed;
+    }
+  }
+  function openMicContext(request){
+    const Context=AudioOutput();
+    // A silent rendering clock can keep capturing even when speaker playback is suspended.
+    const ctx='setSinkId' in Context.prototype?new Context({sinkId:{type:'none'}}):new Context();
+    capture=ctx;
+    ctx.onstatechange=()=>{
+      if(capture!==ctx || closed)return;
+      clearTimeout(recoverTimer);
+      if(ctx.state==='running' || inputs.microphone.pending)return;
+      meter.value=0;
+      ctx.resume().catch(()=>{});
+      recoverTimer=setTimeout(()=>{
+        if(inputs.microphone.request===request && ctx.state!=='running')stopInput('microphone',c.deviceFailed);
+      },2500);
+    };
+    ctx.resume().catch(()=>{});
+    return ctx;
+  }
+  async function attachMic(stream,request,ctx){
+    await ctx.audioWorklet.addModule('/worklet.js');
+    if(closed || inputs.microphone.request!==request)return;
+    source=ctx.createMediaStreamSource(stream);
+    processor=new AudioWorkletNode(ctx,'talim-pcm');
+    sink=ctx.createGain();sink.gain.value=0;
+    let markReady;
+    const firstBlock=new Promise(resolve=>{markReady=resolve;});
+    cancelWarmup=()=>markReady?.(false);
+    processor.onprocessorerror=()=>{
+      if(inputs.microphone.request===request)stopInput('microphone',c.deviceFailed);
+    };
+    let measuredAt=-Infinity;
+    processor.port.onmessage=({data})=>{
+      if(closed || inputs.microphone.request!==request)return;
+      if(markReady){markReady(true);markReady=null;}
+      const time=performance.now();
+      if(time-measuredAt>=80){
+        const samples=new Int16Array(data);
+        let energy=0;
+        for(const sample of samples)energy+=(sample/32768)**2;
+        // Map the speech range (-60 to 0 dBFS) to the visual meter.
+        const db=10*Math.log10(Math.max(energy/Math.max(1,samples.length),1e-6));
+        meter.value=Math.max(0,Math.min(1,(db+60)/60));measuredAt=time;
+      }
+      const run=current;
+      if(!run?.ready||run.ws.bufferedAmount>262144){if(run)run.chunks=[];return;}
+      run.chunks.push(new Uint8Array(data));
       if(run.chunks.length<4)return;
       const packet=new Uint8Array(run.chunks.reduce((n,x)=>n+x.length,0));
       let offset=0;for(const chunk of run.chunks){packet.set(chunk,offset);offset+=chunk.length;}run.chunks=[];
       send(run,{realtimeInput:{audio:{mimeType:'audio/pcm;rate=16000',data:base64Bytes(packet)}}});
     };
-    run.source.connect(run.processor);run.processor.connect(run.sink);run.sink.connect(run.audio.destination);
+    source.connect(processor);processor.connect(sink);sink.connect(ctx.destination);
+    if(ctx.state!=='running')ctx.resume().catch(()=>{});
+    // Permission alone does not prove the input graph receives audio. Silence still yields PCM.
+    const timeout=setTimeout(()=>markReady?.(false),8000);
+    const running=await firstBlock;
+    clearTimeout(timeout);
+    if(inputs.microphone.request!==request)return;
+    cancelWarmup=null;
+    if(!running)throw new Error('No microphone samples');
   }
-  async function camera(run,stream) {
-    if(current!==run||!choices.camera){stopTracks(stream);return;}
-    run.camera=stream;video.srcObject=stream;
-    for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{
-      if(current!==run||run.camera!==stream)return;
-      choices.camera=false;stopCamera(run);state('Connected',true);notice(c.permission);
-    },{once:true});
-    await video.play().catch(()=>{});
-    if(current===run)state('Connected',true);
-  }
-  const cameraSettings={facingMode:{ideal:'environment'},width:{ideal:960},height:{ideal:720},frameRate:{ideal:20,max:30}};
-  const micSettings={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
-  async function devices(run){
-    if(!choices.microphone&&!choices.camera)return;
-    let incoming;
-    try{
-      incoming=await navigator.mediaDevices.getUserMedia({audio:choices.microphone&&micSettings,video:choices.camera&&cameraSettings});
-    }catch(error){
-      if(current!==run || !choices.microphone || !choices.camera)throw error;
-      // A laptop can have a working microphone even when its camera is unavailable.
-      const parts=await Promise.allSettled([
-        navigator.mediaDevices.getUserMedia({audio:micSettings}),
-        navigator.mediaDevices.getUserMedia({video:cameraSettings})
-      ]);
-      incoming=new MediaStream(parts.flatMap(p=>p.status==='fulfilled'?p.value.getTracks():[]));
-      if(current!==run){stopTracks(incoming);return;}
-      if(!incoming.getTracks().length)throw error;
-      choices.microphone=!!incoming.getAudioTracks().length;choices.camera=!!incoming.getVideoTracks().length;
-      notice(c.permission);
+  async function enableInput(key){
+    const input=inputs[key];
+    if(closed||input.pending||input.stream)return;
+    const request=++input.request;
+    input.pending=true;input.error='';renderDevices();
+    if(!window.isSecureContext || !navigator.mediaDevices?.getUserMedia){
+      stopInput(key,c.secure);return;
     }
-    if(current!==run){stopTracks(incoming);return;}
+    const camera=key==='camera';
     try{
-      if(incoming.getVideoTracks().length){
-        const source=new MediaStream(incoming.getVideoTracks());
-        if(choices.camera)await camera(run,source);else stopTracks(source);
+      // Unlock audio and ask for media inside the user's click, before awaiting a provider.
+      const micContext=camera?null:openMicContext(request);
+      const stream=await navigator.mediaDevices.getUserMedia(camera
+        ?{video:cameraSettings,audio:false}:{audio:micSettings,video:false});
+      if(closed || request!==input.request){stopTracks(stream);return;}
+      input.stream=stream;
+      const track=camera?stream.getVideoTracks()[0]:stream.getAudioTracks()[0];
+      if(!track || track.readyState==='ended'){stopInput(key,c.deviceMissing);return;}
+      track.addEventListener('ended',()=>{
+        if(input.request===request)stopInput(key,c.deviceMissing);
+      },{once:true});
+      if(camera){
+        video.muted=true;video.playsInline=true;video.srcObject=stream;
+        await video.play();
+      }else{
+        await attachMic(stream,request,micContext);
       }
-      if(incoming.getAudioTracks().length){
-        const source=new MediaStream(incoming.getAudioTracks());
-        if(choices.microphone&&current===run)await mic(run,source);else stopTracks(source);
-      }
-    }catch(error){stopTracks(incoming);throw error;}
+      if(closed || request!==input.request)return;
+      input.pending=false;renderDevices();
+      if(camera && current?.ready)frame(current);
+    }catch(error){
+      if(!closed && request===input.request)stopInput(key,deviceError(error));
+    }
   }
-  function lockDevices(value){el('microphone').disabled=value;el('camera').disabled=value;}
+  function toggle(key){
+    devicesChosen=true;
+    if(inputs[key].stream)stopInput(key);
+    else enableInput(key);
+  }
   function frame(run){
-    if(!run.ready || !run.camera || video.readyState<2 || !video.videoWidth || run.ws.bufferedAmount>196608)return;
+    if(!run.ready || !inputs.camera.stream || inputs.camera.pending || video.readyState<2 || !video.videoWidth || run.ws.bufferedAmount>196608)return;
+    if(run.frameAt && performance.now()-run.frameAt<1000)return;
     const scale=Math.min(1,720/Math.max(video.videoWidth,video.videoHeight));
     canvas.width=Math.max(1,Math.round(video.videoWidth*scale));canvas.height=Math.max(1,Math.round(video.videoHeight*scale));
     canvas.getContext('2d',{alpha:false}).drawImage(video,0,0,canvas.width,canvas.height);
     const data=canvas.toDataURL('image/jpeg',.65).split(',')[1];
     if(data && send(run,{realtimeInput:{video:{mimeType:'image/jpeg',data}}}))run.frameAt=performance.now();
-  }
-  async function toggle(key) {
-    const run=current;
-    choices[key]=!choices[key];
-    state(run?.ready?'Connected':run?'Connecting':'Offline',!!run?.ready);
-    if(!run?.ready)return;
-    const field=key==='camera'?'camera':'mic';
-    if(!choices[key]){
-      if(key==='camera'){stopCamera(run);}else{stopMic(run);send(run,{realtimeInput:{audioStreamEnd:true}});}
-      state('Connected',true);return;
-    }
-    if(run[field]||run.toggling.has(key))return;
-    run.toggling.add(key);el(key).disabled=true;
-    try {
-      const stream=await navigator.mediaDevices.getUserMedia(key==='camera'?{video:cameraSettings,audio:false}:{audio:micSettings,video:false});
-      if(current!==run || !choices[key])stopTracks(stream);
-      else if(key==='camera')await camera(run,stream);else await mic(run,stream);
-    }catch{choices[key]=false;notice(c.permission);}
-    finally{run.toggling.delete(key);el(key).disabled=false;if(current===run)state('Connected',true);}
   }
   async function toolCalls(run,calls){
     const responses=[];
@@ -291,7 +351,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
           currentInstruction:view.steps[view.selected-1]};
       }else if(call.name==='view_status'){
         const age=run.frameAt?Math.round(performance.now()-run.frameAt):null;
-        result={cameraVisible:!!run.camera && age!==null && age<2400,frameAgeMs:age};
+        result={cameraVisible:!!inputs.camera.stream && age!==null && age<2400,frameAgeMs:age};
       }else if(call.name==='practice_action'){
         const view=context(), args=call.args||{};
         const utterance=performance.now()-run.heardAt<15000?run.heard:'';
@@ -306,17 +366,6 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
       responses.push({id:call.id,name:call.name,response:result});
     }
     if(responses.length)send(run,{toolResponse:{functionResponses:responses}});
-  }
-  async function activateDevices(run){
-    lockDevices(true);
-    try{await devices(run);}catch{
-      if(current!==run)return;
-      stopMic(run);stopCamera(run);choices.microphone=false;choices.camera=false;
-      notice(c.permission);
-    }
-    if(current!==run)return;
-    lockDevices(false);state('Connected',true);frame(run);
-    run.frameTimer=setInterval(()=>frame(run),1050);
   }
   async function packet(run,raw){
     if(current!==run)return;
@@ -333,7 +382,8 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
         introduced=send(run,{realtimeInput:{text:'Start our session with a single short spoken sentence in '+language+
           ' introducing the current step and inviting a question. Keep my place. For later answers use my selected language, or match my speech in automatic mode.'}});
       }
-      outputState();activateDevices(run).catch(()=>{if(current===run)notice(c.permission);});return;
+      outputState();frame(run);
+      run.frameTimer=setInterval(()=>frame(run),1050);return;
     }
     const update=msg.sessionResumptionUpdate;
     if(update?.resumable && update.newHandle)handle=update.newHandle;
@@ -380,13 +430,17 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   }
   async function begin(auto=false) {
     if(closed||current||Date.now()<retryUntil)return;
+    if(!auto && !devicesChosen){
+      devicesChosen=true;
+      enableInput('camera');enableInput('microphone');
+    }
     if(!supported()){notice(c.secure);return;}
     if(!auto)automaticRetries=0;
     const run={abort:new AbortController(),ready:false,newInput:true,newAnswer:true,caption:'',heard:'',heardAt:0,frameAt:0,
-      chunks:[],answered:new Set(),cancelled:new Set(),toggling:new Set()};
+      chunks:[],answered:new Set(),cancelled:new Set()};
     current=run;state('Connecting');notice(c.connecting+' · Google Live');
     try{
-      unlock();run.audio=audio;run.sound=sound;
+      unlock();run.sound=sound;
       if(current!==run)return;
       const response=await fetch('/api/learner/live/token',{method:'POST',cache:'no-store',signal:run.abort.signal,
         headers:{'Content-Type':'application/json'},body:JSON.stringify({context:context(),...(handle?{handle}:{})})});
@@ -443,5 +497,5 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   });
   dialog.addEventListener('cancel',e=>{e.preventDefault();end();});dialog.addEventListener('close',end);
   signal?.addEventListener('abort',end,{once:true});window.addEventListener('pagehide',end,{once:true});
-  refreshStep();state('Offline');dialog.showModal();el('start').focus();return finished;
+  refreshStep();state('Offline');dialog.showModal();dialog.querySelector('#klv-title').focus({preventScroll:true});return finished;
 }

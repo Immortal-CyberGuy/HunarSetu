@@ -1,5 +1,11 @@
 # Kram Studio · Live visual coaching and YouTube lessons
 
+## Live input verification
+
+- Camera and microphone controls request the chosen device immediately. Both work locally before starting Google Live. Closing the panel releases the media tracks.
+- Chrome on the presenter’s Windows laptop received moving 640 × 480 video in both physical-device checks. The checks counted 2,560 and 2,240 microphone samples, blocked outbound media and verified that the tracks ended. A separate browser regression verified permission recovery, busy and missing devices, and uninterrupted microphone packets when speaker playback was suspended. To repeat in a local Chrome installation with Playwright available, set `KRAM_LOCAL_DEVICES=1` and run `node tests/live-local-devices.cjs`.
+- The separate Google test used a generated camera image and the recorded Hindi question “मैं कहाँ तक पहुँचा था?” The coach answered the checkpoint question aloud and identified the blue circle on the left and the red square on the right in Hindi. To repeat with the configured Google credential and Playwright, set `KRAM_TEST_CHART=1` and run `node tests/live-coach-hindi-cloud.cjs`.
+
 ## Learner studio revision
 
 | Work | Status |

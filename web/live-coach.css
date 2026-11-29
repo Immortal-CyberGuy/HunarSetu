@@ -39,3 +39,53 @@
 .kram-live-dialog [data-live=replay]:not(:disabled){background:#ffbd86;color:#20231e;border-color:#ffbd86}
 @media(max-width:650px){.klv-language{margin-inline:12px}}
 .klv-speech audio{display:block;width:100%;max-width:100%;height:36px;margin-block-start:6px}
+
+/* Keep the camera preview, switches and permission results together as the panel scrolls. */
+.klv-devices {
+  display: grid;
+  align-content: start;
+  align-self: start;
+  gap: .65rem;
+  min-width: 0;
+}
+.klv-devices .klv-view { width: 100%; }
+.klv-devices .klv-row { gap: .5rem; }
+.klv-device-feedback {
+  display: grid;
+  gap: .4rem;
+}
+.klv-device-feedback:not(:has(> :not([hidden]))) { display: none; }
+.klv-foot { justify-content: flex-end; }
+.klv-device-feedback > :not([hidden]) {
+  margin-block-end: .55rem;
+}
+.klv-device-feedback [data-live="meter-wrap"] {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .35rem .75rem;
+  color: #e8e6d6;
+  font-size: .9rem;
+}
+.klv-device-feedback meter {
+  width: min(8rem, 100%);
+  height: 1rem;
+  accent-color: #bdd795;
+}
+.klv-device-feedback p {
+  padding: .55rem .8rem;
+  border-inline-start: 3px solid #ffc08c;
+  border-radius: .25rem;
+  background: #38392f;
+  color: #fff4e3;
+  overflow-wrap: anywhere;
+}
+#kram-live-dialog button:is([data-live="camera"], [data-live="microphone"])[aria-pressed="true"] {
+  background: #394734;
+  border-color: #a8be91;
+}
+.klv-hud { flex-wrap: wrap; gap: .25rem .75rem; }
+.klv-foot button { max-width: 100%; white-space: normal; }
+@media (max-width: 650px) {
+  .klv-view { min-height: clamp(9rem, 42vw, 13rem); }
+}

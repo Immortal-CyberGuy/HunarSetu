@@ -83,11 +83,18 @@ function serve() {
     const open=async()=>{await page.locator('#open').click();await page.locator('#kram-live-dialog').waitFor();};
     const until=async check=>{for(const deadline=Date.now()+35000;Date.now()<deadline;){if(check())return;await new Promise(res=>setTimeout(res,80));}throw Error('Timed out waiting for protocol message: '+JSON.stringify({tickets:tickets.length,packets:packets.slice(-3).map(p=>Object.keys(p.realtimeInput||p)),notice:await control('notice').textContent(),state:await control('connection').textContent(),tracks:await page.evaluate(()=>window.deviceTracks.map(t=>[t.kind,t.readyState,t.muted])),audio:await page.evaluate(()=>window.testAudioContexts.map(c=>[c.state,c.currentTime,c.sampleRate])),errors}));};
     await page.goto(base);await page.waitForFunction(()=>window.ready);
-    await open();await control('start').click();await page.getByText(/needs a Gemini API key/).waitFor();
+    await open();
+    for(const name of ['microphone','camera']) assert.equal(await control(name).getAttribute('aria-pressed'),'false');
     assert.equal(await page.evaluate(()=>window.deviceTracks.length),0);
+    await control('start').click();await page.getByText(/needs a Gemini API key/).waitFor();
+    await page.waitForFunction(()=>document.querySelector('video').videoWidth>0 &&
+      ['microphone','camera'].every(name=>document.querySelector('[data-live='+name+']').getAttribute('aria-pressed')==='true'));
+    assert.equal(packets.length,0,'Local preview must never transmit before a provider is ready.');
+    const previewTracks=await page.evaluate(()=>window.deviceTracks.length);
     keyless=false;await control('language').selectOption('hi');await control('start').click();
     await until(()=>packets.some(p=>p.realtimeInput?.video)&&packets.some(p=>p.realtimeInput?.audio));console.log('Browser transmitted microphone PCM and JPEG frames.');
     assert.ok(packets.some(p=>p.realtimeInput?.audio?.mimeType==='audio/pcm;rate=16000'));
+    assert.equal(await page.evaluate(()=>window.deviceTracks.length),previewTracks,'Connecting must reuse the live preview tracks.');
     assert.equal(tickets.at(-1).context.language,'hi');
     assert.equal(packets.filter(p=>p.realtimeInput?.text?.includes('in Hindi introducing')).length,1);
     await control('camera').click();
@@ -142,6 +149,6 @@ function serve() {
     assert.equal(await control('camera').getAttribute('aria-pressed'),'false');
     assert.equal(await control('microphone').getAttribute('aria-pressed'),'true');
     await control('end').click();
-    assert.deepEqual(errors,[]);console.log('PASS: keyless start, actual browser PCM/JPEG streaming, camera mute/cleanup, grounded commands, captions, interruption, resumption, 429 and mobile dialog.');
+    assert.deepEqual(errors,[]);console.log('PASS: keyless preview, browser PCM/JPEG streaming, camera mute/cleanup, grounded commands, captions, interruption, resumption, 429 and mobile dialog.');
   }finally{server.closeAllConnections?.();await browser?.close();await new Promise(resolve=>server.close(resolve));}
 })().catch(e=>{console.error(e);process.exitCode=1;});
