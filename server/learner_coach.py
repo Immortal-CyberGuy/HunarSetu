@@ -29,6 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_valida
 from starlette.requests import ClientDisconnect
 
 DEFAULT_MODEL = "gemini-3.5-flash-lite"
+SPEECH_MODELS = ("gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts")
 MAX_AUDIO = 16_000 * 2 * 15 + 4096
 MAX_BODY = ((MAX_AUDIO + 2) // 3) * 4 + 40_000
 MAX_STEP_SECONDS = 180
@@ -265,12 +266,26 @@ def interpret(payload, key, model):
 
 
 def synthesize(text, key, language="en"):
-    payload = {"model": "gemini-3.8-flash-tts", "store": False,
+    payload = {"store": False,
                "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
                           "annotations": [{"type": "speech_metadata", "style": f"Speak in {language} with a warm, patient, clear teaching voice."}]}]}],
                "response_format": {"type": "audio", "mime_type": "audio/wav", "sample_rate": 24000},
                "generation_config": {"speech_config": [{"voice": "Kore"}]}}
-    data = google_json("https://generativelanguage.googleapis.com/v1beta/interactions", payload, key, 54 if len(text) > 450 else 28, 15_500_000)
+    # Quota and availability can differ by model. Both routes receive the exact
+    # same script and speech metadata, and share a single request time budget.
+    deadline = time.monotonic() + (54 if len(text) > 450 else 28)
+    for model in SPEECH_MODELS:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise problem(504, "provider_timeout", "Google took too long to generate this reply.")
+        try:
+            data = google_json("https://generativelanguage.googleapis.com/v1beta/interactions",
+                               {**payload, "model": model}, key, remaining, 15_500_000)
+            break
+        except HTTPException as exc:
+            if model == SPEECH_MODELS[-1] or exc.detail["code"] not in (
+                    "provider_busy", "model_unavailable", "provider_error"):
+                raise
     try:
         block = next(item for step in data["steps"] if step["type"] == "model_output"
                      for item in step["content"] if item["type"] == "audio")
@@ -511,6 +526,7 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
     recent = deque()
     speech_slots = asyncio.Semaphore(2)
     tickets = {}
+    active_tickets = set()
     voice_calls = deque()
     public_clips = OrderedDict()
     pending_clips = {}
@@ -553,12 +569,12 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
             except (FileNotFoundError, KeyError):
                 # Other languages can still use the provider's localized reply.
                 pass
-            if (action not in ("translate", "done", "undo", "next", "pause")
+            if (action not in ("translate", "done", "undo", "next")
                     and reply["language"].lower().split("-")[0] != language.lower().split("-")[0]):
                 step = LessonStep(language=language, sourceLanguage=reply["language"], instruction=reply["reply"])
                 translated = await asyncio.to_thread(prepare_step, step, key, model, provider)
                 reply.update(reply=translated["translation"], language=language)
-            if action not in ("done", "undo", "next", "pause"):
+            if action not in ("done", "undo", "next"):
                 reply["speechToken"] = voice_ticket(reply["reply"], reply["language"])
             return reply
 
@@ -579,15 +595,20 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
     @router.post("/api/learner/speech/{token}")
     async def speak(token: str, request: Request):
         require_studio_origin(request)
-        if speech_slots.locked():
-            raise problem(429, "busy", "The coach voice is busy.")
         if token not in tickets:
             raise problem(404, "voice_expired", "This spoken reply has expired.")
+        if speech_slots.locked() or token in active_tickets:
+            raise problem(429, "busy", "The coach voice is busy.")
         async with speech_slots:
             check_rate(voice_calls, 24)
-            script, language = tickets.pop(token)
-            content = await asyncio.to_thread(speech_provider, script, key, language)
-            return wav_response(content)
+            script, language = tickets[token]
+            active_tickets.add(token)
+            try:
+                content = await asyncio.to_thread(speech_provider, script, key, language)
+                tickets.pop(token, None)
+                return wav_response(content)
+            finally:
+                active_tickets.discard(token)
 
     async def render_public(clip_key):
         nonlocal cache_size

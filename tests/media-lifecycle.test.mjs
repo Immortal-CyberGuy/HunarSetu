@@ -141,3 +141,56 @@ test('voice negotiation ignores stale results and bounds cold loading while olde
   cold.emit({type:'ready'});assert.equal(voice.ready,false);
   voice.stop();assert.equal(deadlines.size,0);
 });
+
+test('a user tap unlocks one player for delayed API audio and never records the silent primer as heard', async t => {
+  const created = [];
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'Audio');
+  class Media {
+    constructor() { created.push(this); this.currentTime = 0; this.starts = []; }
+    async play() { this.starts.push(this.src); }
+    pause() {}
+    load() {}
+    removeAttribute() { this.src = ''; }
+  }
+  Object.defineProperty(globalThis, 'Audio', {configurable:true, value:Media});
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'Audio', original);
+    else delete globalThis.Audio;
+  });
+
+  const player = new Playback();
+  let heard = 0;
+  player.unlock();
+  const media = created[0];
+  assert.match(media.starts[0], /^data:audio\/wav;base64,/);
+  player.stop(); // Starting or resuming practice cancels old work.
+  await Promise.resolve();
+  assert.equal(media.onplaying, undefined);
+  assert.equal(heard, 0);
+
+  const clip = new Blob(['server reply'], {type:'audio/wav'});
+  const first = player.sequence([clip], () => heard++);
+  player.unlock();
+  assert.equal(created.length, 1);
+  assert.equal(media.starts.length, 2);
+  assert.match(media.starts[1], /^blob:/);
+  media.onplaying();
+  assert.equal(heard, 1);
+  player.stop();
+  assert.equal(await first, false);
+
+  const second = player.sequence([clip], () => heard++);
+  assert.equal(created.length, 1);
+  media.onplaying(); media.onended();
+  assert.equal(await second, true);
+  assert.equal(heard, 2);
+
+  // A decoder can end a clip without ever producing a playing event.
+  const failed = assert.rejects(player.sequence([clip], () => heard++), /Audio did not start/);
+  media.onended();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(created.length, 2);
+  created[1].onended();
+  await failed;
+  assert.equal(heard, 2);
+});

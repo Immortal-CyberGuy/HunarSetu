@@ -1,5 +1,11 @@
 # Release evidence
 
+## Spoken replies and readable transcript · 29 November 2026
+
+Using the existing Google key, the restarted service produced a 3.16-second Hindi lesson instruction and a 3.56-second response to a new Hindi question. Both were mono 24 kHz WAVs with nonzero speech peaks above 27,000 on a 16-bit scale. In a fresh Chrome session with gesture-required autoplay, the practice instruction, an English answer, and its replay all reached the native media element’s ended event. The page displayed the provider’s exact answer. Replay reused the first answer’s audio and made no second interpretation or synthesis request.
+
+If Google’s primary voice is unavailable, the backend can attempt a second Google voice model. A failed synthesis leaves the reply token available for a retry until it expires. The learner can read the latest reply while speech is pending or unavailable. [Learner practice screenshot](../evidence/learner-reply.png).
+
 ## Conversational completion and read-ahead · 29 November 2026
 
 The running Gemini service interpreted six learner turns correctly. A synthetic Hindi recording of “मैंने यह कर लिया” and a typed Roman Hindi report each authorized immediate completion. While a question was pending, “हाँ, लेकिन फिर से सुनाओ” requested replay, “अभी पूरा नहीं हुआ, बस अगला चरण सुनाओ” requested navigation, and “जी, इसे पूरा मान लीजिए” accepted completion. A question about knot count produced an answer. A fresh Chrome session using the real provider completed step 1, previewed step 3, then replayed step 3. The progress panel continued to show step 1 as the last confirmed step.

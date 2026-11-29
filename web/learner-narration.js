@@ -12,7 +12,13 @@ async function request(path, body, signal, audio, timeoutMs) {
     const options={method:'POST',signal:controller.signal,cache:'no-store'};
     if(body){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(body);}
     const res=await fetch(path,options);
-    if(!res.ok)throw new Error('voice-service-'+res.status);
+    if(!res.ok){
+      let code;
+      try{code=(await res.json()).detail?.code;}catch{}
+      const error=new Error(typeof code==='string'?code:'voice-service-'+res.status);
+      error.status=res.status;
+      throw error;
+    }
     if(!audio)return await res.json();
     const clip=await res.blob();
     if(!clip.size||clip.size>12*1024*1024||!clip.type.startsWith('audio/'))throw new Error('voice-format');

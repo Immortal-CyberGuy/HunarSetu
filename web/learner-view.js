@@ -5,6 +5,12 @@ import {phrases} from './learner-phrases.js';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 
 const en = {
+  replyHeading: "Talim’s reply",
+  replyEmpty: "Your coach’s reply will appear here.",
+  listenReply: "Listen to reply",
+  speechQuota: "The speech service has reached its limit. You can read the reply here and try listening later.",
+  allowPlayback: "Tap Listen to reply to allow audio in this browser.",
+  expiredReply: "This reply’s audio has expired. Ask the question again to hear a fresh reply.",
   micError:"Allow microphone access and try again. You can also type a question or use the practice buttons.",
   micStalled:"Your microphone opened, but no audio data arrived. Reconnect it and choose Enable microphone, or type your question.",
   serviceError:"Voice recognition is unavailable. Type your question or use the practice buttons.",
@@ -40,6 +46,12 @@ const en = {
   undo:"Undo a confirmation"
 };
 const hi = {
+  replyHeading: "तालीम का जवाब",
+  replyEmpty: "साथी का जवाब यहाँ दिखेगा।",
+  listenReply: "जवाब सुनें",
+  speechQuota: "आवाज़ सेवा की सीमा पूरी हो गई है। जवाब यहाँ पढ़ें या कुछ देर बाद सुनें।",
+  allowPlayback: "इस ब्राउज़र में आवाज़ चलाने के लिए ‘जवाब सुनें’ दबाएँ।",
+  expiredReply: "इस जवाब का ऑडियो अब उपलब्ध नहीं है। इसे सुनने के लिए फिर से सवाल पूछें।",
   micError:"माइक इस्तेमाल करने की अनुमति देकर फिर कोशिश करें। आप सवाल लिख सकते हैं या अभ्यास के बटन इस्तेमाल कर सकते हैं।",
   micStalled:"माइक खुला, लेकिन उससे आवाज़ नहीं आई। माइक फिर जोड़कर चालू करें या सवाल लिखें।",
   serviceError:"बोली पहचानने की सेवा अभी उपलब्ध नहीं है। सवाल लिखें या अभ्यास के बटन इस्तेमाल करें।",
@@ -137,9 +149,12 @@ export function coachConversation(view, language, turn, disabled, heard, reply, 
   const c=learnerText(language), blocked=disabled?' disabled':'';
   const translation=view.translation || writtenCaption;
   return '<section class="learner-coach" aria-labelledby="coach-heading"><div class="coach-heading"><span class="coach-glyph" aria-hidden="true">'+icon('audio-lines')+'</span><h2 id="coach-heading">'+c.ask+'</h2></div>'+
+    '<div class="coach-messages" role="region" aria-labelledby="coach-reply-heading"><div class="coach-reply-head"><h3 id="coach-reply-heading">'+c.replyHeading+'</h3>'+
+    (view.canListenReply?'<button type="button" class="coach-listen-reply" data-action="listen-reply"'+(view.replyBusy?' disabled':'')+'>'+icon('headphones')+escape(c.listenReply)+'</button>':'')+'</div>'+
+    '<p class="statusline" id="response" dir="auto" lang="'+escape(view.responseLanguage||language)+'">'+escape(reply)+'</p><p class="reply-placeholder"'+(reply?' hidden':'')+'>'+escape(c.replyEmpty)+'</p></div>'+
     '<div class="coach-translation-wrap"><h3>'+c.translated+(translationLanguage?' · '+escape(languageLabel(translationLanguage,language)):'')+'</h3>'+
     '<p id="coach-translation" dir="auto" '+(translationLanguage&&translationLanguage!=='auto'?'lang="'+escape(translationLanguage)+'"':'')+'>'+escape(translation)+'</p></div>'+
-    '<div class="coach-messages"><span id="heard" dir="auto">'+(heard?escape(c.question+' · '+heard):'')+'</span><p class="statusline" id="response" dir="auto">'+escape(reply)+'</p></div>'+
+    '<span id="heard" class="coach-heard" dir="auto">'+(heard?escape(c.question+' · '+heard):'')+'</span>'+
     '<form class="coach-form" id="coach-form" data-turn="'+escape(turn)+'"><label for="coach-question">'+c.question+'</label>'+
     '<div class="coach-input"><input type="text" id="coach-question" name="question" maxlength="500" autocomplete="off" dir="auto" placeholder="'+c.askPlaceholder+'"'+blocked+'><button type="submit"'+blocked+'>'+c.send+'</button></div></form>'+
     '<div class="coach-prompts">'+(suggested?'<button type="button" data-coach-example="'+escape(suggested)+'"'+blocked+'>'+escape(suggested)+'</button>':'')+'<button type="button" data-coach-translate'+blocked+'>'+c.translate+'</button><button type="button" data-coach-explain'+blocked+'>'+c.explain+'</button></div></section>';

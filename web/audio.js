@@ -3,19 +3,35 @@ import {MAX_VIDEO_BYTES as MAX_MEDIA_BYTES, validateVideoClip} from './transfer.
 import {TurnAudio} from './speech-repair.js';
 import {UtteranceCapture} from './utterance-capture.js';
 
+// Five milliseconds of silence let a tap authorize the same element that will play the API reply.
+const gestureSilence = 'data:audio/wav;base64,UklGRnQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YVAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==';
+
 export class Playback {
   constructor() {
     this.active = null;
     this.media = null;
+    this.gestureMedia = null;
     this.epoch = 0;
+  }
+  unlock() {
+    if (this.active || this.gestureMedia) return;
+    const media = this.media || new Audio();
+    this.media = media;
+    this.gestureMedia = media;
+    media.src = gestureSilence;
+    const allowRetry = () => {
+      if (this.gestureMedia === media && media.src === gestureSilence) this.gestureMedia = null;
+    };
+    try { media.play().catch(allowRetry); }
+    catch { allowRetry(); }
   }
   stop() {
     this.epoch++;
     if (this.active) this.active();
-    else if (this.media) {
+    else if (this.media && this.media.src !== gestureSilence) {
       this.media.removeAttribute('src');
       this.media.load();
-      this.media = null;
+      if (this.media !== this.gestureMedia) this.media = null;
     }
   }
   async sequence(parts, onStarted) {
@@ -53,7 +69,8 @@ export class Playback {
         media.onprogress = media.onloadedmetadata = media.oncanplay = null;
         if (!value || isBlob) {
           media.pause(); media.removeAttribute('src'); media.load();
-          if (!value) this.media = null;
+          if (error && this.gestureMedia === media) this.gestureMedia = null;
+          if (!value && media !== this.gestureMedia) this.media = null;
         }
         if (isBlob) URL.revokeObjectURL(url);
         if (this.active === cancel) this.active = null;
@@ -87,7 +104,7 @@ export class Playback {
       this.active = cancel;
       media.onprogress = media.onloadedmetadata = media.oncanplay = checkLoading;
       media.ontimeupdate = () => {if(started && media.currentTime !== progressTime) checkRunning();};
-      media.onended = () => finish(started);
+      media.onended = () => { if (started) finish(true); else startTimedOut(); };
       media.onerror = () => finish(false,new Error('Unable to play this audio.'));
       media.onplaying = () => {
         if (started) return;

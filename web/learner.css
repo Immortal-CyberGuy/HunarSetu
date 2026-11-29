@@ -479,12 +479,18 @@ body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .v
 .coach-prompts { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .65rem; }
 .coach-prompts button { border-color:#bac7b2; color:#2d4732; background:transparent; min-height:2.5rem; font-size:.86rem; }
 .coach-prompts button:hover:enabled { background:#d9e2d0; }
-.coach-translation-wrap,.coach-messages { margin-top:.8rem; padding:.72rem .85rem; background:#fafbf4; border-radius:.55rem; overflow-wrap:anywhere; }
+.coach-translation-wrap { margin-top:.8rem; padding:.72rem .85rem; background:#fafbf4; border-radius:.55rem; overflow-wrap:anywhere; }
 .coach-translation-wrap h3 { font:650 .83rem/1.4 var(--sans); color:#425447; margin-bottom:.25rem; }
-.coach-translation-wrap:has(#coach-translation:empty),.coach-messages:not(:has(#response:not(:empty),#heard:not(:empty))) {display:none}
-.coach-messages .statusline { min-height:0; color:#20362a; line-height:1.55; }
-.coach-messages #heard { display:block; color:#555f53; font-size:.88rem; }
-.coach-messages #heard:not(:empty)+#response:not(:empty) { margin-top:.35rem; }
+.coach-translation-wrap:has(#coach-translation:empty) { display:none; }
+.coach-messages { margin-top:1rem; padding:.85rem 1rem; background:#fffdf5; border:1px solid #becbb6; border-inline-start:4px solid #426347; border-radius:.6rem; overflow-wrap:anywhere; }
+.coach-reply-head { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:.4rem .8rem; }
+.coach-reply-head h3 { color:#31543f; font:700 .91rem/1.45 var(--sans); margin:0; }
+.coach-listen-reply { min-height:2.75rem; padding:.35rem .72rem; font-size:.85rem; }
+.coach-messages .statusline,.coach-messages .reply-placeholder { margin:.35rem 0 0; min-height:0; color:#20362a; font-size:1.02rem; line-height:1.55; white-space:pre-wrap; }
+.coach-messages .reply-placeholder { color:#535e50; font-size:.9rem; }
+.coach-messages .statusline:empty,.coach-heard:empty { display:none; }
+.learner-coach #heard { display:block; color:#495647; margin-top:.8rem; font-size:.9rem; overflow-wrap:anywhere; }
+.learner-coach #heard:empty { display:none; }
 .learner-practice+.learner-settings { margin-top: 1.05rem; }
 .learner-settings { border-top: 3px solid #a96b42; }
 .coach-settings { display:grid; grid-template-columns:minmax(11.5rem,.73fr) minmax(0,1.27fr); align-items:start; gap:clamp(1rem,3vw,2.5rem); }

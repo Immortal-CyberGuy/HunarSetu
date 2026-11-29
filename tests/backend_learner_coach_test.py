@@ -1,8 +1,10 @@
+import asyncio
 import base64
 import io
 import json
 import os
 import tempfile
+import threading
 import unittest
 import wave
 from pathlib import Path
@@ -204,6 +206,43 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
         _, accepted = await self.post(app, {"text":"yes", "context":dict(self.context,awaitingConfirmation=True)})
         self.assertNotIn("speechToken", accepted)
 
+    async def test_private_reply_speech_ticket_survives_temporary_quota_failure(self):
+        app = self.app()
+        line = "पहले दो लाल गाँठें बाँधें।"
+        self.provider.return_value = dict(output("answer", "Which colour?", line), language="hi")
+        _, reply = await self.post(app, {"replyLanguage":"hi", "text":"Which colour?"})
+        endpoint = "/api/learner/speech/" + reply["speechToken"]
+        self.speaker.side_effect = [coach.problem(429, "provider_busy", "Try again shortly."), b"fixture-wav"]
+        failed, body = await call(app, "POST", endpoint)
+        self.assertEqual((failed, json.loads(body)["detail"]["code"]), (429, "provider_busy"))
+        self.assertEqual(await call(app, "POST", endpoint), (200, b"fixture-wav"))
+        self.assertEqual((await call(app, "POST", endpoint))[0], 404)
+        self.assertEqual(self.provider.call_count, 1)
+        self.assertEqual([args.args[0] for args in self.speaker.call_args_list], [line, line])
+
+    async def test_concurrent_replays_of_one_reply_only_synthesize_it_once(self):
+        app = self.app()
+        _, reply = await self.post(app)
+        endpoint = "/api/learner/speech/" + reply["speechToken"]
+        entered, release = threading.Event(), threading.Event()
+
+        def hold_synthesis(*_):
+            entered.set()
+            if not release.wait(10):
+                raise RuntimeError("Test did not release speech request.")
+            return b"one.wav"
+
+        self.speaker.side_effect = hold_synthesis
+        first = asyncio.create_task(call(app, "POST", endpoint))
+        try:
+            self.assertTrue(await asyncio.to_thread(entered.wait, 10))
+            self.assertEqual((await call(app, "POST", endpoint))[0], 429)
+            self.assertEqual(self.speaker.call_count, 1)
+        finally:
+            release.set()
+        self.assertEqual(await first, (200, b"one.wav"))
+        self.assertEqual((await call(app, "POST", endpoint))[0], 404)
+
     def test_google_tts_requests_verbatim_stateless_wav(self):
         wav = io.BytesIO()
         with wave.open(wav, "wb") as handle:
@@ -215,6 +254,22 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
             payload = google.call_args.args[1]
             self.assertFalse(payload["store"])
             self.assertEqual(payload["input"][0]["content"][0]["text"], "तीन गाँठें")
+        # A per-model quota must not silence the same approved text on the alternate voice model.
+        busy = coach.problem(429, "provider_busy", "Quota exhausted")
+        with patch("server.learner_coach.google_json", side_effect=[busy, output]) as google:
+            self.assertEqual(coach.synthesize("तीन गाँठें", "fake-key", "hi"), wav.getvalue())
+            requests = [entry.args[1] for entry in google.call_args_list]
+            self.assertEqual([req["model"] for req in requests],
+                             ["gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"])
+            self.assertEqual(requests[0]["input"], requests[1]["input"])
+            self.assertEqual(requests[1]["input"][0]["content"][0]["text"], "तीन गाँठें")
+            self.assertTrue(all(not req["store"] for req in requests))
+        denied = coach.problem(503, "credential_rejected", "Key rejected")
+        with patch("server.learner_coach.google_json", side_effect=denied) as google:
+            with self.assertRaises(HTTPException) as failure:
+                coach.synthesize("तीन गाँठें", "fake-key", "hi")
+            self.assertEqual(failure.exception.detail["code"], "credential_rejected")
+            self.assertEqual(google.call_count, 1)
         with patch("server.learner_coach.google_json", return_value={"steps":[]}), self.assertRaises(HTTPException):
             coach.synthesize("hi", "fake-key")
 
