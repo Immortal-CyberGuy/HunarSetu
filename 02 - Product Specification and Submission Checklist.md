@@ -20,7 +20,7 @@ API-only learner verification passed 42 JavaScript and 46 backend tests. The pro
 
 **28 November 2026 · Teacher recording and conversational practice.** Open [the recorder](http://127.0.0.1:3000/#teacher). One continuous recording or upload becomes up to six editable practice steps. A teacher can publish the original voice and share the reviewed lesson. The learner can make ordinary English and Hindi requests, clarify uncertain completion, and select the listening language during practice. The local pitch PDF reflects this workflow. The existing demo MP4 predates it and needs a new recording before submission. [Release evidence](docs/validation.md).
 
-**Previous checkpoint:** 27 November 2026 · **Current checkpoint:** P5 · local release ready; P6 · awaiting publication. Open http://127.0.0.1:3000/. The studio redesign is built. See the studio and release validation reports for current test results. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. On a failed mid-practice save, the learner can explicitly continue from the last durable checkpoint in temporary storage. P10 awaits a workshop pilot.
+**29 November 2026 · W12 complete.** The code and [project handoff](PROJECT_HANDOFF.md) are public. A clean Linux runner built the app without credentials, opened the learner home and exercised the bundled speech tools. Next are W13, the current YouTube demo, and W14, the dashboard submission. The workshop pilot is still pending. [Verified build](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367)
 
 [Open the detailed Product Requirements Document](./03%20-%20Talim%20Saathi%20Product%20Requirements%20Document.md) for the approved planning baseline, screens, voice and data contracts, technology choices, acceptance cases, deployment and dependency graph. [Hackathon scope and status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md) holds the event context. This parent owns delivery status, decisions, blockers, evidence and submission links.
 
@@ -37,7 +37,7 @@ API-only learner verification passed 42 JavaScript and 46 backend tests. The pro
 | W09 | P3 · Failure handling | W05, W06, W07 | Verified in targeted cases | Tested denied microphone and storage, writer conflict, failed media, and a quota failure during practice. Explicit temporary continuation preserved the last saved checkpoint. Reopening restored the durable one-confirmed/two-played state. See [release validation](docs/validation.md). |
 | W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | See [release validation](docs/validation.md) for current JavaScript and Python suite counts. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
 | W11 | P4 · Impact evidence and launch narrative | W01, W06 | Engineering evidence ready; pilot pending | Software recovery proven with recorded input. Real apprentice comparison, physical observation and market adoption remain prospective. |
-| W12 | P5 · Public release candidate | W10 | Local release ready; public CI pending | Local Git source and localhost preview ready. Public repo and actual clean-container CI remain open. |
+| W12 | P5 · Public release candidate | W10 | Complete | Public [source revision](https://github.com/Immortal-CyberGuy/talim_sathi/commit/f58087c709d090fffd2b6d387d6872532b9020f4) and [successful Linux Docker verification](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367). |
 | W13 | P5 · Publish video and export deck | W11, W12 | Local assets verified; YouTube and state pending | Searchable release/Talim-Saathi-Pitch.pdf: 7 pages, 78,819 bytes. release/Talim-Saathi-Demo.mp4: 51.669 s, H.264/AAC, synthesized microphone identified. |
 | W14 | P6 · Verify and submit | W12, W13 | Awaiting team account | No public URLs or portal verification. One-time final submission requires team account and actual base state. |
 
@@ -83,7 +83,7 @@ API-only learner verification passed 42 JavaScript and 46 backend tests. The pro
 
 - **Final local code checkpoint** — bbe6cb648aa5. Source, tests, local MP4 and PDF are committed. Public releases pending.
 
-- **P5 · local release ready; P6 · awaiting publication** — Open http://127.0.0.1:3000/. The studio redesign is built. See the studio and release validation reports for current test results. Release PDF and MP4 verified. Resume at W12 public Docker CI, then W13 YouTube and W14 dashboard. See docs/handoff.md. P7–P9 workshop features are present. Master recordings and cross-device lesson links are implemented. On a failed mid-practice save, the learner can explicitly continue from the last durable checkpoint in temporary storage. P10 awaits a workshop pilot.
+- **P5 · public release verified.** The [Linux run](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367) built and started the app on port 3000 without a key, checked both bundled audio files and exercised the model in the release image. W13 and W14 cover the demo and portal submission.
 
 - **P4 · integrated release tests passed** — The recorded-input real browser and Vosk flow passed 4 confirmations, reopen, status and repeat. 13 core tests, 9 backend tests and two Chromium suites passed. The human learner comparison and OS-level Docker engine check remain open. See docs/validation.md. Next: local Git checkpoint and review release artifacts.
 
@@ -228,11 +228,11 @@ Shubham owns all tasks. Another person's clean install is a useful optional chec
 
 ### Public GitHub repository
 
-- [ ] Set the repository to public and open it while signed out.
+- [x] Verified public access to the repository and the published handoff through the GitHub API without credentials.
 - [ ] Include substantive original code written during the hackathon. Scaler asks for about 300 lines or more. Review the actual implementation and its commit history.
-- [ ] Put docker-compose.yml at the repository root and publish an application port. Document the exact browser URL. The mapped port must open the app's main screen.
+- [x] The root Compose file maps host port 3000 to the learner app. [Startup and response checks](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367) passed.
 - [ ] From a fresh clone, run `docker compose up` with no .env file and no secret keys. Verify the main screen and test the core voice flow. If an optional feature needs a key, identify it and show a clear “key not set” message.
-- [ ] If environment variables are used, provide .env.example listing each one with placeholder values. Inspect tracked files for real keys before making the repository public.
+- [x] The public checkout includes a blank-key .env.example. A pre-publication scan covered tracked history and configured credential values.
 - [ ] In the README, include prerequisites, startup command, port, microphone permission, supported browser/languages, first-build downloads, known limitations, and the group-four/group-five reviewer test. Verify these instructions against the public version.
 
 ### YouTube demonstration
@@ -275,8 +275,8 @@ Fill these fields from the final submission and keep the evidence until the eval
 
 | Item | Enter before sign-off |
 |---|---|
-| Public GitHub repository and tested commit | [Public code and reviewer handoff](https://github.com/Immortal-CyberGuy/talim_sathi). The [verification history](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml) identifies the exact commit and check result. |
-| Clean-clone date, operating system, browser, command and mapped URL | Windows native startup and two real PCM fixture checks passed on 27 Nov at http://127.0.0.1:3000/. Compose v2.39.4 config validated. The [clean-checkout workflow](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml) records Linux Docker startup for each published revision. |
+| Public GitHub repository and tested commit | [Published source revision f58087c](https://github.com/Immortal-CyberGuy/talim_sathi/commit/f58087c709d090fffd2b6d387d6872532b9020f4) and [successful Docker check](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367). |
+| Clean-clone date, operating system, browser, command and mapped URL | 29 Nov 2026, clean GitHub-hosted Ubuntu runner, docker compose up --build --detach --wait. The workflow fetched the learner home and bundled audio on http://localhost:3000/. Local Windows browser checks are recorded in [validation](docs/validation.md). [Linux evidence](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367) |
 | Actual microphone languages tested and observed results | Synthesized EN and HI fixtures; English recovery commands passed. Hindi decoding was inconsistent. Native Chromium file-backed mic passed. A human speaker in the workshop remains untested. See server/SPEECH_TESTS.md. |
 | Confirmed recovery and correction test results | 10/10 tab-reopen checks, true decoder recovery 4/5 and repeat with 0 page errors. See evidence/voice-recovery.json and tests/BROWSER-RESULTS.md. |
 | YouTube URL, visibility and exact duration | Local file [demo](release/Talim-Saathi-Demo.mp4), 51.669 s, H.264/AAC. YouTube upload and signed-out visibility check pending. |
