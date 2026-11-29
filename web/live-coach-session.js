@@ -26,10 +26,11 @@ export function canApplyAction(args, context, utterance) {
   const heard=normalize(utterance), quoted=normalize(args.learner_words);
   if(!heard || !quoted || quoted.length<2 || !(' '+heard+' ').includes(' '+quoted+' ')) return false;
   if(args.action==='done') {
-    // A model selecting a positive substring of a negative or tentative statement cannot finish a step.
-    if(heard!==quoted) return false;
+    // Preserve sentence boundaries: a later correction or question can change the meaning of a quote.
+    const interpreted=textIntent(utterance);
+    if(/[?？؟]/u.test(utterance)) return false;
+    if(heard!==quoted && (interpreted!=='done' || textIntent(args.learner_words)!=='done')) return false;
     if(/^(?:y|yes|yeah|yep|yup|sure|ok|okay|right|correct|affirmative|absolutely|haan|han|ji|हाँ|हां|जी|ठीक|ঠিক|হ্যাঁ|ஆம்|ஆமாம்|ஆமா|సరే|అవును|हो|होय|હા|હાં|ಹೌದು|അതെ|ആം|ਹਾਂ|جی|ہاں)(?:\s+(?:please|जी|ji))?$/u.test(heard)) return false;
-    const interpreted=textIntent(heard);
     if(['yes','no','negative','checkNext','clarify','checkUndo','undo','next','repeat','pause','status','back','question','explain','translate'].includes(interpreted)) return false;
     if(/(?:\b(?:not|never|maybe|didn't|didn t|haven t|haven't|probably|whether|should|could|am i|did i|is it|if|no)\b|नहीं|नही|शायद|नको|नाही|இல்லை|இன்னும்|இல்ல|లేదు|కాదు|இருக்கா|ಇಲ್ಲ|ಇನ್ನೂ|ഇല്ല|ഇനിയും|নেই|না(?:\s|$)|নয়|હજુ|નથી|ਨਹੀਂ|نہیں|شاید)/u.test(heard)) return false;
   }

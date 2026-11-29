@@ -24,6 +24,17 @@ test('a bare affirmation cannot mark work done and skipped checkpoints can still
   assert.equal(canApplyAction({action:'done',step:1,learner_words:words},{...context,confirmed:1},words),true);
 });
 
+test('a quoted completion clause is usable only when the whole utterance also requests completion',()=>{
+  const done={action:'done',step:1,learner_words:'I finished this step'};
+  assert.equal(canApplyAction(done,context,'I finished this step. Please mark it complete.'),true);
+  for(const utterance of [
+    'I finished this step, but I am not sure I did it right.',
+    'I finished this step? Please mark it complete.',
+    'I finished this step. Tell me a joke.',
+    'Maybe I finished this step. Please mark it complete.',
+  ]) assert.equal(canApplyAction(done,context,utterance),false,utterance);
+});
+
 test('live context carries bounded instructor evidence and PCM is base64 encoded',()=>{
   const out=liveContext({...context,sources:[{evidence:'a'.repeat(1200),visualCue:'two corners',start:8}]});
   assert.equal(out.sources[0].evidence.length,900);

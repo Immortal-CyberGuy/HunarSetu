@@ -4,8 +4,8 @@ Kram Studio turns hands-on procedures into conversations. Start live voice-and-c
 
 ## Try the studio
 
-1. From the repository root run `docker compose up --build` and open [Kram Studio](http://localhost:3000/). The first build requires internet. The studio and manual practice open without credentials.
-2. **Import a tutorial** accepts an eligible public YouTube link, pasted transcript, or subtitle file. Review the extracted steps and their source moments, then save and practise. A saved tutorial and its checkpoint are local to this browser. Reopening the same input and lesson language reuses the saved course.
+1. From the repository root run `docker compose up --build` and open [Kram Studio](http://localhost:3000/). The first build requires internet. New learners start with **Fold a paper dart**. Returning learners see their saved lesson. The studio and manual practice open without credentials.
+2. **Import a tutorial** accepts an eligible public YouTube link, pasted transcript, or subtitle file. Choose **Try an example · Sow aubergine seeds** for a ready-to-use public tutorial. Review the extracted steps and their source moments, then save and practise. A saved tutorial and its checkpoint are local to this browser. Reopening the same input and lesson language reuses the saved course.
 3. **Start live coaching** opens the current lesson. After reviewing device permissions, start the session, hold your work in view and ask a question. Interrupt, ask for another language, or tell the coach when you finish a step. You can turn the camera and microphone off independently. Live coaching and public-video analysis require a supported Gemini model with quota.
 4. With no Google credential you can try manual practice and import a short English transcript containing explicitly stated actions, such as “Fold the paper in half” followed by “Press the crease down.”
 

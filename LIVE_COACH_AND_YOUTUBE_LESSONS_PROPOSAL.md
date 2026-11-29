@@ -10,16 +10,22 @@ Shubham approved both features and the proposed command-led defaults. The produc
 | 2. Live practice | Complete | Google Live receives microphone audio and recent work-surface images, responds with native speech and readable captions, and invokes guarded local checkpoint actions. Mute, camera off, interruption, reconnect, device cleanup and quota feedback are implemented. |
 | 3. Tutorial import | Complete | A supported public YouTube tutorial or supplied captions become editable, source-linked steps. Save/reopen, deduplication by source and language, WebVTT/SRT/plain text and a curated gardening example are integrated. |
 | 4. Studio design | Complete | Branded learner home, lesson-specific Three.js studies and the studio instrument are shipped with static renders and 11-language live/import interfaces. |
-| 5. Integration and QA | In release verification | The combined browser flow imported a lesson, opened Live, confirmed step one, restored step two on reload, and reused the existing lesson for the equivalent short URL. Testing also covers provider-independent failures and real Google calls. |
-| 6. Release | In progress | Final checkpoint and Docker CI status are recorded in this section. |
+| 5. Integration and QA | Complete | A single Chrome run used real Google for both public YouTube import and Live coaching, saved a learner confirmation, restored step two after reload and reopened the cached lesson. The deterministic Chrome test covers the same data flow. |
+| 6. Release | Packaged | Checked-in production bundles, credential-free startup, Docker Compose, example configuration and handoff. The latest remote clean-start result is linked under verification. The submission video, deck and portal are separate presentation tasks. |
 
 ### Recorded verification
 
+The release passed 60 JavaScript tests and 70 backend tests. The hosted Linux job built a fresh Docker image and checked startup with no API key, timestamped transcript import and the bundled models. [Docker run for the feature release](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46282171394).
+
 - A real Google Live session in Chrome received a synthetic microphone question and a public two-corner paper-fold photograph through a file-backed camera. Chrome played native speech and displayed the matching caption. No private recording was used.
+- A full Chrome rehearsal imported “How to Sow Aubergine Seeds” from a public YouTube URL, generated five steps, opened a real Google Live session, asked about step one, and said through the typed channel “I finished this step. Please mark it complete.” The coach saved step one, and reopening the lesson showed step two. Pasting the short URL a second time used the saved lesson without another import request.
 - The public Royal Horticultural Society tutorial produced five steps with video anchors at 20, 37, 57, 108 and 123 seconds in one real extraction. A separate supplied-caption run produced Hindi instructions while preserving source timestamps. Generated wording and boundaries can vary by run.
 - The isolated import browser test covered the curated example, unavailable public video, subtitle file, editable preview, source time links, reload, cache reuse and Urdu right-to-left layout. The backend tests separately covered a provider quota response and a submission without credentials.
+- Fresh Chrome profiles open the paper dart. A profile with a saved knot lesson retained its selected revision and attempt identifier. Explicit lesson links and practice in temporary storage were also checked.
 - The home and both dialogs passed the automated axe WCAG A/AA checks in Chrome. The responsive studio was inspected at 320, 390 and desktop widths. The media test used synthetic inputs. Manual rehearsal with the presenter's actual phone, microphone and speaker remains open.
 - The shipped English transcript fallback accepts explicit actions. Link-only analysis and live media require a supported Google project with quota. The old single-photo exercise is also available from the paper-dart lesson.
+
+[Clean-checkout Docker and keyless tests on GitHub Actions](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml?query=branch%3Amain) · [Setup and browser test instructions](PROJECT_HANDOFF.md).
 
 The following sections preserve the approved design and its original baseline. The table above tracks the implementation.
 
