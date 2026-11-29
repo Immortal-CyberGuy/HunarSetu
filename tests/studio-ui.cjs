@@ -57,6 +57,13 @@ async function main(){
   context.setDefaultTimeout(30000);context.setDefaultNavigationTimeout(90000);
   const page=await context.newPage(),errors=[],external=new Set();
   const voiceRequests=[];
+  let testingMissingScene=false;
+  page.on('console',message=>{
+    if(message.type()!=='error')return;
+    const location=message.location().url;
+    const blockedModule=testingMissingScene && location.endsWith('/ui-dist/loom-scene.js');
+    if(!blockedModule)errors.push((location?location+' ':'')+message.text());
+  });
   await page.route('**/api/learner/coach',route=>route.fulfill({json:{available:false,provider:'gemini'}}));
   page.on('request',req=>{
     if(req.method()==='POST' && new URL(req.url()).pathname.startsWith('/api/learner/')) voiceRequests.push(req.url());
@@ -92,17 +99,46 @@ async function main(){
   await page.locator('#coach-language').selectOption('hi');await page.waitForFunction(()=>document.documentElement.lang==='hi');
   await guide.click();await dialog.waitFor();assert.match(await dialog.innerText(),/[\u0900-\u097f]/);await page.keyboard.press('Escape');
   await page.locator('#coach-language').selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');
+  async function assertPoster(stage, suffix){
+    const image=stage.locator('img');
+    await image.evaluate(el=>el.decode());
+    assert.ok(await image.evaluate((el,expected)=>el.naturalWidth>0 && new URL(el.currentSrc).pathname.endsWith(expected),suffix),suffix);
+  }
+  const homeLoom=page.locator('[data-loom-stage][data-scene="loom"]');
+  await homeLoom.waitFor();
+  await assertPoster(homeLoom,'/atelier-loom.webp');
+  assert.equal(await homeLoom.locator('canvas').count(),0);
   await page.locator('[data-loom-toggle]').click();
   await page.waitForFunction(()=>document.querySelector('[data-loom-toggle]')?.getAttribute('aria-pressed')==='true');
   assert.ok(await page.locator('[data-loom-stage] canvas').count());
   await page.keyboard.press('ArrowRight');await page.keyboard.press('Home');
   await page.locator('[data-loom-toggle]').click();assert.equal(await page.locator('[data-loom-stage] canvas').count(),0);
+  testingMissingScene=true;
   await page.route('**/ui-dist/loom-scene.js',route=>route.abort());
   await page.reload({waitUntil:'domcontentloaded'});await page.locator('[data-loom-toggle]').click();
   await page.waitForFunction(()=>document.querySelector('.art-status')?.textContent.includes('still preview'));
+  const fallback=homeLoom.locator('img');
+  await fallback.evaluate(image=>image.decode());
+  assert.ok(await fallback.isVisible());
+  assert.equal(await homeLoom.locator('canvas').count(),0);
   assert.ok(await page.locator('#coach-enabled').isDisabled());
   assert.equal(await page.locator('#commandLanguage').count(),0);
   await page.unroute('**/ui-dist/loom-scene.js');
+  testingMissingScene=false;
+  // Reload the document to clear the browser's failed module import.
+  await page.reload({waitUntil:'domcontentloaded'});
+  const knotBook=page.locator('[data-action=choose-lesson]').filter({hasText:'First knot pattern'});
+  const paperBook=page.locator('[data-action=choose-lesson]').filter({hasText:'Plain weave'});
+  await paperBook.click();
+  await page.locator('#lesson-name').filter({hasText:'Plain weave'}).waitFor();
+  assert.equal(await paperBook.getAttribute('aria-pressed'),'true');
+  await page.locator('[data-action=manual-start]').click();
+  const paperStage=page.locator('[data-loom-stage][data-scene="plain-weave"][data-step="1"]');
+  await paperStage.waitFor();
+  await assertPoster(paperStage,'/atelier-plain-weave-1.webp');
+  await page.locator('#nav a[href="#home"]').click();
+  await knotBook.click();
+  await page.locator('#lesson-name').filter({hasText:'First knot pattern'}).waitFor();
   await page.bringToFront();
   await page.locator('[data-action=start]').click();
   await page.waitForFunction(()=>document.querySelector('#voice-settings')?.contains(document.activeElement));
@@ -117,8 +153,29 @@ async function main(){
   const neverPlayed=await page.locator('#last-played').innerText();
   assert.ok(neverPlayed.length>0 && !/^[1-9]\d*$/.test(neverPlayed));
   assert.equal(await page.locator('#confirmed').innerText(),neverPlayed);
+  const knotStage=page.locator('[data-loom-stage][data-scene="knots"]');
+  const progress=()=>Promise.all(['#confirmed','#last-played','.group-index'].map(id=>page.locator(id).innerText()));
+  const beforeModel=await progress();
+  await knotStage.waitFor();
+  assert.equal(await knotStage.getAttribute('data-step'),'1');
+  await assertPoster(knotStage,'/atelier-knots-1.webp');
+  await page.locator('[data-loom-toggle]').click();
+  await knotStage.locator('canvas').waitFor();
+  const originalCanvas=await knotStage.locator('canvas').elementHandle();
+  await knotStage.focus();
+  await knotStage.press('ArrowRight');
+  await knotStage.press('Home');
+  assert.deepEqual(await progress(),beforeModel,'Exploring the model should keep both practice checkpoints intact.');
   await page.locator('[data-action=done]').click();
   await readStep(2);
+  assert.equal(await knotStage.getAttribute('data-step'),'2');
+  await assertPoster(knotStage,'/atelier-knots-2.webp');
+  await knotStage.locator('canvas').waitFor({state:'visible'});
+  assert.ok(await knotStage.evaluate((stage,original)=>stage.querySelector('canvas')===original,originalCanvas),'Advancing should update the existing WebGL canvas.');
+  assert.equal(await page.locator('[data-loom-toggle]').getAttribute('aria-pressed'),'true','Advancing should retain the interactive view.');
+  await page.locator('[data-loom-toggle]').click();
+  assert.ok(await originalCanvas.evaluate(canvas=>!canvas.isConnected));
+  await originalCanvas.dispose();
   assert.equal(await page.locator('#confirmed').innerText(),'1');
   assert.equal(await page.locator('#last-played').innerText(),neverPlayed);
   assert.deepEqual(await page.evaluate(()=>window.audioAttempts),{media:0,deviceVoice:0,microphone:0});
@@ -143,6 +200,14 @@ async function main(){
       await readable(page,width+' '+route);
     }
   }
+  await page.setViewportSize({width:320,height:740});
+  await page.goto(new URL('/?course=hi-plain-weave',base).href,{waitUntil:'domcontentloaded'});
+  await page.locator('#coach-language').selectOption('ur');
+  await page.waitForFunction(()=>document.documentElement.lang==='ur' && document.documentElement.dir==='rtl');
+  await readable(page,'Urdu mobile home');
+  await page.locator('[data-action=manual-start]').click();
+  await page.locator('[data-loom-stage][data-scene="plain-weave"]').waitFor();
+  await readable(page,'Urdu mobile practice');
   assert.deepEqual([...external],[],'All media and UI libraries should come from this host.');
   assert.deepEqual(errors,[],'Uncaught browser errors');
   assert.deepEqual(issues,[],JSON.stringify(issues,null,2));

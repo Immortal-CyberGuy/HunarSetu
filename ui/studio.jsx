@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } 
 import { learnerText } from '../web/learner-view.js';
 import { phrases } from '../web/learner-phrases.js';
 import './studio.css';
+import {installPreviewMotion} from './preview-motion.js';
 
 const calls = [
   { action: 'repeat', example: 'tryOne', icon: 'rotate-ccw' },
@@ -67,4 +68,7 @@ function CommandReference() {
 }
 
 const host = document.getElementById('command-reference');
-if (host) createRoot(host).render(<CommandReference />);
+if (host) {
+  createRoot(host).render(<CommandReference />);
+  installPreviewMotion();
+}

@@ -1,5 +1,13 @@
 # Studio interface validation
 
+## Learner models, 29 November 2026
+
+In Chromium, all three Three.js scenes rendered and responded to pointer drag, arrow keys and the Home key. The six knot steps and four paper-weaving steps have individual stills. The graphics tests checked step changes, renderer disposal, WebGL context loss and fallback with WebGL disabled. The desktop preview tilted with a fine pointer and stopped tilting when reduced motion was enabled.
+
+The integrated browser suite passed eight axe accessibility scans, sixteen screen and viewport combinations, and a 320-pixel Urdu right-to-left practice session. The learner could rotate the model, finish a step and keep the camera angle while the step changed. Rotation and camera reset preserved the saved checkpoint. The desktop and mobile captures use 1440 × 1000 and 390 × 844 browser viewports. [Learner home](../evidence/learner-home.png) · [Mobile home](../evidence/learner-mobile.png) · [Knot practice](../evidence/learner-practice.png) · [Hindi paper-weaving step](../evidence/weave-step-two.png).
+
+## Previous studio checks
+
 Tested on 27 November 2026 using the Windows Desktop checkout. The screenshots below show the application with its bundled artwork, fonts and icons.
 
 [Desktop at 1440 × 1000](../evidence/studio-desktop.png) · [Mobile viewport at 390 × 844](../evidence/studio-mobile.png)

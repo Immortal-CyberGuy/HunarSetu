@@ -7,6 +7,8 @@ The WAVs are bundled for predictable local playback. Regenerate the current clip
 
 The studio uses original illustrative carpet artwork. The field and border compositions draw on [The Met’s Kashmiri flower-and-trellis carpet](https://www.metmuseum.org/art/collection/search/451982). The rug is a visual study and does not encode the six sample audio calls. Interface references include the [shadcn/ui Radix dialog](https://ui.shadcn.com/docs/components/radix/dialog), [Motion accessibility guidance](https://motion.dev/docs/react-accessibility) and [Three.js on-demand rendering](https://threejs.org/manual/pages/rendering-on-demand.html). Bundled dependency notices are in [web/ui-dist/NOTICE.txt](web/ui-dist/NOTICE.txt).
 
+The tabletop loom, yarn knots and paper strips are original Three.js models. Their geometry and materials also produce the local WebP previews. To refresh the previews after editing a model, run `npm run build`, then `node scripts/render-exhibits.cjs` with Playwright and Chromium available. Motion supplies the pointer tilt on devices with a fine pointer.
+
 ## Hindi learner lesson
 
 The paper-strip exercise teaches the over-under pattern of plain weave. Its technical reference is NIOS Home Science, chapter 24, sections 24.2.1 and 24.2.2 and figure 24.12. Talim Saathi supplies an original four-step activity, captions and synthetic narration. The in-app lesson includes a direct link to the source. [NIOS · वस्त्र निर्माण](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf)

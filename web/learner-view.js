@@ -90,15 +90,18 @@ export function sourceCredit(source, language) {
 }
 export function libraryView(items, selectedId, language) {
   const c=learnerText(language);
-  return '<section class="learner-library" aria-labelledby="library-heading"><h2 id="library-heading">'+c.available+'</h2><div class="library-grid">'+items.map(item=>{
+  const cards=items.map(item=>{
     const active=selectedId===item.id;
-    const swatch=item.language==='hi'?'saffron':item.language==='en'?'indigo':'sage';
-    return '<button type="button" class="library-lesson" aria-pressed="'+active+'" data-action="choose-lesson" data-book-id="'+escape(item.id)+'">'+
-      '<img loading="lazy" decoding="async" width="96" height="112" src="/assets/studio/swatch-'+swatch+'.webp" alt=""><span class="library-info"><strong>'+escape(item.title)+'</strong>'+
-      '<span class="library-language">'+escape(languageLabel(item.language,language))+' · '+escape(item.groups)+' '+c.steps+'</span>'+
-      (item.description?'<span class="library-description" lang="'+escape(language)+'" dir="auto">'+escape(item.description)+'</span>':'')+'</span>'+
-      '<span class="library-check" aria-hidden="true">'+(active?icon('circle-check'):'')+'</span></button>';
-  }).join('')+'</div></section>';
+    const revision=item.revisionId || item.id;
+    const material=revision==='sample-v1'?'knots':revision==='hi-plain-weave-v1'?'plain-weave':'loom';
+    const meta=escape(languageLabel(item.language,language))+' · '+escape(item.groups)+' '+c.steps;
+    return '<button type="button" class="library-lesson" data-material="'+material+'" aria-pressed="'+active+'" data-action="choose-lesson" data-book-id="'+escape(item.id)+'">'+
+      '<span class="library-art" aria-hidden="true"><img loading="lazy" decoding="async" width="480" height="320" src="/assets/studio/atelier-'+material+'.webp" alt=""></span>'+
+      '<span class="library-info"><span class="library-language">'+meta+'</span><strong dir="auto">'+escape(item.title)+'</strong>'+
+      (item.description?'<span class="library-description" dir="auto">'+escape(item.description)+'</span>':'')+'</span>'+
+      '<span class="library-check" aria-hidden="true">'+(active?icon('check'):'')+'</span></button>';
+  }).join('');
+  return '<section class="learner-library" aria-labelledby="library-heading"><h2 id="library-heading">'+c.available+'</h2><div class="library-grid">'+cards+'</div></section>';
 }
 export function coachPreferences(view, language) {
   const c=learnerText(language);

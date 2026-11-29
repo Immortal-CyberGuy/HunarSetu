@@ -13,8 +13,8 @@ async function main() {
     const pathname = new URL(request.url, 'http://localhost').pathname;
     if (pathname === '/') {
       response.writeHead(200, {'Content-Type':'text/html'}).end(
-        '<!doctype html><html lang="en"><title>Scene test</title><div id="stage" style="position:relative;width:660px;height:455px">' +
-        '<img alt="Woven practice rug" style="width:100%;height:100%;object-fit:contain" src="/assets/studio/loom-hero.webp"></div></html>');
+        '<!doctype html><html lang="en"><title>Scene test</title><div id="stage" style="position:relative;width:520px;height:360px">' +
+        '<img alt="Woven practice rug" style="width:100%;height:100%;object-fit:contain" src="/assets/studio/atelier-loom.webp"></div></html>');
       return;
     }
     const file = path.resolve(web, '.' + pathname);
@@ -37,11 +37,18 @@ async function main() {
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
     await page.goto('http://127.0.0.1:'+server.address().port);
-    await page.evaluate(async () => {
-      const {mountLoom} = await import('/ui-dist/loom-scene.js');
-      window.disposeLoom = await mountLoom(document.querySelector('#stage'));
-    });
     const stage = page.locator('#stage');
+    async function mount(scene, step=1) {
+      await stage.evaluate(async (host,options)=>{
+        window.disposeLoom?.();
+        host.dataset.scene=options.scene;
+        host.dataset.step=String(options.step);
+        const {mountLoom}=await import('/ui-dist/loom-scene.js');
+        window.disposeLoom=await mountLoom(host);
+      },{scene,step});
+      assert.equal(await stage.locator('canvas').count(),1);
+    }
+    await mount('loom');
     async function pixels() {
       await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
       return stage.screenshot();
@@ -58,6 +65,15 @@ async function main() {
     await page.mouse.move(340,235,{steps:3});
     await page.mouse.up();
     assert.equal(original.equals(await pixels()),false,'Dragging should rotate the textile.');
+    const exhibitImages=[original];
+    for(const scene of ['knots','plain-weave']){
+      await mount(scene);
+      const first=await pixels();
+      assert.ok(exhibitImages.every(image=>!image.equals(first)),scene+' should show its own textile.');
+      exhibitImages.push(first);
+      await mount(scene,2);
+      assert.ok(!first.equals(await pixels()),scene+' should illustrate the selected practice step.');
+    }
     await page.evaluate(()=>window.disposeLoom());
     assert.equal(await stage.locator('canvas').count(),0);
     assert.ok(await stage.locator('img').isVisible());
@@ -91,7 +107,7 @@ async function main() {
     assert.ok(await stage.locator('img').isVisible());
     assert.equal(await stage.locator('canvas').count(),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS Three.js scene: draw, keyboard rotation, reset, pointer drag, cleanup, GPU context loss, reduced-motion setting and poster fallback.');
+    console.log('PASS Three.js loom, knots and plain weave; lesson-step visuals, keyboard and pointer rotation, reset, reduced motion, cleanup, GPU loss and poster fallback.');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve=>server.close(resolve));
