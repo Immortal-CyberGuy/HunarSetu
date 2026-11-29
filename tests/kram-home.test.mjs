@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {studioDashboard,studioInstrument} from '../web/kram-home.js';
+import {studioDashboard,studioInstrument,studioLessons} from '../web/kram-home.js';
 import {libraryView} from '../web/learner-view.js';
 
 test('the workspace exposes both entry points and keeps existing lesson controls',()=>{
@@ -8,18 +8,35 @@ test('the workspace exposes both entry points and keeps existing lesson controls
     const html=studioDashboard({language,lesson:{title:'<mixed>',groups:[{}],language:'en'},primary:'<button data-action="manual-start">Start</button>',items:[]});
     for(const action of ['open-live','open-import','import-example','manual-start'])assert.ok(html.includes('data-action="'+action+'"'));
     assert.ok(html.includes('id="lesson-name" dir="auto">&lt;mixed&gt;'));
-    assert.ok(html.includes('class="library-grid"'));
+    assert.ok(!html.includes('class="library-grid"'));
+    for(const target of ['#lessons','#settings','#teacher','/workshop.html','/?course=paper-dart#practice'])assert.ok(html.includes('href="'+target+'"'));
     assert.ok(html.includes('data-studio-import'));
     assert.ok(html.includes('id="studio-tutorial-url" name="url"'));
     assert.ok(html.includes('name="lessonLanguage"'));
     assert.ok(html.includes('value="'+language+'" selected'));
     assert.equal((html.match(/<option /g)||[]).length,11);
     assert.ok(html.includes('type="submit"'));
-    assert.ok(html.indexOf('data-studio-import')<html.indexOf('id="library-heading"'));
+    assert.equal((html.match(/<h1 /g)||[]).length,1);
     assert.ok(!html.includes('undefined'));
     assert.ok(!html.includes('Talim'));
   }
 });
+test('the separate lesson directory filters saved sources and unfinished practice',()=>{
+  const paper={id:'paper',title:'Paper',groups:4,language:'en',progress:{total:4,selected:1,confirmed:0,lastPresented:1}};
+  const garden={id:'garden',title:'Garden',groups:4,language:'en',tutorial:{kind:'caption'},progress:{total:4,confirmed:4,selected:4,complete:true}};
+  const unused={id:'unused',title:'New',groups:4,language:'en',progress:{total:4,selected:1,confirmed:0}};
+  for(const locale of ['en','hi','bn','ta','te','mr','gu','kn','ml','pa','ur']){
+    const render=filter=>studioLessons({language:locale,items:[paper,garden,unused],selectedId:'paper',filter});
+    const all=render('all');
+    assert.equal((all.match(/class="library-lesson"/g)||[]).length,3);
+    assert.match(all,/<h1 id="library-heading">/);
+    assert.match(render('saved'),/data-book-id="garden"/);assert.doesNotMatch(render('saved'),/data-book-id="paper"/);
+    assert.match(render('progress'),/data-book-id="paper"/);assert.doesNotMatch(render('progress'),/data-book-id="(?:garden|unused)"/);
+    assert.match(studioLessons({language:locale,filter:'saved'}),/class="directory-empty"/);
+    assert.ok(!all.includes('undefined'));
+  }
+});
+
 test('a custom lesson uses the studio instrument with its own keyboard-accessible 3D renderer and poster',()=>{
   const book={id:'session',revisionId:'custom-1',title:'Fold a sleeve',language:'en',groups:4};
   const html=libraryView([book],book.id,'en');

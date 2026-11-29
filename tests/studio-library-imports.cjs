@@ -66,9 +66,10 @@ async function run(){
     await page.locator('.group-index').waitFor();
     await page.locator('[data-action=done]').click();
     await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1');
-    await page.locator('.brand').click();await card(shirtBook).waitFor();
+    await page.locator('#nav a[href="#lessons"]').click();await card(shirtBook).waitFor();
     assert.match(await card(shirtBook).locator('.library-progress').textContent(),/1/);
     phase='reopen and reuse';
+    await page.locator('#nav a[href="#home"]').click();
     await home.locator('input[name=url]').fill('https://www.youtube.com/watch?v='+shirt);
     await home.locator('select[name=lessonLanguage]').selectOption('hi');
     await home.locator('button[type=submit]').click();await action('saved').waitFor();

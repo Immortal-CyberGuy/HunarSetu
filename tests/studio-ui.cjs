@@ -38,7 +38,10 @@ async function audit(page,name){
   await page.addScriptTag({path:axe});
   const result=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}}));
   audits++;console.log('Audited '+name+' ('+result.violations.length+' rules flagged)');
-  for(const v of result.violations) issues.push({screen:name,rule:v.id,nodes:v.nodes.map(n=>({target:n.target,reason:n.failureSummary}))});
+  for(const v of result.violations){
+    const detail={screen:name,rule:v.id,nodes:v.nodes.map(n=>({target:n.target,reason:n.failureSummary}))};
+    issues.push(detail);console.error(JSON.stringify(detail));
+  }
 }
 async function shot(page,name){
   if(shots){await fs.mkdir(shots,{recursive:true});await page.screenshot({path:path.join(shots,name+'.png'),animations:'disabled',fullPage:true});}
@@ -111,7 +114,9 @@ async function main(){
   page.on('request',req=>{const u=new URL(req.url());if(['https:','http:'].includes(u.protocol)&&u.origin!==base.origin)external.add(u.origin);});
   await page.goto(new URL('/?course=knot-practice',base).href,{waitUntil:'domcontentloaded'});
   const guide=page.locator('[data-command-guide]');
-  await guide.waitFor({timeout:90000});await page.locator('.library-grid').waitFor({timeout:90000});await page.evaluate(()=>document.fonts.ready);
+  const nav=key=>page.locator('#nav a[href="#'+key+'"]');
+  const home=page.locator('.studio-directory-home');
+  await guide.waitFor({timeout:90000});await home.waitFor({timeout:90000});await page.evaluate(()=>document.fonts.ready);
   const loadedImages=await page.locator('.studio-main img').evaluateAll(images=>Promise.all(images.map(async img=>{await img.decode();return img.naturalWidth>0;})));
   assert.ok(loadedImages.length>=2 && loadedImages.every(Boolean));
   assert.equal(await page.locator('#nav a[href="#teacher"],#nav a[href*="workshop"]').count(),0);
@@ -125,10 +130,18 @@ async function main(){
   const dialog=page.getByRole('dialog');await dialog.waitFor();await audit(page,'command dialog');
   await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(n=>n.contains(document.activeElement)));
   await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.ok(await guide.evaluate(n=>n===document.activeElement));
-  await page.locator('#nav a[href="#voice-settings"]').click();assert.ok(await page.locator('#voice-settings').evaluate(n=>n===document.activeElement));
+  await nav('settings').click();
+  await page.locator('#voice-settings').waitFor();
+  assert.equal(await nav('settings').getAttribute('aria-current'),'page');
+  assert.ok(await page.locator('#app').evaluate(n=>n===document.activeElement));
+  assert.ok(await page.locator('#coach-language').getAttribute('aria-describedby'));
+  assert.ok(await page.locator('#coach-enabled').isDisabled());
+  assert.equal(await page.locator('#commandLanguage').count(),0);
+  await audit(page,'language and voice');
   await page.locator('#coach-language').selectOption('hi');await page.waitForFunction(()=>document.documentElement.lang==='hi');
   await guide.click();await dialog.waitFor();assert.match(await dialog.innerText(),/[\u0900-\u097f]/);await page.keyboard.press('Escape');
   await page.locator('#coach-language').selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');
+  await nav('home').click();
   await homeLoom.scrollIntoViewIfNeeded();
   await renderedScene(homeLoom);
   await assertPoster(homeLoom,'/atelier-loom.webp');
@@ -142,8 +155,6 @@ async function main(){
   await page.reload({waitUntil:'domcontentloaded'});
   await homeLoom.scrollIntoViewIfNeeded();
   await assertFallback(homeLoom,'/atelier-loom.webp');
-  assert.ok(await page.locator('#coach-enabled').isDisabled());
-  assert.equal(await page.locator('#commandLanguage').count(),0);
   await page.unroute('**/ui-dist/loom-scene.js');
   testingMissingScene=false;
   const noGPU=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
@@ -171,24 +182,41 @@ async function main(){
   }finally{await noGPU.close();}
   // Reload the document to clear the browser's failed module import.
   await page.reload({waitUntil:'domcontentloaded'});
+  await nav('lessons').click();
+  const library=page.locator('.studio-directory-lessons');
+  await library.waitFor();
+  assert.equal(await nav('lessons').getAttribute('aria-current'),'page');
+  await readable(page,'Desktop library');
+  await audit(page,'lesson library');
+  const savedFilter=library.locator('[data-filter=saved]');
+  await savedFilter.click();
+  assert.equal(await savedFilter.getAttribute('aria-pressed'),'true');
+  assert.ok(await library.locator('.directory-empty').isVisible());
+  await audit(page,'empty saved tutorials');
+  await library.locator('.directory-filter-row [data-filter=all]').click();
   const knotBook=page.locator('[data-action=choose-lesson]').filter({hasText:'First knot pattern'});
   const paperBook=page.locator('[data-action=choose-lesson]').filter({hasText:'Plain weave'});
   await paperBook.click();
-  await page.locator('#lesson-name').filter({hasText:'Plain weave'}).waitFor();
-  assert.equal(await paperBook.getAttribute('aria-pressed'),'true');
-  await page.locator('[data-action=manual-start]').click();
+  await page.waitForFunction(()=>document.body.dataset.screen==='practice');
+  assert.equal(await nav('practice').getAttribute('aria-current'),'page');
   const paperStage=page.locator('[data-loom-stage][data-scene="plain-weave"][data-step="1"]');
   await paperStage.waitFor();
   await paperStage.scrollIntoViewIfNeeded();
   await renderedScene(paperStage);
   await assertPoster(paperStage,'/atelier-plain-weave-1.webp');
-  await page.locator('#nav a[href="#home"]').click();
+  await nav('lessons').click();
+  await paperBook.waitFor();
+  assert.equal(await paperBook.getAttribute('aria-pressed'),'true');
   await knotBook.click();
+  await page.waitForFunction(()=>document.body.dataset.screen==='practice');
+  await nav('home').click();
   await page.locator('#lesson-name').filter({hasText:'First knot pattern'}).waitFor();
   await page.bringToFront();
   await page.locator('[data-action=start]').click();
   await page.waitForFunction(()=>document.querySelector('#voice-settings')?.contains(document.activeElement));
+  assert.equal(await nav('settings').getAttribute('aria-current'),'page');
   assert.equal(await page.locator('#coach-enabled').isChecked(),false);
+  await nav('home').click();
   await page.locator('[data-action=manual-start]').click();
   await page.locator('#confirmed').waitFor();
   const readStep=number=>page.waitForFunction(number=>{
@@ -232,8 +260,8 @@ async function main(){
   await shot(page,'practice');await audit(page,'practice');
   await guide.click();await dialog.waitFor();await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Practice paused');
-  await page.locator('#nav a[href="#home"]').click();
-  await page.locator('.library-grid').waitFor();
+  await nav('home').click();
+  await home.waitFor();
   assert.ok(await originalCanvas.evaluate(canvas=>!canvas.isConnected),'Leaving practice should dispose the old exhibit.');
   await originalCanvas.dispose();
   await page.goto(new URL('/#teacher',base).href);await page.locator('#take-language').waitFor();
@@ -243,10 +271,14 @@ async function main(){
   await shot(page,'workshop');await audit(page,'workshop');
   await page.goto(new URL('/workshop.html?lesson=short',base).href,{waitUntil:'domcontentloaded'});
   await page.locator('#feedback').filter({hasText:'incomplete'}).waitFor();await audit(page,'learner link error');
-  await page.setViewportSize({width:390,height:844});await page.goto(base.href,{waitUntil:'domcontentloaded'});await page.locator('.library-lesson').first().waitFor();await page.evaluate(()=>document.fonts.ready);
+  await page.setViewportSize({width:390,height:844});await page.goto(base.href,{waitUntil:'domcontentloaded'});await home.waitFor();await page.evaluate(()=>document.fonts.ready);
   await homeLoom.scrollIntoViewIfNeeded();await renderedScene(homeLoom);
   await shot(page,'mobile');await audit(page,'mobile home');
-  for(const [route,locator] of [['/#home','.lesson-hero'],['/#teacher','#take-language'],['/#help','.help-grid'],['/workshop.html','#workspace']]){
+  for(const url of ['#teacher','/workshop.html','/?course=paper-dart#practice']){
+    assert.ok(await home.locator('.directory-tools a[href="'+url+'"]').isVisible(),url);
+  }
+  const responsiveRoutes=[['/#home','.studio-directory-home'],['/#lessons','.studio-directory-lessons'],['/#practice','.learner-practice'],['/#settings','#voice-settings'],['/#teacher','#take-language'],['/#help','.help-grid'],['/workshop.html','#workspace']];
+  for(const [route,locator] of responsiveRoutes){
     await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});await page.locator(locator).waitFor();
     for(const width of [320,375,768,1280]){
       await page.setViewportSize({width,height:850});
@@ -255,8 +287,13 @@ async function main(){
   }
   await page.setViewportSize({width:320,height:740});
   await page.goto(new URL('/?course=hi-plain-weave',base).href,{waitUntil:'domcontentloaded'});
+  await nav('settings').click();
   await page.locator('#coach-language').selectOption('ur');
   await page.waitForFunction(()=>document.documentElement.lang==='ur' && document.documentElement.dir==='rtl');
+  await readable(page,'Urdu mobile settings');
+  await nav('lessons').click();await library.waitFor();
+  await readable(page,'Urdu mobile lessons');
+  await nav('home').click();await home.waitFor();
   await readable(page,'Urdu mobile home');
   await page.locator('[data-action=manual-start]').click();
   const mobilePractice=page.locator('.practice-exhibit [data-loom-stage]');
@@ -265,7 +302,7 @@ async function main(){
   assert.deepEqual([...external],[],'All media and UI libraries should come from this host.');
   assert.deepEqual(errors,[],'Uncaught browser errors');
   assert.deepEqual(issues,[],JSON.stringify(issues,null,2));
-  console.log('PASS '+audits+' WCAG A/AA axe scans, 16 viewport/screen combinations, Hindi, keyboard focus, reduced motion, default 3D and automatic poster fallback, guide pauses practice, zero external origins or uncaught errors.');
+  console.log('PASS '+audits+' WCAG A/AA axe scans, '+(responsiveRoutes.length*4)+' viewport/screen combinations, Hindi, keyboard focus, reduced motion, default 3D and automatic poster fallback, guide pauses practice, zero external origins or uncaught errors.');
  }finally{await browser?.close();await close();}
 }
 main().catch(err=>{console.error(err);process.exitCode=1;});

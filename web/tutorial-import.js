@@ -1,3 +1,4 @@
+import {languagePicker} from './studio-language.js';
 import {importCopy} from './tutorial-import-copy.js';
 import {quotaMessage, serviceError} from './coach-service.js';
 
@@ -87,7 +88,6 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
   const dialog=document.createElement('dialog');
   dialog.id='tutorial-import-dialog';dialog.className='tutorial-import';dialog.lang=loc;dialog.dir=loc==='ur'?'rtl':'ltr';dialog.setAttribute('aria-labelledby','tutorial-heading');
   const initialLessonLanguage=initialLanguage?languageCode(initialLanguage):loc;
-  const langOptions=Object.entries(languages).map(([id,name])=>'<option value="'+id+'"'+(id===initialLessonLanguage?' selected':'')+'>'+escape(name)+'</option>').join('');
   dialog.innerHTML='<div class="tutorial-top"><span class="tutorial-emblem" aria-hidden="true">▤</span><h2 id="tutorial-heading">'+escape(L[0])+'</h2><button aria-label="'+escape(c.close)+'" data-tutorial="close" class="tutorial-close" type="button">×</button></div>'+
     '<form data-tutorial="form"><p class="tutorial-description">'+escape(c.description)+'</p>'+
     '<label for="tutorial-url">'+escape(L[1])+'</label><input id="tutorial-url" type="text" dir="ltr" inputmode="url" autocomplete="url" spellcheck="false" maxlength="2048" placeholder="https://www.youtube.com/watch?v=…">'+
@@ -95,7 +95,7 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
     '<details data-tutorial="captions"><summary data-tutorial="transcript-toggle">'+escape(L[2])+'</summary><label for="tutorial-transcript">'+escape(c.captions)+'</label>'+
     '<textarea id="tutorial-transcript" dir="auto" rows="5" maxlength="60000" placeholder="00:05 Fold the paper lengthwise."></textarea>'+
     '<label class="tutorial-file-label" for="tutorial-file">'+escape(c.pickFile)+'</label><input id="tutorial-file" type="file" accept=".srt,.vtt,.txt,text/plain,text/vtt"></details>'+
-    '<label for="tutorial-language">'+escape(L[3])+'</label><select id="tutorial-language">'+langOptions+'</select>'+
+    languagePicker({id:'tutorial-language',purpose:'lesson',locale:loc,value:initialLessonLanguage,label:L[3]})+
     '<p class="tutorial-hint">'+escape(c.privacy)+'</p>'+
     '<button data-tutorial="generate" class="tutorial-primary" type="submit">'+escape(L[4])+'</button></form>'+
     '<div data-tutorial="preview" hidden></div><section data-tutorial="saved" class="tutorial-saved" hidden></section><p data-tutorial="status" class="tutorial-status" role="status" aria-live="polite"></p>';

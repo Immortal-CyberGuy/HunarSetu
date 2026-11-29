@@ -85,7 +85,7 @@ async function main(){
     assert((await page.locator('.call').innerText()).length>0);
     await click('done');await check(page,0,1);
     console.log('PASS teacher capture and publication, existing attempt retained, new keyless audio-only revision cannot falsely mark a step heard or finished.');
-    await page.locator('nav a[href="#home"]').click();await page.selectOption('#coach-language','hi');
+    await page.locator('#nav a[href="#settings"]').click();await page.selectOption('#coach-language','hi');
     await page.waitForFunction(()=>document.documentElement.lang==='hi');
     const micRace=await page.evaluate(async()=>{
       const {VoiceInput}=await import('/audio.js');
@@ -119,8 +119,10 @@ async function main(){
     await denied.route('**/api/learner/coach',r=>r.fulfill({json:{available:true}}));
     await denied.addInitScript(()=>{navigator.mediaDevices.getUserMedia=async()=>{throw new DOMException('Fixture denial','NotAllowedError');};});
     const manualPage=await denied.newPage();await manualPage.goto(base);
+    await manualPage.locator('#nav a[href="#settings"]').click();
     await manualPage.locator('#coach-enabled').check();
     await manualPage.locator('[data-pref=spokenFeedback]').selectOption('text');
+    await manualPage.locator('#nav a[href="#home"]').click();
     await manualPage.locator('[data-action=start]').click();await check(manualPage,0,1);
     assert((await manualPage.locator('#warning').innerText()).length>0);
     await manualPage.locator('[data-action=done]').click();await check(manualPage,1,2);
@@ -160,7 +162,9 @@ async function main(){
     await holder.evaluate(()=>{window.held=false;navigator.locks.request('talim-active-practice',()=>new Promise(resolve=>{window.held=true;window.release=resolve;}));});
     await holder.waitForFunction(()=>window.held);
     const reader=await competing.newPage();await reader.goto(base);observe(reader);
+    await reader.locator('#nav a[href="#settings"]').click();
     await reader.locator('#coach-enabled').check();
+    await reader.locator('#nav a[href="#home"]').click();
     await reader.locator('[data-action=manual-start]').click();
     await reader.waitForFunction(()=>document.querySelector('#warning')?.textContent.includes('Another tab'));
     await holder.evaluate(()=>window.release());await holder.close();

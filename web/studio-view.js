@@ -24,19 +24,34 @@ export const studioText=lang=>lang==='hi'?hi:en;
 export function icon(name){
   return '<svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><use href="/ui-dist/icons.svg#'+name+'"></use></svg>';
 }
+const destinations={
+  en:['Home','Lessons','Practice','Language'], hi:['होम','पाठ','अभ्यास','भाषा'],
+  bn:['হোম','পাঠ','অনুশীলন','ভাষা'], ta:['முகப்பு','பாடங்கள்','பயிற்சி','மொழி'],
+  te:['హోమ్','పాఠాలు','అభ్యాసం','భాష'], mr:['मुख्यपृष्ठ','धडे','सराव','भाषा'],
+  gu:['મુખ્ય પૃષ્ઠ','પાઠ','અભ્યાસ','ભાષા'], kn:['ಮುಖಪುಟ','ಪಾಠಗಳು','ಅಭ್ಯಾಸ','ಭಾಷೆ'],
+  ml:['മുഖപ്പ്','പാഠങ്ങൾ','പരിശീലനം','ഭാഷ'], pa:['ਮੁੱਖ ਪੰਨਾ','ਪਾਠ','ਅਭਿਆਸ','ਭਾਸ਼ਾ'],
+  ur:['ہوم','اسباق','مشق','زبان']
+};
+export function studioDestinations(lang){
+  const [home,lessons,practice,language]=destinations[lang]||destinations.en;
+  return {home,lessons,practice,language};
+}
 export function navigation(lang,screen,external=false,learnerLabels=null){
   const t=studioText(lang),prefix=external?'/':'';
-  const learner=['home','practice','help','shared'].includes(screen);
+  const learner=['home','lessons','practice','settings','help','shared'].includes(screen);
+  const d=studioDestinations(lang);
   const links=learner ? [
-    [prefix+'#home',learnerLabels?.home||t.workspace,'layout-grid',screen==='home'||screen==='practice'],
-    ...(['home','practice'].includes(screen)?[['#voice-settings',learnerLabels?.settings||t.language,'settings-2',false]]:[]),
-    [prefix+'#help',learnerLabels?.help||t.guide,'circle-help',screen==='help']
+    [prefix+'#home',d.home,'layout-grid',screen==='home',d.home],
+    [prefix+'#lessons',d.lessons,'library',screen==='lessons',d.lessons],
+    [prefix+'#practice',d.practice,'play',screen==='practice',d.practice],
+    [prefix+'#settings',learnerLabels?.settings||t.language,'settings-2',screen==='settings',d.language],
+    [prefix+'#help',learnerLabels?.help||t.guide,'circle-help',screen==='help',learnerLabels?.help||t.guide]
   ]:[
     [prefix+'#home',t.workspace,'layout-grid',false], [prefix+'#teacher',t.record,'mic',screen==='teacher'],
     ['/workshop.html',t.workshop,'layers',screen==='workshop'],[prefix+'#help',t.guide,'circle-help',screen==='help']
   ];
-  const short=learner ? links.map(link=>link[1]) : (lang==='hi'?['स्टूडियो','रिकॉर्ड','कार्यशाला','सहायता']:['Studio','Recorder','Workshop','Help']);
-  return links.map(([url,label,glyph,active],i)=>'<a href="'+url+'" '+(active?'aria-current="page"':'')+'>'+icon(glyph)+'<span class="nav-full">'+label+'</span><span class="nav-short">'+short[i]+'</span></a>').join('');
+  const short=lang==='hi'?['स्टूडियो','रिकॉर्ड','कार्यशाला','सहायता']:['Studio','Recorder','Workshop','Help'];
+  return links.map(([url,label,glyph,active,mobile],i)=>'<a href="'+url+'" '+(active?'aria-current="page"':'')+'>'+icon(glyph)+'<span class="nav-full">'+label+'</span><span class="nav-short">'+(mobile||short[i])+'</span></a>').join('');
 }
 export function heading(title,description){
   return '<div class="view-heading"><h1>'+title+'</h1>'+(description?'<p>'+description+'</p>':'')+'</div>';

@@ -16,6 +16,10 @@ Open [the learner home](http://localhost:3000/). Compose maps host port `3000` t
 
 **Windows without Docker.** Install Python 3.11 with the Windows `py` launcher. From the checkout run `powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1`. The launcher prepares `.venv`, installs Python requirements, downloads the pinned models, and serves the app on port 3000. Append `-Port 3001` if that port is occupied. Use the same address and port on return visits to find the same browser progress.
 
+## Find a feature
+
+The header opens Home, Lessons, Practice, Language & voice and Help. Home also links to the recorder, workshop and paper-dart camera exercise. On Lessons, use the filters to locate a saved tutorial or practice already started. Select its card to resume it. [Complete feature guide](README.md)
+
 ## Two main workflows
 
 **Import a tutorial.** Paste a public YouTube URL on the home screen, choose the lesson language, then submit. A short public tutorial, a pasted transcript or a subtitle file can supply the source. Review the ordered instructions, materials and source moments before choosing **Save to library**. The success screen offers practice, the library or another import. A tutorial card shows the source thumbnail where available and opens the learner's saved position. A second import leaves the first lesson in the library. Reusing a source in the same language opens its saved version. A separate language can have a separate lesson. The saved lessons and checkpoints belong to the current browser and origin.

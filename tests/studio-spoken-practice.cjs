@@ -26,8 +26,9 @@ async function run() {
     const scripts=[];
     page.on('request',r=>{if(r.url().endsWith('/api/learner/narration'))scripts.push(r.postDataJSON());});
     page.setDefaultTimeout(90000);
-    await page.goto(new URL('/?course='+course,base).href,{waitUntil:'domcontentloaded',timeout:90000});
+    await page.goto(new URL('/?course='+course+'#settings',base).href,{waitUntil:'domcontentloaded',timeout:90000});
     await page.locator('#coach-language').selectOption('hi');
+    await page.locator('#nav a[href="#home"]').click();
     await page.locator('[data-action=start]').click();
     await page.locator('#decision[open]').waitFor();
     const response=page.waitForResponse(r=>r.url().endsWith('/api/learner/narration'),{timeout:90000});

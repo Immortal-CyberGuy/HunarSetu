@@ -26,10 +26,11 @@ async function run(){
       }
       await route.fulfill({json:{action,confirmed,language,transcript:body.text,reply:'Fixture reply',detectedLanguage:language}});
     });
-    await page.goto(root,{waitUntil:'domcontentloaded'});
+    await page.goto(new URL('/#settings',root).href,{waitUntil:'domcontentloaded'});
     await page.locator('#coach-language').selectOption('en');
     await page.locator('[data-pref=spokenFeedback]').selectOption('text');
     await page.locator('#coach-enabled').check();
+    await page.locator('#nav a[href="#home"]').click();
     await page.locator('[data-action=manual-start]').click();
     const ready=()=>page.waitForFunction(()=>document.querySelector('[data-action=done]')?.disabled===false);
     const ask=async text=>{

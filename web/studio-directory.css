@@ -1,0 +1,99 @@
+/* The studio home and the learner's lesson collection. */
+.studio-directory-home,.studio-directory-lessons{--directory-ink:#252b24;--directory-muted:#585f53;--directory-line:#d8d7c9;--directory-accent:#8e401f;color:var(--directory-ink)}
+.directory-overview{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,1fr);align-items:stretch;gap:clamp(1.2rem,4.5vw,4.5rem);margin:0 0 clamp(1.35rem,2.7vw,2.55rem)}
+.directory-intro{align-self:center;min-width:0;margin-block:clamp(.5rem,2vw,1.8rem);padding-inline-start:clamp(.1rem,.55vw,.5rem)}
+.directory-intro h1,.directory-shelf-heading h1{margin:0;font-family:var(--serif);font-weight:550;letter-spacing:-.055em;text-wrap:balance;line-height:1.02;color:#283027;overflow-wrap:break-word}
+.directory-intro h1{font-size:clamp(2.7rem,5.6vw,5.5rem);max-width:13ch}
+.directory-intro>p,.directory-shelf-heading p{font:460 clamp(1rem,1.22vw,1.18rem)/1.53 var(--sans);color:var(--directory-muted)}
+.directory-intro>p{max-width:42ch;margin:.92rem 0 1.35rem}
+.directory-portal-links{display:flex;align-items:center;flex-wrap:wrap;gap:.45rem 1rem}
+.directory-portal-links a,.directory-add{display:inline-flex;min-height:2.78rem;align-items:center;gap:.5rem;font:680 .91rem/1.38 var(--sans);text-decoration:none}
+.directory-primary-link,.directory-add{padding:.62rem .94rem;border-radius:.63rem;background:#334236;color:#fffdf6;border:1px solid #334236}
+.directory-primary-link:hover,.directory-add:hover:enabled{background:#253128;color:#fff}
+.directory-language-link{color:#4e584c;text-underline-offset:.2rem}
+.directory-language-link:hover{color:#2d392e;text-decoration:underline}
+.directory-portal-links .icon,.directory-add .icon{width:1.06rem;height:1.06rem;flex:none}
+.directory-overview .directory-current{position:relative;display:grid;grid-template-columns:minmax(7rem,.87fr) minmax(0,1.13fr);align-items:stretch;margin:0;background:#fcfbf5;border:1px solid var(--directory-line);border-radius:1.15rem;box-shadow:0 .65rem 2.1rem -1.8rem #25372d85}
+.directory-current .kram-current-copy{padding:clamp(.9rem,1.7vw,1.5rem)}
+.directory-current .kram-current-exhibit{min-height:clamp(10rem,20vw,17rem);border-inline-start:0;border-inline-end:1px solid var(--directory-line);background:#d6d6c4;overflow:hidden}
+.directory-current .kram-current-exhibit .hero-art{width:100%;min-width:0;aspect-ratio:auto}
+.directory-current .kram-current-exhibit [data-loom-stage]{width:100%}
+.directory-current #lesson-name{font-size:clamp(1.38rem,2.25vw,2.15rem);margin-block:.4rem .6rem}
+.directory-current .lesson-meta{font-size:.79rem;gap:.3rem .6rem}
+.directory-current .source-credit{margin:.45rem 0 0}
+.directory-current .hero-actions{gap:.3rem .4rem;margin-top:.75rem}
+.directory-current .hero-actions button{min-height:2.65rem;font-size:.81rem;padding:.45rem .6rem}
+.directory-workspaces{grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:clamp(.82rem,1.6vw,1.4rem)}
+.directory-workspaces .kram-import-space{padding:clamp(1.15rem,2.15vw,2.15rem)}
+.directory-feature-heading{display:flex;align-items:center;gap:clamp(.7rem,1.5vw,1.25rem);margin-bottom:.55rem}
+.directory-feature-heading h2,.directory-workspaces .kram-live-copy h2{margin:0;font:650 clamp(1.5rem,2.4vw,2.35rem)/1.13 var(--sans);letter-spacing:-.045em;text-wrap:balance}
+.directory-feature-heading h2{color:#fffaf0}
+.directory-feature-heading .kram-film-mark{flex:none}
+.directory-workspaces .kram-import-space>p{max-width:55ch}
+.directory-workspaces .kram-import-space form{display:grid;gap:.65rem;margin-top:1rem}
+.directory-workspaces .kram-import-space .directory-source>label{display:block;margin-bottom:.4rem}
+.directory-workspaces .kram-live-space{position:relative;display:grid;grid-template-rows:minmax(8rem,1fr) auto;grid-template-columns:minmax(0,1fr);background:#fffdf6}
+.directory-workspaces .kram-live-art{min-height:8rem}
+.directory-workspaces .kram-live-art img{object-position:53% 54%}
+.directory-workspaces .kram-live-copy{padding:clamp(.9rem,1.55vw,1.4rem)}
+.directory-workspaces .kram-live-copy p{max-width:47ch}
+.directory-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1.1rem;padding:.85rem .1rem 0;margin-top:1.15rem;border-top:1px solid var(--directory-line)}
+.directory-tools h2{margin:0;margin-inline-end:.3rem;font:675 .89rem/1.4 var(--sans);color:#4f564b}
+.directory-tools a{display:inline-flex;align-items:center;gap:.35rem;min-height:2.75rem;color:#65452e;font:600 .86rem/1.4 var(--sans);text-decoration:underline;text-underline-offset:.2rem;text-decoration-color:#c2aa92}
+.directory-tools a:hover{color:#792e0e;text-decoration-color:currentColor}
+.directory-tools .icon{width:1rem;height:1rem;flex:none}
+.studio-directory-lessons.learner-library{margin:0}
+.directory-shelf-heading{display:flex;align-items:center;justify-content:space-between;gap:1.25rem;padding:clamp(.7rem,2.6vw,2rem) 0 clamp(1.1rem,2vw,1.8rem);border-bottom:1px solid var(--directory-line)}
+.directory-shelf-heading h1{max-width:21ch;font-size:clamp(2.5rem,4.2vw,4rem)}
+.directory-shelf-heading p{margin:.6rem 0 0;max-width:52ch}
+.directory-shelf-heading .directory-add{flex-shrink:0;box-shadow:none}
+.directory-filter-row{display:flex;align-items:center;flex-wrap:wrap;gap:.42rem;margin:1.1rem 0}
+.directory-filter-row button{display:inline-flex;align-items:center;gap:.45rem;min-height:2.68rem;margin:0;padding:.45rem .82rem;border-radius:2rem;border:1px solid #d3d4c7;background:#fffdf7;color:#4b5147;box-shadow:none;font:650 .88rem/1.3 var(--sans)}
+.directory-filter-row button:hover{background:#efeee5}
+.directory-filter-row button[aria-pressed="true"]{color:#fffdf6;background:#374739;border-color:#374739}
+.directory-count{font-variant-numeric:tabular-nums;font-size:.8rem;opacity:.92}
+.studio-directory-lessons .library-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:clamp(.8rem,1.4vw,1.2rem);margin-top:0}
+body[data-screen] .studio-directory-lessons .library-lesson{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;justify-content:stretch;align-items:stretch;gap:0;min-height:0;padding:0;text-align:start;overflow:hidden;border-radius:1rem;box-shadow:0 .3rem 1.2rem -.9rem #343b2b88}
+body[data-screen] .studio-directory-lessons .library-lesson[aria-pressed="true"]{border-color:#7a885f;box-shadow:0 0 0 1px #7a885f}
+.studio-directory-lessons .library-art{width:100%;min-height:0;aspect-ratio:1.95;border-block-end:1px solid var(--directory-line);box-shadow:none}
+.studio-directory-lessons .library-art::after{content:none}
+.studio-directory-lessons .library-info{padding:1rem;gap:.35rem;align-content:start}
+.studio-directory-lessons .library-info strong{font-size:clamp(1.1rem,1.5vw,1.45rem);line-height:1.2}
+.studio-directory-lessons .library-description{font-size:.88rem;line-height:1.42;margin:0}
+.directory-empty{display:grid;justify-items:center;text-align:center;padding:clamp(1.9rem,6vw,4.5rem) 1rem;background:#f0f0e8;border:1px dashed #babfb0;border-radius:1rem}
+.directory-empty>.icon{width:1.65rem;height:1.65rem;color:#657760}
+.directory-empty p{max-width:42ch;color:var(--directory-muted);margin:.65rem 0 0}
+[dir=rtl] .directory-primary-link .icon:last-child{transform:rotate(180deg)}
+html:not(:lang(en)) :is(.directory-intro h1,.directory-shelf-heading h1,.directory-feature-heading h2,.directory-workspaces .kram-live-copy h2){letter-spacing:normal;line-height:1.22}
+@media(min-width:1040px){
+  .studio-directory-lessons .library-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:930px){
+  .directory-overview{gap:1.2rem;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr)}
+  .directory-overview .directory-current{grid-template-columns:minmax(6rem,.65fr) minmax(0,1.35fr)}
+}
+@media(max-width:740px){
+  .directory-overview{grid-template-columns:minmax(0,1fr);gap:.95rem;margin-bottom:1rem}
+  .directory-intro{margin:.15rem 0 0;padding:0}
+  .directory-intro h1{max-width:22ch;font-size:clamp(2.55rem,7.6vw,4rem)}
+  .directory-intro>p{margin:.55rem 0 .75rem;max-width:56ch}
+  .directory-overview .directory-current{grid-template-columns:minmax(5.8rem,.6fr) minmax(0,1.4fr)}
+  .directory-current .kram-current-exhibit{min-height:8.25rem}
+  .directory-workspaces{grid-template-columns:minmax(0,1fr)}
+  .directory-workspaces .kram-live-space{grid-template-columns:minmax(5.1rem,.63fr) minmax(0,1fr);grid-template-rows:auto}
+  .directory-workspaces .kram-live-art{min-height:100%}
+  .directory-shelf-heading{align-items:flex-start;flex-direction:column;gap:.85rem}
+}
+@media(max-width:450px){
+  .directory-portal-links{gap:.25rem .7rem}
+  .directory-portal-links a{font-size:.86rem}
+  .directory-current .kram-current-copy{padding:.75rem}
+  .directory-current .hero-actions button{min-height:2.75rem;padding:.45rem .55rem}
+  .directory-feature-heading .kram-film-mark{width:2.7rem;height:1.8rem}
+  .directory-tools{gap:.1rem .9rem}
+  .directory-tools h2{flex-basis:100%}
+  .directory-filter-row{gap:.3rem}
+  .directory-filter-row button{font-size:.8rem;padding:.38rem .55rem}
+  .directory-workspaces .kram-live-space{grid-template-columns:minmax(4.2rem,.43fr) minmax(0,1fr)}
+}
+@media(forced-colors:active){.directory-filter-row button[aria-pressed="true"],.studio-directory-lessons .library-lesson[aria-pressed="true"]{outline:2px solid Highlight}}

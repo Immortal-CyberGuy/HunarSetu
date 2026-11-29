@@ -92,8 +92,10 @@ async function main() {
     await learner.goto(link,{waitUntil:'commit'});
     await learner.locator('#openShared').click();
     await learner.getByRole('heading',{name:'Apprentice border lesson'}).waitFor();
+    await learner.locator('#nav a[href="#settings"]').click();
     await learner.locator('#coach-language').selectOption('hi');
     await learner.locator('#coach-enabled').check();
+    await learner.locator('#nav a[href="#home"]').click();
     await click(learner,'manual-start');
     await learner.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1');
     assert.equal(narratedSteps[0].language,'hi');

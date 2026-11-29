@@ -91,8 +91,9 @@ async function run(){
       }
     };
   });
-  await page.goto(root+'/?course=hi-plain-weave',{waitUntil:'domcontentloaded'});
+  await page.goto(root+'/?course=hi-plain-weave#settings',{waitUntil:'domcontentloaded'});
   await page.locator('#coach-language').selectOption('hi');
+  await page.locator('#nav a[href="#home"]').click();
   await page.locator('[data-action=manual-start]').click();
   const replyPanel=page.locator('[aria-labelledby="coach-reply-heading"]');
   const transcript=replyPanel.locator('#response');
@@ -110,7 +111,7 @@ async function run(){
   assert.notEqual(await page.locator('#last-played').innerText(),'2');
   assert.equal(narrations.length,0);assert.equal(turns.length,0);
   configured=true;
-  await page.goto(root+'/?course=knot-practice',{waitUntil:'domcontentloaded'});
+  await page.goto(root+'/?course=knot-practice#practice',{waitUntil:'domcontentloaded'});
   await page.locator('#coach-enabled').waitFor();console.log('Learner controls loaded.');
   // Voice practice probes availability again after a startup timeout or a previously keyless session.
   if(await page.locator('#coach-enabled').isDisabled()){
@@ -226,11 +227,12 @@ async function run(){
   await page.waitForFunction(()=>document.querySelector('#coach-enabled')?.checked===false);
   await ready();assert.equal(await page.locator('#confirmed').innerText(),'2');
   // The Hindi lesson was only read earlier. A failed API reply cannot turn it into heard progress.
-  await page.goto(root+'/?course=hi-plain-weave',{waitUntil:'domcontentloaded'});
+  await page.goto(root+'/?course=hi-plain-weave#settings',{waitUntil:'domcontentloaded'});
   await page.locator('#coach-language').selectOption('hi');
   await page.locator('#coach-enabled').check();
   await page.locator('[data-pref=spokenFeedback]').evaluate(el=>{const d=el.closest('details');if(d)d.open=true;});
   await page.locator('[data-pref=spokenFeedback]').selectOption('voice');
+  await page.locator('#nav a[href="#home"]').click();
   failSpeech=true;
   const failedAudio=page.waitForResponse(resp=>resp.url().endsWith('/api/learner/narration')&&resp.status()===503);
   await page.locator('[data-action=manual-start]').click();

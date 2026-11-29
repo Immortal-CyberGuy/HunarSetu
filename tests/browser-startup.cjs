@@ -23,8 +23,15 @@ async function main() {
     await supported.route('**/api/learner/narration',route=>route.fulfill({body:audio,contentType:'audio/wav'}));
     await page.goto(origin.href);
     await page.locator('#lesson-name').filter({hasText:'Fold a paper dart'}).waitFor();
+    assert.equal(await page.locator('.library-lesson').count(),0);
+    await page.locator('#nav a[href="#lessons"]').click();
+    await page.locator('.library-lesson').first().waitFor();
     assert.equal(await page.locator('.library-lesson').count(),3);
+    await page.locator('[data-filter=saved]').click();
+    await page.locator('.directory-empty').waitFor();
+    await page.locator('#nav a[href="#settings"]').click();
     await page.locator('#coach-enabled').check();
+    await page.locator('#nav a[href="#home"]').click();
     await page.locator('[data-action=manual-start]').click();
     await page.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1'
       && !document.querySelector('[data-action=done]')?.disabled, null, {timeout:60000});

@@ -102,6 +102,7 @@ async function run() {
     const page = await context.newPage();
     page.setDefaultTimeout(75000);
     stage = 'opening the lesson and enabling the cloud coach';
+    target.hash='settings';
     await page.goto(target.href, { waitUntil: 'commit' });
     stage = 'finding the available Gemini coach';
     await page.locator('#coach-language').selectOption('bn');
@@ -114,6 +115,7 @@ async function run() {
       document.querySelector('#coach-enabled')?.checked &&
       document.querySelector('#coach-language')?.value === 'bn' &&
       document.querySelector('[data-pref=spokenFeedback]')?.value === expected, withVoice ? 'voice' : 'text');
+    await page.locator('#nav a[href="#home"]').click();
     let statusAudio, instructionAudio;
     if (withVoice) {
       const isAudio = kind => res => {

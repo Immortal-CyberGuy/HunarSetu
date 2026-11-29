@@ -138,6 +138,7 @@ async function run(){
     await mainUrl.press('Enter');
     await page.locator('[data-tutorial=library]').click();
     const card=page.locator('.library-lesson').filter({hasText:title});
+    await card.waitFor();
     assert.equal(await card.count(),1);
     assert.ok(await card.evaluate(node=>node===document.activeElement));
     assert.equal(imports,1);

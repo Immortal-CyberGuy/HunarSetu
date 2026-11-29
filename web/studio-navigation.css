@@ -1,0 +1,57 @@
+/* Shared learner navigation. The editor and external workshop keep their own navigation. */
+body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav {
+  gap: .2rem;
+  align-items: center;
+}
+body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav a {
+  min-block-size: 2.75rem;
+  border-radius: .7rem;
+  padding-inline: .78rem;
+}
+body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav a[aria-current] {
+  background: #eaece3;
+  color: #204338;
+}
+body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav a[aria-current]::after {
+  display: none;
+}
+body[data-screen=settings] #app > .learner-settings {
+  width: min(100%, 60rem);
+  margin: .5rem auto 2rem;
+  padding: clamp(1.15rem, 3.6vw, 3rem);
+}
+body[data-screen=settings] #voice-heading {
+  font-size: clamp(1.85rem, 4vw, 3rem);
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  margin: 0;
+}
+.practice-entry {margin-block: 1rem 2rem;}
+@media (min-width: 681px) and (max-width: 1150px) {
+  body[data-screen] .header-inner { flex-wrap: wrap; gap: .45rem 1.25rem; padding-block: .45rem; }
+  body[data-screen] #nav { flex-wrap: wrap; }
+}
+@media (max-width: 680px) {
+  body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0,1fr));
+    gap: .08rem;
+    padding-block: .35rem;
+    align-items: stretch;
+  }
+  body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav a {
+    flex-direction: column;
+    justify-content: center;
+    text-align: center;
+    gap: .2rem;
+    padding: .28rem .1rem;
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: .76rem;
+    line-height: 1.2;
+  }
+  body[data-screen] #nav .icon {display: block; width: .94rem; height: .94rem;}
+  body[data-screen] #nav .nav-short {display: inline;}
+  body[data-screen] #nav .nav-full {display: none;}
+}

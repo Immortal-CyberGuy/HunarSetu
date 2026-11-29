@@ -79,7 +79,8 @@ export function workspaceAPI(run, current, validLesson) {
       if(changed)await tx.put(metaKey,state);
       const books=await Promise.all(state.books.map(async book=>{
         const attempt=await tx.get(bookAttemptKey(state.activeLearner,book.id));
-        const progress=attempt?{selected:attempt.selected,confirmed:attempt.confirmed,total:attempt.total,complete:attempt.complete}:null;
+        const progress=attempt?{selected:attempt.selected,confirmed:attempt.confirmed,total:attempt.total,complete:attempt.complete,
+          lastPlayed:attempt.lastPlayed ?? null,lastPresented:attempt.lastPresented ?? null}:null;
         return {...book,progress};
       }));
       return {activeBook:state.activeBook,books};

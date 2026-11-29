@@ -2,6 +2,7 @@ import {icon} from './studio-view.js';
 import {importCopy} from './tutorial-import-copy.js';
 import {studioHomeCopy} from './studio-home-copy.js';
 import {learnerLanguages} from './learner-languages.js';
+import {languagePicker} from './studio-language.js';
 import {phrases} from './learner-phrases.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -102,13 +103,13 @@ export function sourceCredit(source, language) {
   if (link.protocol !== 'https:') return '';
   return '<p class="source-credit">'+escape(learnerText(language).lessonSource)+' · <a target="_blank" rel="noopener noreferrer" href="'+escape(link.href)+'">'+escape(source.label)+'</a></p>';
 }
-export function libraryView(items, selectedId, language, featured='') {
+export function libraryCards(items, selectedId, language) {
   const c=learnerText(language);
   const importer=importCopy[language] || importCopy.en;
   // Shelf writes are append-only for new imports; revisiting a source does not add a card.
   const recent=items.filter(item=>item.tutorial).reverse();
   const ordered=[...recent,...items.filter(item=>!item.tutorial)];
-  const cards=ordered.map(item=>{
+  return ordered.map((item,index)=>{
     const active=selectedId===item.id;
     const revision=item.revisionId || item.id;
     const material=revision==='paper-dart-v1'?'paper-dart':revision==='sample-v1'?'knots':revision==='hi-plain-weave-v1'?'plain-weave':'instrument';
@@ -119,22 +120,24 @@ export function libraryView(items, selectedId, language, featured='') {
     const source=item.tutorial?'<span class="library-origin">'+icon(hasVideo?'video':'book-open')+escape(hasVideo?'YouTube':importer.captions)+'</span>':'';
     const progress=item.progress;
     const status=progress?'<span class="library-progress">'+icon('circle-check')+escape(c.outro)+' · '+escape(progress.confirmed)+' / '+escape(progress.total)+'</span>':'';
-    const practiceLabel=progress?.complete?c.review:progress&&(progress.confirmed>0||progress.selected>1)?c.resume:importer.practice;
-    const practice=item.tutorial?'<span class="library-practise">'+escape(practiceLabel)+icon('chevron-right')+'</span>':'';
+    const practiceLabel=progress?.complete?c.review:progress&&(progress.confirmed>0||progress.selected>1||progress.lastPlayed>0||progress.lastPresented>0)?c.resume:importer.practice;
+    const practice='<span class="library-practise">'+escape(practiceLabel)+icon('chevron-right')+'</span>';
     const meta=escape(languageLabel(item.language,language))+' · '+escape(item.groups)+' '+escape(c.steps);
     return '<button type="button" class="library-lesson" data-material="'+material+'" aria-pressed="'+active+'" data-action="choose-lesson" '+(item.tutorial?'data-open-tutorial="true" ':'')+'data-book-id="'+escape(item.id)+'">'+
-      '<span class="library-art" aria-hidden="true"><img loading="lazy" decoding="async" width="480" height="320" src="/assets/studio/'+poster+'.webp" alt="">'+cover+'</span>'+
+      '<span class="library-art" aria-hidden="true"><img loading="'+(index<3?'eager':'lazy')+'" decoding="async" width="480" height="320" src="/assets/studio/'+poster+'.webp" alt="">'+cover+'</span>'+
       '<span class="library-info">'+source+'<strong dir="auto">'+escape(item.title)+'</strong><span class="library-language">'+meta+'</span>'+
       (item.description?'<span class="library-description" dir="auto">'+escape(item.description)+'</span>':'')+status+practice+'</span>'+
       '<span class="library-check" aria-hidden="true">'+(active?icon('check'):'')+'</span></button>';
   }).join('');
+}
+export function libraryView(items, selectedId, language, featured='') {
   return '<section class="learner-library" aria-labelledby="library-heading"><h2 id="library-heading">'+escape(studioHomeCopy(language).library)+'</h2>'+
-    featured+'<div class="library-grid">'+cards+'</div></section>';
+    featured+'<div class="library-grid">'+libraryCards(items,selectedId,language)+'</div></section>';
 }
 export function coachPreferences(view, language) {
   const c=learnerText(language);
-  const choices=view.languages.map(({code,label})=>'<option value="'+escape(code)+'" '+(view.replyLanguage===code?'selected':'')+'>'+escape(label)+'</option>').join('');
-  return '<div class="coach-settings"><label for="coach-language">'+c.reply+'<select id="coach-language">'+choices+'</select></label>'+
+  const picker=languagePicker({id:'coach-language',purpose:'coach',locale:language,value:view.replyLanguage,label:c.reply,choices:view.languages.map(({code})=>code)});
+  return '<div class="coach-settings">'+picker+
     '<div class="coach-opt-in"><label for="coach-enabled"><input type="checkbox" id="coach-enabled" '+(view.enabled?'checked ':'')+(view.available?'':'disabled ')+'aria-describedby="coach-privacy"><span>'+c.cloud+'</span></label><p id="coach-privacy">'+
     (view.loading?c.checking:view.available?c.consent:c.cloudOff)+'</p></div></div>';
 }

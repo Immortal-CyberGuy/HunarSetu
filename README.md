@@ -1,75 +1,162 @@
 # Kram Studio
 
-Kram Studio turns hands-on procedures into conversations. Start live voice-and-camera coaching for the selected lesson, or paste a YouTube tutorial and practise its steps in your own language. The studio remembers the step you last confirmed. The original weaving lessons and paper-dart camera exercise are included as examples.
+Kram Studio turns a hands-on lesson into a conversation you can follow while you work. A learner can bring a YouTube tutorial, practise one instruction at a time and show the coach their work through the camera. The studio remembers which step the learner last heard and which step they actually marked complete. A teacher can also turn their own recorded explanation into a lesson for someone else.
 
-## Try the studio
+## Run the app
 
-1. From the repository root run `docker compose up --build` and open [Kram Studio](http://localhost:3000/). The first build requires internet. New learners start with **Fold a paper dart**. Returning learners see their saved lesson. The studio and manual practice open without credentials.
-2. On the home screen, paste a public YouTube link and choose the lesson language. Review the generated steps and timestamps, then save to your library. From the save confirmation you can practise, view the new card, or import another video. Open a saved tutorial card to resume. The same video and language reuse the existing course on this browser. A transcript or subtitle file is also supported.
-3. **Start live coaching** opens the selected lesson. In the Live panel, turn on the camera for a local preview and the microphone for an input meter. Allow each device in your browser. Press **Start live coaching** to share your selected inputs with the coach. Starting directly requests both devices. Pick a reply language or leave it on Automatic and ask about your work. The coach gives a spoken welcome and displays its answers as text. Use the replay control to hear the completed answer again. The camera and microphone have separate switches. Live coaching and public-video analysis require a supported Google model with quota.
-4. With no Google credential you can try manual practice and import a short English transcript containing explicitly stated actions, such as “Fold the paper in half” followed by “Press the crease down.”
-
-For setup, credentials, a learner walkthrough, troubleshooting and release checks, see the [project handoff](PROJECT_HANDOFF.md).
-
-## Learner studio
-
-Open [the learner studio](http://127.0.0.1:3000/) or [go directly to the Hindi plain-weave lesson](http://127.0.0.1:3000/?course=hi-plain-weave). The Hindi exercise teaches two rows of plain weave with paper strips and tape. Its four original recorded steps draw on NIOS Home Science, chapter 24. The other built-in lesson is a six-call knot-pattern exercise. Each learner can switch lessons without losing their place. [NIOS source](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf)
-
-Open **Language & voice**, choose your reply language and enable the Gemini coach, then start voice practice. Gemini understands the learner's microphone input and generates the spoken instructions, questions, and progress readbacks. Switch languages on the current step. The three built-in lessons include written steps in English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Urdu. If the key is missing or the service is unavailable, read the steps and use the practice controls. [Coach setup and privacy](docs/learner-coach.md)
-
-The repository includes the built JavaScript, local fonts, icons and artwork under `web/`. Starting the app uses those files directly. Install the build dependencies with `npm ci`. After editing learner JavaScript in `web/`, lesson translations, or components in `ui/`, run `npm run build` to refresh the checked-in bundles. [Studio screenshots and browser checks](docs/studio-qa.md) The Three.js loom, knot trainer and paper-weaving board open in 3D when visible. Drag or use the arrow keys to rotate the model. The command dialog uses shadcn/ui, Radix and Motion for React.
-
-## Paper-dart camera lesson
-
-Open [Fold a paper dart](http://localhost:3000/?course=paper-dart) and practise six folds with a sheet of A4 paper. At the top-corner check, ask “Look at mine” or choose the button. Open the camera, capture a still, review it and choose **Send photo**. Gemini compares the visible folds with the lesson references. Advice appears in the reply box and can be spoken with cloud voice enabled. Photos never advance the checkpoint. The reference examples and manual lesson also work without a key. [Implementation status and acceptance checks](PAPER_DART_IMPLEMENTATION.md)
-
-## Run with Docker
-
-From the repository root:
+Install Git and Docker with the Compose plugin. Run these commands in a terminal.
 
 ```sh
-docker compose up
+git clone https://github.com/Immortal-CyberGuy/talim_sathi.git
+cd talim_sathi
+docker compose up --build
 ```
 
-Open **http://localhost:3000/** and grant microphone access. The first build fetches the pinned Python dependencies and checksum-verified speech recognition and lesson dictation models (about 272 MB total). Leave the terminal running. On subsequent runs use the built image. Stop with `docker compose down`. The main screen and text practice start without a key. Set the server-side `GEMINI_API_KEY` to enable learner voice. Host 3000 maps to container port 8000. If that host port is occupied, change only the left side of the mapping and open that new URL. Browser-stored lessons are scoped to the origin.
+Open **[Kram Studio on localhost](http://localhost:3000/)**. No account, API key or `.env` file is required to open the app, browse lessons and practise with buttons. The first build needs internet for Python packages, the base image and approximately 272 MB of checked speech-model downloads. Subsequent starts can reuse the image. `docker compose down` stops the service and keeps the lesson volume. Host port 3000 maps to port 8000 in the container.
 
-On Windows with Python 3.11, `powershell -ExecutionPolicy Bypass -File scripts/start-local.ps1` installs a project-local environment, obtains the models, and starts the same app on localhost. First setup needs internet. Desktop Chromium is the primary target. A phone accessing a remote host needs HTTPS for microphone access. The operating system and browser may each request mic permission.
+**Windows without Docker.** Install Python 3.11 with the Windows `py` launcher, then run the command below from the checkout. It prepares a project-local environment, downloads the same models and serves the app on this computer. Append `-Port 3001` if 3000 is occupied.
 
-## Try it
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1
+```
 
-Open the Hindi lesson and try the first instruction. Ask for the same step in another language, or ask what the vertical strips are called. Replaying or translating a step should leave its completion count unchanged.
+## Find your way around
 
-For the original recovery test, start the knot-pattern sample. After four groups are confirmed, hear the fifth, stop and reopen. Ask **“Where was I?”** The response identifies group four as confirmed and group five as last played. The learner checks their yarn and asks for a repeat. [Reviewer walkthrough](docs/reviewer.md)
+| Destination | What you can do there |
+| --- | --- |
+| [Home](http://localhost:3000/#home) | Discover live coaching and tutorial importing, browse lessons or pick up the selected lesson. The tools section links to the recorder, Workshop and the paper-dart camera exercise. |
+| [Lessons](http://localhost:3000/#lessons) | Browse built-in lessons and lessons you saved. Filter the shelf by **All lessons**, **Saved tutorials** or **In progress**. A started lesson appears in progress from the first step. Open a card to practise at that lesson’s saved position. You can also start an import here. |
+| [Practice](http://localhost:3000/#practice) | See the original instruction, inspect your saved position, replay a step, ask for help or start a live conversation. Imported lessons include source evidence. Steps with teacher demonstrations have a video player. |
+| [Language & voice](http://localhost:3000/#settings) | Choose how the coach replies, review Google voice consent and set your practice audio preferences. |
+| [Practice help](http://localhost:3000/#help) | Find example requests, instructions for resuming and information about language and privacy. |
+| [Teacher recorder](http://localhost:3000/#teacher) · [Workshop](http://localhost:3000/workshop.html) | Create and edit recorded lessons, manage local learners, inspect work and distribute recorded lessons. |
 
-## Implementation
+### Choose a first lesson
 
-- The learner microphone feeds short utterances to the same-origin Gemini gateway. The browser captures sound, detects when an utterance ends, and plays audio returned by the service. The server validates each proposed action and can rotate among up to three private credentials. It respects the provider’s per-model retry windows and caches successfully voiced public lesson steps across restarts. A model, network or quota failure leaves the learner at their saved place.
-- IndexedDB stores lessons, practice history and settings. The checkpoint distinguishes the most recently spoken instruction from an instruction read silently. Learners can report a finished step in their own words. Asking to hear the next instruction keeps the previous step open. Undo reverses the most recent step they marked finished. The teacher recorder supports continuous takes, editable steps and optional local transcription.
-- `/healthz` reports server health. `/api/learner/coach` reports whether the learner speech provider is configured. `/readyz` reports local acoustic model availability for the existing recording tools. Cloud coaching depends on Google model access and quota.
-- Run `npm test` for the deterministic browser logic checks. The [validation record](docs/validation.md) describes simulated and real-provider tests.
+| Built-in lesson | What to try |
+| --- | --- |
+| [Fold a paper dart](http://localhost:3000/?course=paper-dart) | Follow six steps with a sheet of A4 paper. At step two use the camera to check the top corners. |
+| [Plain weave: your first two rows](http://localhost:3000/?course=hi-plain-weave) | Practise four Hindi instructions with paper strips and tape. Ask what the warp and weft are, then make two rows. The lesson draws on chapter 24 of NIOS Home Science. [Source](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf) |
+| [First knot pattern](http://localhost:3000/?course=knot-practice) | Follow six short calls for coloured yarn. Mark four complete, hear group five and pause. On return, ask “Where was I?” to recover both the last completed group and the last one played. |
 
-See [model details](server/MODELS.md), [audio attribution](CREDITS.md) and the [parent tracker](./02%20-%20Product%20Specification%20and%20Submission%20Checklist.md).
+The built-in lessons have step-specific 3D exhibits, including a paper fold, a knot trainer and a plain-weave board. Drag or use the arrow keys to rotate them. Home resets the angle. A still view is available on devices without working WebGL.
 
-## Existing teacher tools
+## Turn a tutorial into a saved lesson
 
-1. Open the [existing lesson recorder](http://127.0.0.1:3000/#teacher). Choose the language and speak your whole explanation, upload one audio file, or try the English sample. Each take can run up to three minutes.
-2. Preview the suggested steps. Correct wording, move a boundary, split at the playhead, or join neighboring steps. Give the lesson a name and publish when the audio and cuts are right. The learner can request API narration for each published step.
-3. Under **Edit an existing lesson**, for a hand movement that needs a demonstration, expand **Add a demonstration** for that group. Record with the camera or choose an MP4 or WebM up to 8 MiB. Preview the take and choose **Use this demonstration**. **Publish lesson** saves the revision on this device.
-4. Choose **Share saved lesson** and **Create learner link**. This uploads the selected revision. Anyone with the link can open the recordings. Learner progress and teacher observations are excluded. A later edit can be shared as a new version.
-5. The learner opens the link and selects **Open lesson**, then **Start practice**. At a group with a demonstration, choose **Watch demonstration** or say “show me” while listening. Closing the clip returns to the same group. Opening the same link again selects the saved lesson and its existing progress for that learner.
-6. Other devices need an address that reaches the same running app. Use HTTPS for microphone and camera access on phones. For a file handoff, choose **Download lesson package** with the progress box clear, send the file, and import it in the learner’s Workshop tools.
+1. From Home or Lessons, open the tutorial importer. Paste a public link to one YouTube video. Watch, short and share links are supported. Alternatively, paste a transcript or upload a `.srt`, `.vtt` or `.txt` file. The example link lets you try the workflow.
+2. Choose the **lesson language** and request the steps. For a video, Gemini analyses narration and demonstrated actions. For a supplied transcript, the importer uses the text and any timestamps you supplied. The review distinguishes supplied captions, interpreted narration and actions shown in the video.
+3. Read the draft. Inspect the materials, each instruction, source references and any gaps the importer identified. Follow a timestamp back to the video where available. Edit the title and wording before selecting **Save to library**.
+4. From the save confirmation, open the new lesson in Lessons, enter Practice directly or import another tutorial. A saved video gets a library card with a source thumbnail where available. Reimporting the same public video in the same language reuses its saved copy. A different lesson language can have its own copy and progress.
 
-Shared lessons persist in the Compose volume `shared-lessons`. With the native server, the default location is `.shared-lessons/`. Each link opens a fixed revision. Clearing local browser storage removes that device’s practice history. A new link import starts a fresh attempt.
+The importer accepts up to **60,000 transcript characters**, **1,500 cues** and **2–24 actionable steps** per generated lesson. If Google cannot open a video, supply its transcript. With no key, the English extractor can keep clear action lines from supplied text. To try that path, select English and paste the following two instructions on separate lines.
 
-## Workshop tools
+```text
+Fold the paper in half.
+Press the crease down.
+```
 
-Open the [workshop directly](http://127.0.0.1:3000/workshop.html) to work with multiple local learners and motifs. Each learner has independent progress. A teacher can add an observation after inspecting a physical sample; observations are stored separately from learner confirmations. Search lessons, review revision history, test a personal command phrase, and export or import a portable lesson package. Including a learner's progress in an export is an explicit choice. A damaged saved attempt can be archived to allow a fresh start while preserving the teacher's recordings.
+## Practise by voice, text or buttons
 
-## Submission artifacts and evidence
+- **Follow the instruction.** Read the source wording, replay it, request a translation or ask the coach to explain a detail. A step can show a translated instruction alongside its original. A teacher’s demonstration opens at the matching step and closes back to the same place.
+- **Speak naturally.** With Google processing enabled and microphone access granted, ask “Could you play that again?”, “What does this fold mean?” or “हो गया, अगला बताओ”. The coach can interpret mixed-language requests. The reply appears in text, and spoken feedback can be enabled and replayed. Questions can also be typed.
+- **Manage your checkpoint.** “I’ve finished this step” marks it complete. “I haven’t finished, let me hear the next one” previews the next instruction. Ask “Where was I?”, go back, undo a completion, pause or resume. Replaying, translating or looking at a source leaves the completion count intact. A lesson finishes when all distinct steps have been marked complete.
+- **Use it without cloud access.** Read the written steps and use the manual controls to move, confirm and resume. The bundled lessons include written steps in eleven languages. Full conversational interpretation and fresh speech synthesis need an available provider.
 
-The video and deck below document the earlier Talim Saathi release. The Kram Studio feature and verification record is [here](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md).
+### Language choices
 
-- [Local demonstration video](release/Talim-Saathi-Demo.mp4) — actual running app with labeled synthesized microphone input.
-- [Searchable pitch deck](release/Talim-Saathi-Pitch.pdf) — seven pages.
-- [Test results and reproducible commands](docs/validation.md).
-- [Exact phase status and items that need the owner](./02%20-%20Product%20Specification%20and%20Submission%20Checklist.md).
+Each language selector pairs a script badge with native and localized names. The description beneath the selector explains whether the choice affects the coach’s spoken replies or the written tutorial.
+
+| Choice | What it controls |
+| --- | --- |
+| **Coach reply language** in Language & voice or Live coaching | Choose a named language to keep replies in it, or use **Automatic** to follow the conversation. You can change it during a lesson. The learner interface also follows the effective language. |
+| **Lesson language** in the YouTube importer | Controls the written instructions saved in that imported lesson. A Hindi import can come from an English video. Changing the coach’s reply language later preserves the saved source wording. |
+| **Recording language** in the teacher recorder | Helps the local drafting tool interpret the teacher’s take. It supports automatic detection, English, Hindi and a pause-based workflow for other languages. |
+| **Audio feedback** | Select spoken or text feedback for regular practice. The Live panel has separate microphone and camera switches, reply playback and a visible transcript. |
+
+The learner language choices cover English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Urdu. The bundled lesson texts are curated translations. Imported lessons, live speech and on-demand translations depend on the source and available model.
+
+### Live camera and microphone
+
+Open **Live coaching** from Home or Practice. Choose **Enable camera** to see the local preview and **Enable microphone** to see the input-level meter. Allow the browser to use each selected device. You can try both controls before connecting to Google.
+
+Press **Start live coaching** to share the selected inputs. Starting directly requests both devices. The coach receives microphone audio and up to one camera frame per second when enabled. Point the camera at the work and ask “My corners look different. Which one should I adjust?” The coach can inspect the current view, read your checkpoint and act on explicit lesson commands. You can mute either device, type, interrupt a reply and replay its audio. Captions remain visible. The browser releases the devices when you end the session, close the panel or leave the page. A provider failure leaves the local device checks available.
+
+**Paper-dart photo check.** At the second step, **Look at mine** offers a separate still-photo workflow. Capture the fold, review it and choose **Send photo**. The server strips metadata and sends the selected image with instructor references for comparison. An obscured fold can prompt a clearer angle. The comparison gives advice while completion remains the learner’s decision. The illustrated reference examples work without a key. [Paper-dart verification](PAPER_DART_IMPLEMENTATION.md)
+
+## Make and share a teacher-recorded lesson
+
+1. Open the teacher recorder. Record a continuous explanation of up to **three minutes**, upload a supported audio file or try the English sample. The local drafting service proposes up to six groups. It can transcribe English and Hindi or split another language at pauses for manual captioning.
+2. Preview the take, edit captions, move a boundary, split at the playhead or join neighbouring groups. Name and publish the lesson to save a revision. Under **Edit an existing lesson** you can replace a group recording and optionally record or attach an MP4 or WebM demonstration. Preview the clip before saving.
+3. In Workshop, select the lesson and choose **Create learner link**. The server stores that published revision. Anyone with the link and access to the host can open and save it. Progress and inspection notes stay on the learner’s device. Sharing a later revision creates a separate link.
+4. For a file handoff, choose **Download lesson package** and import the JSON on the other device. Including a learner’s active attempt is an explicit export choice. Workshop transfer supports **one to six** recorded or supported bundled-audio groups, **8 MiB per media item** and **50 MiB per package**. YouTube-derived lessons belong to the local library and use the importer on another device.
+
+Workshop also supports multiple named local learners, search, copying a motif, revision history, teacher inspection notes, checking personal English or Hindi command phrases and archiving a damaged attempt for a fresh start. Each learner has independent progress. Teacher observations are stored separately from learner confirmations.
+
+## Credentials, services and data
+
+To enable Google features, copy `.env.example` to `.env` in the repository root and fill in your server-side credential. Restart the native server or run `docker compose up -d` to apply changes. Keep the credential on the host. [Configuration template](.env.example)
+
+| Variable | Role |
+| --- | --- |
+| `GEMINI_API_KEY` | Primary server credential for Gemini. `GOOGLE_API_KEY` is also accepted. |
+| `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` | Optional additional credentials. Keys on the same Google project share its quotas. The server respects upstream retry windows. |
+| `TALIM_GEMINI_MODEL` | Interpretation, translation and video-analysis model. The repository default is `gemini-3.5-flash-lite`. |
+| `KRAM_GEMINI_LIVE_MODEL` | Model for bidirectional voice and vision. The repository default is `gemini-3.8-live`. The Google project must have access to the selected model. |
+| `TALIM_LESSON_DIR` | Native-server directory for published lesson revisions and public narration cache. The default is `.shared-lessons/`. Compose mounts the `shared-lessons` volume. |
+
+| Data | Where it goes |
+| --- | --- |
+| Selected lesson, imported tutorials, practice attempts, local learner profiles, teacher media and settings | Browser storage for the current profile and origin. Use the same protocol, host and port to return to that library. Clearing site data can remove it. Workshop packages can move supported recorded lessons between devices. |
+| Regular cloud practice | The server forwards the learner’s short audio turn or typed request, relevant lesson content and practice position to Google. Successful public built-in step narrations can be cached in the server volume. Personal questions and position reports stay out of that disk cache. If standard speech synthesis is unavailable, the server can use its native-audio model to read the written reply and checks the returned transcript and speech signal before playback. |
+| Live coaching | The backend issues a short-lived scoped token. The browser connects to Google with the selected camera and microphone inputs. The permanent key stays on the server. Device previews before connecting are local. |
+| YouTube analysis and lesson sharing | Google receives the supplied public video reference or transcript when cloud processing is used. The generated tutorial is saved in the learner’s browser. Workshop links publish the explicitly selected recorded revision to the server. |
+
+For a phone or another computer, serve the app from a reachable HTTPS origin. A `localhost` learner link points to the device opening it. The server must be able to reach Google for key-backed features and the browser must be able to reach Google Live for a connected live session. The Windows native launcher binds to loopback. [Voice data flow](docs/learner-coach.md) · [Model provenance](server/MODELS.md)
+
+## Development and verification
+
+The frontend uses browser JavaScript, React-powered studio components, Three.js exhibits, Motion, Radix and a shadcn-style command dialog. The FastAPI application serves both the static learner UI and the API. Esbuild produces the checked-in frontend bundle, so a Docker reviewer can start directly from Git.
+
+| Area | Files |
+| --- | --- |
+| Learner screens, navigation, lessons and progress | `web/app.js`, `web/kram-home.js`, `web/core.js`, `web/store.js`, `web/learner-*` |
+| Live audio, camera, photo checks and tutorial review | `web/live-coach*.js`, `web/worklet.js`, `web/fold-camera.js`, `web/tutorial-import.js` |
+| Coach, media processing and source analysis | `server/learner_coach.py`, `server/live_coach.py`, `server/read_aloud.py`, `server/fold_check.py`, `server/tutorial_import.py` |
+| Teacher authoring and transfer | `web/take-composer.js`, `web/workshop.js`, `web/transfer.js`, `server/lesson_drafting.py`, `server/lesson_sharing.py` |
+| Visual assets and build | `ui/`, `web/assets/`, `scripts/build-ui.mjs`, `web/ui-dist/` |
+
+Install Node.js and npm for frontend development. From the repository root, rebuild the tracked assets after editing and run the deterministic suites. The last command needs a running Compose service.
+
+```sh
+npm ci
+npm run build
+npm test
+docker compose exec -T app python -m unittest discover -s tests -p "backend*test.py"
+```
+
+With the app running and Playwright plus Chromium installed, run the browser checks below. Set `TALIM_PLAYWRIGHT_MODULE` or `TALIM_CHROMIUM` to use an existing installation. The studio tests use loopback by default. `TALIM_STUDIO_URL` selects the local address.
+
+```sh
+node tests/studio-ui.cjs
+node tests/studio-tutorial-live.cjs
+node tests/studio-library-imports.cjs
+node tests/live-devices-browser.cjs
+```
+
+The default browser rehearsals use controlled provider responses. For an explicit hardware check, set `KRAM_LOCAL_DEVICES=1` and run `node tests/live-local-devices.cjs`. It briefly opens the real camera and microphone locally, blocks external transmission and checks track cleanup. For a real Google rehearsal with synthetic inputs, run `node tests/live-coach-hindi-cloud.cjs` against a configured server. Set `KRAM_TEST_CHART=1` to include a generated visual target. Provider-backed tests consume the configured project’s quota. [Clean-checkout CI](.github/workflows/verify.yml) · [Test and browser evidence](docs/validation.md)
+
+### Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Home does not load | Run `docker compose ps` and `docker compose logs --tail 80 app`. Open `/healthz` for the server and `/readyz` for local model readiness. If port 3000 is occupied, change the host side of the Compose port mapping. |
+| Camera or mic stays off | Use localhost or HTTPS. Check Camera and Microphone permissions for the exact site in both the browser and the operating system. Close another application holding the device and retry the affected switch. The preview and input meter work before connecting to Google. |
+| The coach’s reply is visible but silent | Check spoken feedback for regular practice, speaker volume and browser playback permission. Use the reply playback control. If synthesis is unavailable, continue from the written reply and saved checkpoint. |
+| Cloud coaching or a video import is unavailable | Inspect `/api/learner/coach`, `/api/learner/live` and `/api/tutorials/status` for server configuration. An account still needs model access and available quota. Observe the reported retry time. Supplied English action lines and manual practice remain available. |
+| A lesson appears missing on another device | Reopen the same browser profile and origin. For a recorded lesson, import its package or open its published learner link on the reachable host. For a saved YouTube tutorial, import the source in that browser. |
+
+## Project handoff and submission materials
+
+The [project handoff](PROJECT_HANDOFF.md) has setup and reviewer walkthroughs. The [Kram Studio delivery record](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md) covers the live coach and tutorial importer. See also the [reviewer exercise](docs/reviewer.md), [studio UI checks](docs/studio-qa.md) and [media credits](CREDITS.md).
+
+The repository includes the [earlier Talim Saathi demo](release/Talim-Saathi-Demo.mp4) and [text-readable pitch PDF](release/Talim-Saathi-Pitch.pdf). They show the original weaving-focused release. The [submission tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md) records the hackathon deliverables and owner actions.

@@ -1,5 +1,9 @@
 # Kram Studio · Live visual coaching and YouTube lessons
 
+## Learner navigation and language
+
+Home presents the selected lesson, YouTube import, Live coaching and links to the recorder, workshop and paper-dart photo check. Lessons has a dedicated URL with filters for all lessons, saved tutorials and work in progress. Opening a card resumes its own checkpoint. The importer’s library action navigates to the saved card. Language & voice has its own page, and every language picker explains which part of the experience it controls. Chrome verified desktop and phone navigation, imported lessons surviving reload, and switching between Hindi, Urdu and English. [Feature guide and setup](README.md)
+
 ## Live input verification
 
 - Camera and microphone controls request the chosen device immediately. Both work locally before starting Google Live. Closing the panel releases the media tracks.

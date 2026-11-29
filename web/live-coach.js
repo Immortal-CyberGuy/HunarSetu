@@ -1,3 +1,4 @@
+import {languagePicker} from './studio-language.js';
 import {liveCopy} from './live-coach-copy.js';
 import {coachLanguages} from './learner-coach.js';
 import {base64Bytes, canApplyAction, closeMessage, extendCaption, liveContext, LiveSound} from './live-coach-session.js';
@@ -14,7 +15,7 @@ function captionLanguage(text,preferred,fallback) {
   return scripts.find(([script])=>new RegExp('\\p{Script='+script+'}','u').test(text))?.[1] || fallback;
 }
 
-function layout(c,lang){
+function layout(c,lang,replyLanguage){
   const dialog=document.createElement('dialog');
   dialog.id='kram-live-dialog';dialog.className='kram-live-dialog';dialog.setAttribute('aria-labelledby','klv-title');
   dialog.innerHTML=`<header><h2 id="klv-title" tabindex="-1">Live coaching</h2><button type="button" data-live="close" aria-label="Close live coaching">×</button></header>
@@ -31,7 +32,7 @@ function layout(c,lang){
     <div class="klv-audio-controls"><button type="button" data-live="replay" disabled></button><button type="button" data-live="speaker" hidden></button></div>
     <audio data-live="native-speaker" controls hidden preload="metadata"></audio>
     <p class="klv-heard" data-live="heard"></p></div></div></div>
-    <label class="klv-language"><span data-live="language-label"></span><select data-live="language"></select></label>
+    ${languagePicker({id:'live-reply-language',purpose:'live',locale:lang,value:replyLanguage,label:c.replyLanguage})}
     <p class="klv-metadata" data-live="disclosure">Starting shares microphone audio and up to one camera frame per second with Google while this session is active. Camera and microphone can be switched off independently.</p>
     <p class="klv-status" data-live="notice" role="status"></p>
     <form class="klv-input" hidden><input data-live="question" aria-label="Ask the live coach" maxlength="700" placeholder="Or type your question"><button type="submit">Send</button></form>
@@ -45,8 +46,6 @@ function layout(c,lang){
   select('video').ariaLabel=c.preview;select('.klv-speech h3').textContent=c.reply;
   select('[data-live=question]').placeholder=c.ask;select('[data-live=question]').ariaLabel=c.ask;
   select('[type=submit]').textContent=c.send;
-  select('[data-live=language-label]').textContent=c.replyLanguage;
-  select('[data-live=language]').replaceChildren(...coachLanguages.map(({code,label})=>new Option(label,code)));
   select('[data-live=replay]').textContent=c.replay;select('[data-live=speaker]').textContent=c.enableSpeaker;
   for(const [name,word] of Object.entries({start:c.start,end:c.end,answer:c.prompt,disclosure:c.consent})){
     select('[data-live="'+name+'"]').textContent=word;
@@ -74,7 +73,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   const docLang=(document.documentElement.lang||'en').split('-')[0];
   const lang=String(preference&&preference!=='auto'?preference:docLang).split('-')[0];
   const c=liveCopy(lang,docLang);
-  const dialog=layout(c,lang), el=name=>dialog.querySelector('[data-live="'+name+'"]');
+  const dialog=layout(c,lang,replyLanguage), el=name=>dialog.querySelector('[data-live="'+name+'"]');
   const video=dialog.querySelector('video'), inputForm=dialog.querySelector('form');
   const inputs={
     microphone:{stream:null,request:0,pending:false,error:''},
@@ -88,7 +87,6 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   let current=null, handle='', closed=false, automaticRetries=0, retryUntil=0, cooldownTimer=0;
   let audio=null,sound=null,lastCaption='',clipUrl='',introduced=false;
   const nativeSpeaker=el('native-speaker');nativeSpeaker.setAttribute('aria-label',c.replay);
-  el('language').value=replyLanguage;
   let finish;
   const finished=new Promise(resolve=>finish=resolve);
   document.body.append(dialog);

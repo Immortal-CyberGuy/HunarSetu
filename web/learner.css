@@ -1,5 +1,5 @@
 /* Learner studio. The recorder and workshop retain their own layout. */
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) {
   --ink: #222e2a;
   --soft-ink: #535f57;
   --paper: #f6f2e9;
@@ -12,68 +12,68 @@ body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) {
   background: var(--paper);
   color: var(--ink);
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .site-header {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .site-header {
   border-top: 3px solid #194a42;
   background: #fcf9f1;
   border-bottom-color: #d5d4c5;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) :is(.header-inner,.studio-main) {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) :is(.header-inner,.studio-main) {
   width: min(81rem, calc(100% - clamp(2rem,8vw,8rem)));
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .header-inner {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .header-inner {
   min-height: 4.35rem;
   gap: clamp(1.2rem,5vw,5rem);
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .brand {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .brand {
   color: #193e35;
   font-weight: 610;
   letter-spacing: -.055em;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) #nav {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) #nav {
   display: flex;
   gap: .18rem;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) #nav a {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) #nav a {
   min-height: 2.75rem;
   padding-inline: .78rem;
   font-weight: 605;
   color: #52615a;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) #nav a[aria-current] {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) #nav a[aria-current] {
   color: #183f36;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) #nav a[aria-current]::after {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) #nav a[aria-current]::after {
   height: 2px;
   background: #ad5237;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) #command-reference {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) #command-reference {
   margin-inline-start: auto;
   margin-inline-end: 0;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .studio-guide-trigger {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .studio-guide-trigger {
   background: #f4f0e6;
   color: #294339;
   border-color: #c8cbbd;
   border-radius: 2rem;
   padding-inline: .95rem;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .studio-main {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .studio-main {
   padding-block: clamp(1.4rem,2.6vw,2.75rem) 4rem;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .view-heading {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .view-heading {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: .5rem 1.65rem;
   margin-bottom: 1.2rem;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .view-heading h1 {
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .view-heading h1 {
   font: 570 clamp(2rem,3.5vw,3.35rem)/1.15 var(--serif);
   color: #193b32;
   overflow-wrap: anywhere;
   max-width: 100%;
 }
-body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .view-heading::after,
+body:is([data-screen="home"], [data-screen="lessons"], [data-screen="settings"], [data-screen="practice"], [data-screen="help"]) .view-heading::after,
 .learner-library h2::after {
   content: "";
   flex: 1 1 3rem;
@@ -542,11 +542,11 @@ body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .v
   .learner-help { grid-template-columns:repeat(2,minmax(0,1fr)); }
 }
 @media (max-width:680px) {
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) :is(.header-inner,.studio-main) { width:calc(100% - 2rem); }
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) .header-inner { min-height:0; gap:0; }
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) #nav { gap:.3rem; }
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) #nav a { padding-inline:.35rem; overflow-wrap:anywhere; }
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) .studio-guide-trigger { padding-inline:0; }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) :is(.header-inner,.studio-main) { width:calc(100% - 2rem); }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) .header-inner { min-height:0; gap:0; }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) #nav { gap:.3rem; }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) #nav a { padding-inline:.35rem; overflow-wrap:anywhere; }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) .studio-guide-trigger { padding-inline:0; }
   .learning-hero { grid-template-columns:minmax(0,1fr); min-height:0; border-radius:1.05rem; }
   .learning-hero .hero-copy { padding:1.45rem 1.25rem 1.15rem; }
   .learning-hero h2 { max-width: 21ch; font-size:clamp(2.14rem,8vw,3.25rem); margin-top:.55rem; }
@@ -562,9 +562,9 @@ body:is([data-screen="home"], [data-screen="practice"], [data-screen="help"]) .v
   .coach-input button { padding-inline:.77rem; }
 }
 @media (max-width:380px) {
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) :is(.header-inner,.studio-main) { width:calc(100% - 1.25rem); }
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) .header-inner .brand { white-space:normal; }
-  body:is([data-screen="home"],[data-screen="practice"],[data-screen="help"]) #nav { flex-wrap:wrap; gap:0; }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) :is(.header-inner,.studio-main) { width:calc(100% - 1.25rem); }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) .header-inner .brand { white-space:normal; }
+  body:is([data-screen="home"],[data-screen="lessons"],[data-screen="settings"],[data-screen="practice"],[data-screen="help"]) #nav { flex-wrap:wrap; gap:0; }
   .library-info { padding:.72rem; }
   .library-lesson { grid-template-columns:minmax(4.35rem,.45fr) minmax(0,1fr); min-height:7.35rem; }
   .library-description { font-size:.8rem; }
