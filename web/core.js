@@ -104,6 +104,8 @@ const conversational = {
   ],
   checkNext: [
     sentence('i (?:have )?finish(?:ed)? this (?:tap|tape)'), // Uncertain acoustic match only asks; it never confirms.
+  ],
+  next: [
     sentence('(?:next|next (?:one|step|group|instruction)|(?:whats|what is|what comes) next|what (?:should|do) i do next)'),
     sentence('(?:go|move|take me|lets (?:move|go)|let us (?:move|go)) (?:on|ahead|to (?:the )?next (?:one|step|group))(?: to (?:the )?next (?:step|group))?'),
     sentence('(?:im|i am) ready (?:for the next (?:one|step|group)|to (?:move on|continue|go on))'),
@@ -140,7 +142,7 @@ export function validateAlias(input, intent) {
 const affirmations = new Set(['yes','yes i have','yes i did','yes please','yes it is','yes its done','yes im done','yes i finished this step','yep','yeah','haan','haan ho gaya','haan pura ho gaya','haan maine ye pura kar liya hai','जी haan maine ye pura kar liya hai','ji haan','जी haan','bilkul']);
 function validScore(value) { return Number.isFinite(value) && value >= 0 && value <= 1; }
 
-export function parseCommand(text, confidence, aliases, {meanConfidence, awaitingAnswer=false}={}) {
+export function parseCommand(text, confidence, aliases, {meanConfidence, awaitingAnswer=false, separateNavigation=false}={}) {
   if (typeof text !== 'string') return 'unclear';
   const phrase = normalise(text);
   if (!phrase || phrase.length > 220) return 'unclear';
@@ -154,6 +156,7 @@ export function parseCommand(text, confidence, aliases, {meanConfidence, awaitin
   }
   if (!intent && aliases && Object.hasOwn(aliases,phrase) && Object.hasOwn(vocabulary,aliases[phrase])) intent=aliases[phrase];
   if (!intent) return 'unclear';
+  if (intent === 'next' && !separateNavigation) intent = 'checkNext';
   if (confidence == null || confidence >= 0.72) return intent;
   // One weak syllable in an otherwise strong sentence need not suppress a request
   // to hear something. We require explicit confirmation before changing progress.
@@ -175,13 +178,25 @@ export function newAttempt(revisionId, total = 6) {
     pending: 1, complete: false, version: 0, recentEvents: []};
 }
 
+// Older saved attempts only stored a count because every step was completed in order.
+export function completedSteps(attempt) {
+  return attempt.completionOrder ?? Array.from({length:attempt.confirmed}, (_, index) => index + 1);
+}
+
+export function lastMarkedStep(attempt) {
+  return attempt.completionOrder?.at(-1) ?? attempt.confirmed;
+}
+
 export function validateAttempt(a) {
   const index = n => Number.isInteger(n) && n >= 1 && n <= a.total;
   if (!a || typeof a !== 'object' || typeof a.id !== 'string' || !a.id
       || typeof a.revisionId !== 'string' || !a.revisionId
       || !Number.isInteger(a.total) || a.total < 1 || a.total > 100
       || !Number.isInteger(a.confirmed) || a.confirmed < 0 || a.confirmed > a.total
-      || !index(a.selected) || a.selected > a.confirmed + 1
+      || !index(a.selected)
+      || (a.completionOrder === undefined ? a.selected > a.confirmed + 1 :
+        !Array.isArray(a.completionOrder) || a.completionOrder.length !== a.confirmed ||
+        new Set(a.completionOrder).size !== a.confirmed || !a.completionOrder.every(index))
       || (a.lastPlayed !== null && !index(a.lastPlayed))
       || (a.lastPresented != null && !index(a.lastPresented))
       || (a.pending !== null && a.pending !== a.selected)
@@ -222,16 +237,33 @@ export function transition(current, action, value) {
     case 'back':
       if (current.selected === 1) return result('first');
       return requestPlayback('back', current.selected - 1);
-    case 'undo':
-      if (current.confirmed === 0) return result('nothing-to-undo');
-      return requestPlayback('undone', current.confirmed, {confirmed:current.confirmed - 1, complete:false});
+    case 'next': {
+      if (current.selected === current.total) return result('last');
+      return requestPlayback('next', current.selected + 1, {completionOrder:completedSteps(current)});
+    }
+    case 'undo': {
+      const order = completedSteps(current);
+      if (!order.length) return result('nothing-to-undo');
+      const remaining = order.slice(0, -1);
+      return requestPlayback('undone', order.at(-1), {completionOrder:remaining, confirmed:remaining.length, complete:false});
+    }
     case 'done': {
       if (current.complete) return result('already-finished');
-      const next = current.confirmed + 1;
-      if (current.selected !== next) return requestPlayback('review-return', next);
-      if (current.pending !== null || (current.lastPlayed !== next && current.lastPresented !== next)) return requestPlayback('play-first', next);
-      if (next === current.total) return result('finished', null, {confirmed:next, complete:true, pending:null});
-      return requestPlayback('confirmed', next + 1, {confirmed:next});
+      const step = current.selected;
+      const order = completedSteps(current);
+      const reviewing = order.includes(step);
+      if (!reviewing && (current.pending !== null || (current.lastPlayed !== step && current.lastPresented !== step))) {
+        return requestPlayback('play-first', step);
+      }
+      const marked = reviewing ? order : [...order, step];
+      const change = {completionOrder:marked, confirmed:marked.length};
+      if (marked.length === current.total) return result('finished', null, {...change, complete:true, pending:null});
+      // Resume the next unfinished group. Wrap at the end to revisit any skipped work.
+      for (let offset = 1; offset <= current.total; offset++) {
+        const candidate = ((step - 1 + offset) % current.total) + 1;
+        if (!marked.includes(candidate)) return requestPlayback(reviewing ? 'review-return' : 'confirmed', candidate, change);
+      }
+      throw new Error('No unfinished step in an incomplete attempt.');
     }
     default: return result('unclear');
   }

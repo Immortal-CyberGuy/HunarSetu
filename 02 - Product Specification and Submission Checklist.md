@@ -8,6 +8,8 @@ API-only learner verification passed 42 JavaScript and 46 backend tests. The pro
 
 ## Parent project tracker
 
+**29 November 2026 · Conversational learner controls.** The coach distinguishes reporting a finished step, hearing the next instruction and asking to repeat or explain. The learner can answer a clarification in their own words or change the request. Reading ahead preserves unfinished work. [Turn behavior](docs/learner-coach.md).
+
 **29 November 2026 · Interactive learner visuals.** The home screen has a rotatable tabletop loom. Each of the six knot calls and four Hindi paper-weaving steps has a matching 3D model and still image. Learners can inspect a step and return to the same place. The studio loads the interactive renderer when a learner opens a model. [Desktop practice](evidence/learner-practice.png) · [Paper-weaving example](evidence/weave-step-two.png).
 
 **29 November 2026 · Learner studio and multilingual coach.** The learner home now opens the lesson library and practice controls. The two included lessons have independent checkpoints and eleven written languages. Every learner listening turn and spoken instruction uses the Gemini API with learner consent. The studio supports text and buttons when the service cannot speak. [Hindi lesson](http://127.0.0.1:3000/?course=hi-plain-weave) · [Coach setup](docs/learner-coach.md). The existing MP4 and pitch deck predate the learner-first redesign.

@@ -3,7 +3,7 @@ import {coachConversation,coachPreferences,languageLabel,learnerHelp,learnerText
 import {exhibitText} from './exhibit-view.js';
 import {LessonComposer} from './take-composer.js';
 import {openStore,makeMemoryStore} from './store.js';
-import {transition} from './core.js';
+import {completedSteps,lastMarkedStep,transition} from './core.js';
 import {Playback,VoiceInput,microphoneRecorder} from './audio.js';
 import {coachLanguages,defaultReplyLanguage,textIntent,requestTurn,cloudAction,localCoachReply,statusReply,noticeReply} from './learner-coach.js';
 import {phrases} from './learner-phrases.js';
@@ -143,14 +143,15 @@ function renderPractice(){
   const offline=locale!==lesson.language?lessonCaption(lesson,a.selected-1,locale):'';
   const translated=offline && offline!==source?offline:'';
   const cmd=(name,label,cls='')=>button(name,label,cls,(!session||busy||failedSave)?'disabled':'');
-  const segments=Array.from({length:a.total},(_,i)=>'<i class="'+(i<a.confirmed?'confirmed':i+1===a.selected?'current':'')+'"></i>').join('');
+  const marked=new Set(completedSteps(a));
+  const segments=Array.from({length:a.total},(_,i)=>'<i class="'+(marked.has(i+1)?'confirmed':i+1===a.selected?'current':'')+'"></i>').join('');
   keepFocus(heading(esc(title(lesson)),a.complete?esc(k.complete||c.complete):'')+
     warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
     '<div class="learner-practice"><div class="learning-session"><section class="call-panel learner-instruction" aria-labelledby="instruction-heading"><div class="call-top"><h2 id="instruction-heading" class="hero-label"><i aria-hidden="true"></i>'+k.original+'</h2><span id="mode" class="mode" data-voice-state="'+voiceState()+'"><span class="voice-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-mode-label>'+esc(k[mode]||c[mode]||mode)+'</span></span></div>'+
     '<p class="group-index">'+k.step+' '+a.selected+' / '+a.total+' · '+esc(languageLabel(lesson.language,language))+'</p><p class="call" dir="auto" lang="'+esc(lesson.language||'und')+'">'+esc(source||k.missingTranscript)+'</p>'+
     '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+cmd('repeat',k.repeat||c.repeat)+cmd('done',k.done||c.done,'primary')+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+'</section>'+
     coachConversation(view,language,a.id+'/'+a.selected,!session||busy||failedSave,heard,response,translated,view.translation?view.translationLanguage||'':translated?locale:'',suggestedQuestion(source,language))+'</div>'+
-    '<aside class="learner-aside">'+practiceExhibit(language)+'<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+k.outro+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(k.confirmed||c.confirmed)+'</span><strong id="confirmed">'+esc(displayCount(a.confirmed))+'</strong></div><div class="tile"><span>'+esc(k.played||c.played)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section>'+
+    '<aside class="learner-aside">'+practiceExhibit(language)+'<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+k.outro+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(k.confirmed||c.confirmed)+'</span><strong id="confirmed">'+esc(displayCount(lastMarkedStep(a)))+'</strong></div><div class="tile"><span>'+esc(k.played||c.played)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section>'+
     '<section class="controls-panel learner-controls"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+k.tools+'</h2></div><div class="actions">'+cmd('back',k.back||c.back)+cmd('status',k.where||c.where)+cmd('undo',k.undo||c.undo)+'</div>'+
     '<div class="actions spacer">'+(session?button('pause',k.stop||c.stop):button('continue',k.resume||c.resume,'primary')+button('manual-start',k.manual))+(session&&manual?button('enable',k.enableMic):'')+(failedSave?button('reload',c.reload)+(canContinueTemporarily?button('temporary-continue',c.sessionOnly):''):'')+(a.complete?button('restart',k.restart||c.restart):'')+'</div></section></aside></div>'+
     voicePreferences());
@@ -254,8 +255,8 @@ async function boot(memory=false){
   }catch(e){storageIssue=true;console.error('App initialization failed:',e.name);render();}
 }
 function feedback(notice,locale){
-  if(notice==='status'||notice==='resume')return {kind:'status',text:statusReply(locale,attempt.confirmed,attempt.lastPlayed)};
-  const kinds={finished:'finished','already-finished':'finished',first:'first','nothing-to-undo':'nothingToUndo',
+  if(notice==='status'||notice==='resume')return {kind:'status',text:statusReply(locale,lastMarkedStep(attempt),attempt.lastPlayed)};
+  const kinds={finished:'finished','already-finished':'finished',first:'first',last:'last','nothing-to-undo':'nothingToUndo',
     'review-return':'reviewReturn','play-first':'playFirst',undone:'undone',missingVideo:'missingVideo',clarify:'clarify'};
   const kind=kinds[notice];
   return kind?{kind,text:noticeReply(locale,kind)}:null;
@@ -286,7 +287,7 @@ function finishOperation(active,epoch){
 }
 function narrationFields(kind,language){
   return {kind,language,lessonId:lesson.id,selected:attempt.selected,total:attempt.total,
-    confirmed:attempt.confirmed,lastPlayed:attempt.lastPlayed};
+    confirmed:lastMarkedStep(attempt),lastPlayed:attempt.lastPlayed};
 }
 function cacheInstruction(index,text){
   const key=stepKey(index);
@@ -338,7 +339,9 @@ async function presentInstruction(index,locale,active,epoch){
 async function perform(action,language){
   if(!session||busy||failedSave)return;
   const epoch=generation,active=new AbortController();
-  coachRequest=active;coachPending=null;failedInstruction='';
+  coachRequest=active;
+  if(action!=='clarify')coachPending=null;
+  failedInstruction='';
   const valid=()=>currentOperation(active,epoch);
   busy=true;voice.pause();mode='playing';render();
   let outcome;
@@ -648,7 +651,7 @@ function listenForLearner(){
 function coachContext(pending){
   return {title:String(lesson.title||'').slice(0,120),
     instruction:sourceInstruction(attempt.selected-1).slice(0,1600),
-    selected:attempt.selected,total:attempt.total,confirmed:attempt.confirmed,lastPlayed:attempt.lastPlayed,
+    selected:attempt.selected,total:attempt.total,confirmed:lastMarkedStep(attempt),lastPlayed:attempt.lastPlayed,
     awaitingConfirmation:pending==='done',awaitingUndo:pending==='undo'};
 }
 function stopCoachTurn(){
@@ -663,7 +666,8 @@ async function runCoachTurn({audio=null,text='',kind=''}={}){
   text=String(text||'').trim().slice(0,500);
   if(!session || busy || failedSave || screen!=='practice' || !attempt || (!text&&!audio&&!kind) || (audio&&!coachEnabled()))return;
   const epoch=generation,key=coachStamp(),active=new AbortController();
-  const pending=coachPending?.key===key && Date.now()<coachPending.expires?coachPending.action:null;
+  const outstanding=coachPending?.key===key && Date.now()<coachPending.expires ? coachPending : null;
+  const pending=outstanding?.action;
   coachRequest=active;coachPending=null;
   const valid=()=>currentOperation(active,epoch)&&key===coachStamp();
   const view=coachView(),index=attempt.selected-1;
@@ -700,10 +704,12 @@ async function runCoachTurn({audio=null,text='',kind=''}={}){
     locale=result.language.toLowerCase().split('-')[0];
     if(!Object.hasOwn(phrases,locale))locale=view.effectiveLanguage;
     if(view.replyLanguage==='auto' && fromCloud)detectedReply={attempt:attempt.id,language:locale};
-    const action=fromCloud?cloudAction(result.action,pending,result.confirmed===true):result.action;
-    if(['done','undo','back','repeat','demonstration'].includes(action)){
+    const action=fromCloud?cloudAction(result.action,pending,result.confirmed===true,result.authorization):result.action;
+    if(['done','next','undo','back','repeat','demonstration','pause'].includes(action)){
+      setResponse(action==='pause' ? result.reply||phrases[locale].stay : '');
       nextAction=action;return;
     }
+    if(action==='clarify' && !heard.trim() && outstanding)coachPending=outstanding;
     let kindToSpeak=null;
     if(action==='translate'){
       const target=requestedLocale(heard,locale);
@@ -712,7 +718,7 @@ async function runCoachTurn({audio=null,text='',kind=''}={}){
       if(curated){result.reply=curated;kindToSpeak='instruction';}
       if(result.reply)pinnedTranslation={key,text:result.reply,language:locale};
     }else if(action==='status' || action==='checkUndo'&&!attempt.confirmed || action==='checkNext'&&attempt.complete){
-      result.reply=statusReply(locale,attempt.confirmed,attempt.lastPlayed);kindToSpeak='status';
+      result.reply=statusReply(locale,lastMarkedStep(attempt),attempt.lastPlayed);kindToSpeak='status';
     }else if(action==='checkNext'||action==='checkUndo'){
       kindToSpeak=action==='checkNext'?'confirmDone':'confirmUndo';
       result.reply=noticeReply(locale,kindToSpeak);
@@ -728,7 +734,8 @@ async function runCoachTurn({audio=null,text='',kind=''}={}){
     if(valid())setWarning(learnerText(learnerLocale()).narrationError);
   }finally{
     if(finishOperation(active,epoch)){
-      if(nextAction==='demonstration')await watchDemonstration();
+      if(nextAction==='pause'){pauseSession();render();}
+      else if(nextAction==='demonstration')await watchDemonstration();
       else if(nextAction)await perform(nextAction,locale);
       else if(!manual)listenForLearner();
     }

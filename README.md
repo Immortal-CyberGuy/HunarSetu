@@ -31,7 +31,7 @@ For the original recovery test, start the knot-pattern sample. After four groups
 ## Implementation
 
 - The learner microphone feeds short utterances to the same-origin Gemini gateway. The browser captures sound, detects when an utterance ends, and plays audio returned by the service. The server keeps the API key private and validates each proposed action. A model, network or quota failure leaves the learner at their saved place.
-- IndexedDB stores lessons, practice history and settings. The checkpoint distinguishes the most recently spoken instruction from an instruction read silently. Only an explicit confirmation records completion. The teacher recorder supports continuous takes, editable steps and optional local transcription.
+- IndexedDB stores lessons, practice history and settings. The checkpoint distinguishes the most recently spoken instruction from an instruction read silently. Learners can report a finished step in their own words. Asking to hear the next instruction keeps the previous step open. Undo reverses the most recent step they marked finished. The teacher recorder supports continuous takes, editable steps and optional local transcription.
 - `/healthz` reports server health. `/api/learner/coach` reports whether the learner speech provider is configured. `/readyz` reports local acoustic model availability for the existing recording tools. Cloud coaching depends on Google model access and quota.
 - Run `npm test` for the deterministic browser logic checks. The [validation record](docs/validation.md) describes simulated and real-provider tests.
 

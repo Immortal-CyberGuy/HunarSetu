@@ -6,8 +6,8 @@ export const coachLanguages=[{code:'auto',label:'Automatic · स्वतः'},
 const basic=text=>String(text||'').normalize('NFC').toLowerCase().replace(/[’']/gu,'').replace(/[^\p{L}\p{M}\p{N}\s]+/gu,' ').trim().replace(/\s+/gu,' ');
 const exact=new Map();
 for(const [language,entry] of Object.entries(phrases)){
-  for(const intent of ['repeat','status','yes','done','no','undo','back','translate','explain']){
-    for(const phrase of entry[intent].split('|')) exact.set(basic(phrase),{intent,language});
+  for(const intent of ['repeat','status','yes','done','no','undo','back','translate','explain','next','pause']){
+    if(entry[intent])for(const phrase of entry[intent].split('|'))exact.set(basic(phrase),{intent,language});
   }
 }
 const scripts=[['bn',/\p{Script=Bengali}/u],['ta',/\p{Script=Tamil}/u],['te',/\p{Script=Telugu}/u],
@@ -17,17 +17,49 @@ export function defaultReplyLanguage(setting,fallback,text=''){
   if(Object.hasOwn(phrases,setting))return setting;
   return exact.get(basic(text))?.language || scripts.find(([,re])=>re.test(text))?.[0] || fallback || 'en';
 }
-export function textIntent(text,{awaiting=false,aliases}={}){
+function clauseIntent(text,options){
   const normalized=basic(text);
   const known=exact.get(normalized)?.intent;
   if(known==='no')return 'negative';
   if(/^(?:which strip (?:goes|comes) (?:under|over)|how many knots|कितनी (?:गाँठ|गांठ)|कौन\s*सी पट्टी|कौन सी पट्टी|कौनसी पट्टी)/u.test(normalized))return 'explain';
   if(known)return known;
+  if(/^(?:please do|i did|i have|thats right|thats correct|that is correct|haan ji|ji haan|बिलकुल|बिल्कुल|जी बिल्कुल)$/u.test(normalized))return 'yes';
+  if(/^(?:pause|stop|hold on|wait|wait a (?:minute|moment)|pause (?:the |my )?(?:lesson|practice)|ruko|ruk jao|रुको|अभी रुको)$/u.test(normalized))return 'pause';
+  if(/^(?:जो कहा|वही|वो|इसे) (?:फिर से|दोबारा) (?:सुनाओ|बताओ|बोलो)$/u.test(normalized))return 'repeat';
+  if(/^(?:skip|preview)(?: (?:this|the|one|to the next) (?:one|step|group))?$/u.test(normalized))return 'next';
+  if(/^(?:pura|poora|पूरा|शायद (?:हो गया|पूरा हो गया)|shayad (?:ho gaya|pura ho gaya)|maybe (?:im |i am )?(?:done|finished)|i think (?:im |i am |this one is |ive |i have )?(?:done|finished)(?: this step)?)$/u.test(normalized))return 'checkNext';
+  if(/^(?:i (?:did|completed) (?:it|this|this one)|i(?:ve| have)? (?:tied|finished tying) (?:both|all|the|these|those|two|three|four)(?: (?:red|blue|cream|two|three|four))? knots|(?:मैंने |maine )?(?:दोनों गाँठें बाँध लीं|dono ganthe bandh li))$/u.test(normalized))return 'done';
   if(/^(?:please |can you |could you )?(?:translate\b|say (?:it|that|this) in\b)|(?:अनुवाद|भाषांतर) (?:कर|बत)/u.test(normalized))return 'translate';
   if(/^(?:please |can you |could you )?(?:explain\b|what does (?:this|that) mean\b|what do i (?:do|tie)\b|how many knots\b)|(?:समझा(?:ओ|इए)|समझ में नहीं आया)/u.test(normalized))return 'explain';
-  return parseCommand(text,1,aliases,{awaitingAnswer:awaiting});
+  return parseCommand(text,1,options.aliases,{awaitingAnswer:false,separateNavigation:true});
 }
-const actions=new Set(['answer','translate','repeat','status','back','demonstration','checkNext','done','negative','undo','checkUndo','clarify']);
+// Gemini interprets unrestricted speech. The key-free text controls accept short
+// compound requests too, giving the learner's correction precedence over a leading yes.
+export function textIntent(text,options={}){
+  const input=String(text||'').trim();
+  if(!input)return 'unclear';
+  const clauses=input.split(/[,;.!।]+|\s+(?:but|instead|lekin|magar|लेकिन|मगर|पर|and then|and|और|aur)\s+/iu).map(basic).filter(Boolean);
+  const commands=clauses.map(clause=>{
+    const intent=clauseIntent(clause,options);
+    if(intent!=='unclear')return intent;
+    const request=clause.replace(/^(?:yes|yeah|yep|no|haan|han|nahi|हाँ|हां|नहीं)(?: जी| ji)?\s+/u,'');
+    if(request!==clause)return clauseIntent(request,options);
+    const combined=/^(.+?)\s+((?:next|agla|agli|अगला|अगली)\s*.*)$/u.exec(clause);
+    if(combined && clauseIntent(combined[1],options)==='done' && clauseIntent(combined[2],options)==='next')return 'done';
+    return intent;
+  });
+  const last=commands.at(-1)||'unclear';
+  // A follow-up "next" can accompany an explicit report of work just completed.
+  // A negation, hypothetical, or intervening request never authorizes that shortcut.
+  if(last==='next' && commands.length===2 && commands[0]==='done')return 'done';
+  if(last==='done'){
+    if(commands.slice(0,-1).some(action=>!['yes','done'].includes(action)))return 'clarify';
+    if(/[?？؟]\s*$/u.test(input) && !/\bmark\b|चिह्नित/u.test(input))return 'checkNext';
+  }
+  if(last==='yes' && commands.slice(0,-1).some(action=>action!=='yes'))return 'clarify';
+  return last;
+}
+const actions=new Set(['answer','translate','repeat','status','back','demonstration','checkNext','done','negative','undo','checkUndo','clarify','next','pause']);
 export async function requestTurn({audio,text,context,replyLanguage,signal}) {
   const body={replyLanguage,context};
   if(audio){
@@ -55,9 +87,10 @@ export async function requestTurn({audio,text,context,replyLanguage,signal}) {
   const locale=/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/i.test(result.language||'')?result.language:'en';
   return {...result,reply:result.reply.trim().slice(0,1400),transcript:result.transcript.trim().slice(0,800),language:locale};
 }
-export function cloudAction(action,pending,confirmed=false){
-  if(action==='done')return pending==='done' && confirmed===true ? 'done':'checkNext';
-  if(action==='undo')return pending==='undo' && confirmed===true ? 'undo':'checkUndo';
+export function cloudAction(action,pending,confirmed=false,authorization){
+  const affirmed=confirmed===true && pending===action && (authorization===undefined || authorization==='pending');
+  if(action==='done')return affirmed || (confirmed===true && authorization==='direct') ? 'done' : 'checkNext';
+  if(action==='undo')return affirmed ? 'undo' : 'checkUndo';
   return action;
 }
 export function noticeReply(locale,kind){
@@ -74,7 +107,7 @@ export function localCoachReply({text,intent,language,context,pending,caption}){
   const p=phrases[language]||phrases.en;
   let action=intent||textIntent(text,{awaiting:Boolean(pending)});
   if(action==='yes')action=pending==='done'?'done':pending==='undo'?'undo':'clarify';
-  else if(action==='done'||action==='undo')action=cloudAction(action,null);
+  else if(action==='undo')action='checkUndo';
   let reply='';
   switch(action){
     case 'status':reply=statusReply(language,context.confirmed,context.lastPlayed);break;
@@ -82,7 +115,7 @@ export function localCoachReply({text,intent,language,context,pending,caption}){
     case 'explain': action='answer';reply=caption||context.instruction||p.absent;break;
     case 'checkNext':reply=p.check;break;
     case 'checkUndo':reply=p.undoCheck;break;
-    case 'negative':reply=p.stay;break;
+    case 'negative':case 'pause':reply=p.stay;break;
     case 'clarify':case 'unclear':case 'choice': action='clarify';reply=p.help;break;
   }
   return {action,transcript:text,language,reply};

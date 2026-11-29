@@ -22,7 +22,7 @@ async function run(){
    if(!queue.length){await route.fulfill({status:503,json:{detail:{code:'fixture-offline'}}});return;}
    const result=queue.shift();
    if(result.wait){await result.wait;}
-   try{await route.fulfill({json:{action:result.action,confirmed:result.confirmed===true,language:'ta',transcript:result.transcript||body.text,reply:result.reply||'இந்தப் படி.',speechToken:'test-narration-ticket'}});}catch{}
+   try{await route.fulfill({json:{action:result.action,confirmed:result.confirmed===true,authorization:result.authorization,language:'ta',transcript:result.transcript??body.text,reply:result.reply||'இந்தப் படி.',speechToken:'test-narration-ticket'}});}catch{}
   });
   await ctx.routeWebSocket('**/ws/commands',ws=>{
     unexpected.push('local recognition socket');ws.close();
@@ -95,12 +95,31 @@ async function run(){
   assert.equal(bytes.toString('ascii',0,4),'RIFF');assert.equal(bytes.readUInt32LE(24),16000);
   assert(narrations.some(x=>x.kind==='status'&&x.language==='ta'&&x.lastPlayed===1));
   const input=page.locator('#coach-form input[name=question], #coach-form textarea[name=question]');
-  async function ask(text,action,confirmed=false){queue.push({action,transcript:text,confirmed});await input.fill(text);await input.press('Enter');await page.waitForFunction(t=>document.querySelector('#heard')?.textContent.includes(t),text);await ready();}
-  await ask('முடித்துவிட்டேன்','done');
+  async function ask(text, action, authorization) {
+    queue.push({action, transcript:text, confirmed:Boolean(authorization), authorization});
+    await input.fill(text);
+    await input.press('Enter');
+    await page.waitForFunction(t=>document.querySelector('#heard')?.textContent.includes(t),text);
+    await ready();
+    return turns.at(-1).context;
+  }
+  assert.equal((await ask('शायद पूरा हो गया','checkNext')).awaitingConfirmation,false);
+  queue.push({action:'clarify', transcript:'', reply:'I could not hear that.'});
+  const unclearAudio = page.waitForResponse(response=>response.url().endsWith('/api/learner/turn'));
+  await page.evaluate(()=>window.fixtureSpeak());
+  await unclearAudio;
+  await ready();
+  assert.equal((await ask('हाँ, लेकिन फिर से सुनाओ','repeat')).awaitingConfirmation,true);
+  assert.equal((await ask('ஆம்','clarify')).awaitingConfirmation,false);
   assert.notEqual(await page.locator('#confirmed').innerText(),'1');
-  await ask('ஆம்','done',true);
-  await page.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='2');
-  assert.equal(await page.locator('#confirmed').innerText(),'1');
+  const direct = 'हो गया, अगला बताओ';
+  queue.push({action:'done', transcript:direct, confirmed:true, authorization:'direct'});
+  await page.evaluate(()=>window.fixtureSpeak());
+  await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1'
+    && document.querySelector('#last-played')?.textContent==='2');
+  await ready();
+  assert.ok(turns.at(-1).audio);
+  assert.equal(turns.at(-1).context.awaitingConfirmation,false);
   assert(narrations.some(x=>x.kind==='instruction'&&x.selected===2&&x.language==='ta'));
   let release;queue.push({action:'done',transcript:'ஆம்',wait:new Promise(r=>release=r)});
   await input.fill('later reply');await input.press('Enter');await page.waitForTimeout(120);
@@ -112,9 +131,18 @@ async function run(){
   await page.locator('[data-action=continue]').click();await ready();
   await page.locator('[data-action=repeat]').click();await ready();
   assert.equal(narrations.length,spokenCount,'Text feedback must not request synthesis.');
+  assert.equal((await ask('शायद अब पूरा हुआ','checkNext')).awaitingConfirmation,false);
+  assert.equal((await ask('unclear sounds','clarify')).awaitingConfirmation,true);
+  assert.equal((await ask('yes','clarify')).awaitingConfirmation,false);
+  assert.equal((await ask('I may be done now','checkNext')).awaitingConfirmation,false);
+  assert.equal((await ask('Go ahead with that','done','pending')).awaitingConfirmation,true);
+  assert.equal(await page.locator('#confirmed').innerText(),'2');
+  assert.equal((await ask('सिर्फ अगला सुनाओ','next')).awaitingConfirmation,false);
+  assert.equal(await page.locator('[data-loom-stage]').getAttribute('data-step'),'4');
+  assert.equal(await page.locator('#confirmed').innerText(),'2');
   await input.fill('எத்தனை முடிச்சுகள்');await input.press('Enter');
   await page.waitForFunction(()=>document.querySelector('#coach-enabled')?.checked===false);
-  await ready();assert.equal(await page.locator('#confirmed').innerText(),'1');
+  await ready();assert.equal(await page.locator('#confirmed').innerText(),'2');
   // The Hindi lesson was only read earlier. A failed API reply cannot turn it into heard progress.
   await page.goto(root+'/?course=hi-plain-weave',{waitUntil:'domcontentloaded'});
   await page.locator('#coach-language').selectOption('hi');
@@ -131,7 +159,7 @@ async function run(){
   assert.equal(await page.evaluate(()=>window.deviceSpeechCalls),0);
   assert.deepEqual(unexpected,[]);
   assert.deepEqual(errors,[]);
-  console.log('PASS consent, multilingual VAD from worklet PCM, audible Tamil instructions and status without device voices, confirmation, next translated instruction, stale-turn cancellation, text-only recovery and zero local listening or speech playback.');
+  console.log('PASS consent, multilingual VAD from worklet PCM, audible Tamil instructions and status without device voices, direct spoken completion, confirmation redirection, navigation-only next, next translated instruction, stale-turn cancellation, text-only recovery and zero local listening or speech playback.');
  }catch(error){if(debugPage)console.error('Visible learner state:',(await debugPage.locator('body').innerText({timeout:5000}).catch(()=>'' )).slice(0,1600));throw error;}finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1});

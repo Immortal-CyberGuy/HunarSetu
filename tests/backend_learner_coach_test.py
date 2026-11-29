@@ -95,20 +95,64 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.post(app,chunks=[b"0"*(coach.MAX_BODY+1)]))[0],413)
         self.provider.assert_not_called()
 
-    async def test_model_cannot_change_progress_without_matching_pending_confirmation(self):
-        app=self.app()
-        scenarios=(("complete","I've finished.",False,False,"checkNext"),
-                   ("undo","Undo that.",False,False,"checkUndo"), ("affirm","yes",False,False,"clarify"),
-                   ("affirm","हाँ",True,False,"done"), ("affirm","ஆம்",False,True,"undo"),
-                   ("affirm","no, not yet",True,False,"clarify"), ("affirm","yes but wait",False,True,"clarify"),
-                   ("affirm","",True,False,"clarify"))
-        for intent,utterance,done,undo,expected in scenarios:
-            with self.subTest(intent=intent,utterance=utterance):
-                self.provider.return_value=output(intent,speech=utterance)
-                ctx=dict(self.context,awaitingConfirmation=done,awaitingUndo=undo)
-                status,result=await self.post(app,{"text":utterance or "background", "context":ctx})
-                self.assertEqual((status,result["action"]),(200,expected))
-                self.assertEqual(result.get("confirmed", False), expected in ("done", "undo"))
+    async def test_lesson_commands_are_independent_of_the_pending_question(self):
+        app = self.app()
+        cases = (
+            ("complete", "पक्का पूरा हो गया, अगला बताओ", False, "done", "direct"),
+            ("complete", "Ho gaya, next wala batao", True, "done", "direct"),
+            ("next", "बस अगला बताओ", True, "next", None),
+            ("uncertainComplete", "I think I am done", False, "checkNext", None),
+            ("repeat", "हाँ, लेकिन फिर से सुनाओ", True, "repeat", None),
+            ("status", "Yes, but where am I?", True, "status", None),
+            ("answer", "पहले समझाओ कितनी गाँठें चाहिए?", True, "answer", None),
+            ("negative", "Actually I haven't finished yet", True, "negative", None),
+            ("pause", "रुको, अभी नहीं", True, "pause", None),
+        )
+        for intent, words, pending_done, action, authorization in cases:
+            with self.subTest(words=words):
+                self.provider.return_value = output(intent, speech=words)
+                context = dict(self.context, awaitingConfirmation=pending_done)
+                status, result = await self.post(app, {"text":words, "context":context})
+                self.assertEqual((status, result["action"]), (200, action))
+                self.assertEqual(result.get("authorization"), authorization)
+                self.assertEqual(result.get("confirmed", False), action == "done")
+
+    async def test_contextual_assent_is_bound_to_its_pending_operation(self):
+        app = self.app()
+        cases = (
+            ("affirm", "yes", False, False, "clarify"),
+            ("complete", "yes", False, False, "clarify"),
+            ("complete", "हाँ", False, False, "clarify"),
+            ("affirm", "हाँ", True, False, "done"),
+            ("affirm", "Go ahead with that", True, False, "done"),
+            ("affirm", "ஆம்", False, True, "undo"),
+            ("undo", "Undo my last confirmation", False, False, "checkUndo"),
+            ("undo", "Please undo the confirmation", False, True, "undo"),
+            ("affirm", "no, not yet", True, False, "clarify"),
+            ("affirm", "yes but wait", False, True, "clarify"),
+            ("affirm", "", True, False, "clarify"),
+        )
+        for intent, words, done, undo, action in cases:
+            with self.subTest(words=words):
+                self.provider.return_value = output(intent, speech=words)
+                context = dict(self.context, awaitingConfirmation=done, awaitingUndo=undo)
+                status, result = await self.post(app, {"text":words or "background", "context":context})
+                self.assertEqual((status, result["action"]), (200, action))
+                mutates = action in ("done", "undo")
+                self.assertEqual(result.get("confirmed", False), mutates)
+                self.assertEqual(result.get("authorization"), "pending" if mutates else None)
+
+    async def test_a_fabricated_typed_completion_transcript_cannot_mark_a_step(self):
+        app = self.app()
+        for intent, transcript in [("complete", "I finished"), ("affirm", "ठीक है")]:
+            with self.subTest(intent=intent):
+                self.provider.return_value = output(intent, speech=transcript)
+                context = dict(self.context, awaitingConfirmation=True)
+                status, result = await self.post(app, {"text":"Please explain the next knot", "context":context})
+                self.assertEqual(status, 200)
+                self.assertNotIn(result["action"], ("done","undo"))
+                self.assertFalse(result.get("confirmed"))
+                self.assertNotIn("authorization", result)
 
     async def test_provider_output_is_checked_and_credentials_are_not_exposed(self):
         app=self.app()

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {newAttempt, parseCommand, transition, validateAttempt} from '../web/core.js';
+import {newAttempt, parseCommand, transition, validateAttempt, lastMarkedStep} from '../web/core.js';
 import {makeMemoryStore} from '../web/store.js';
 
 const sample = {id:'sample-v1',title:'Sample', groups:Array.from({length:6},(_,i) => ({url:'/assets/sample/'+(i+1)+'.wav',source:'sample',transcript:'Call '+(i+1)}))};
@@ -85,6 +85,57 @@ test('review does not certify new work and repeat does not increment progress', 
   for(let i=0;i<2;i++) a=apply(apply(a,'repeat'),'played',5);
   assert.equal(a.confirmed,4);
 });
+test('previewing a step preserves skipped work across save, transfer, and undo', async () => {
+  const db = makeMemoryStore(sample);
+  const {attempt} = await db.createAttempt(null);
+  let state = apply(attempt, 'played', 1);
+  state = apply(state, 'next');
+  assert.equal(state.selected, 2);
+  assert.equal(state.lastPlayed, 1);
+  assert.equal(state.confirmed, 0);
+  assert.equal(transition(state, 'done').notice, 'play-first');
+  state = apply(apply(state, 'played', 2), 'done');
+  assert.equal(state.selected, 3);
+  assert.equal(state.confirmed, 1);
+  assert.deepEqual(state.completionOrder, [2]);
+  await db.saveAttempt(attempt, state);
+  const saved = (await db.load()).attempt;
+  assert.deepEqual(saved.completionOrder, [2]);
+  assert.equal(lastMarkedStep(saved), 2);
+
+  const {packLesson, unpackLesson} = await import('../web/transfer.js');
+  const recovered = await unpackLesson(await packLesson(sample, saved));
+  const imported = await db.importAsNew(recovered.lesson, recovered.attempt);
+  assert.deepEqual(imported.attempt.completionOrder, [2]);
+  const undone = apply(imported.attempt, 'undo');
+  assert.equal(undone.selected, 2);
+  assert.equal(undone.confirmed, 0);
+  assert.deepEqual(undone.completionOrder, []);
+});
+
+test('a skipped group is offered after the last group, and old checkpoints can resume', () => {
+  let state = newAttempt(sample.id, 3);
+  state = apply(apply(state, 'played', 1), 'next');
+  state = apply(apply(state, 'played', 2), 'done');
+  state = apply(apply(state, 'played', 3), 'done');
+  assert.deepEqual(state.completionOrder, [2, 3]);
+  assert.equal(state.selected, 1);
+  assert.equal(state.complete, false);
+  state = apply(apply(state, 'played', 1), 'done');
+  assert.deepEqual(state.completionOrder, [2, 3, 1]);
+  assert.equal(state.complete, true);
+  assert.equal(transition(state, 'undo').play, 1);
+
+  const legacy = {...completeTo(2)};
+  delete legacy.completionOrder;
+  assert.equal(validateAttempt(legacy), legacy);
+  const reopened = apply(apply(legacy, 'played', 3), 'done');
+  assert.deepEqual(reopened.completionOrder, [1, 2, 3]);
+  for (const order of [[1,1,3], [1,2,7], [1,2]]) {
+    assert.throws(() => validateAttempt({...reopened,completionOrder:order}));
+  }
+});
+
 test('duplicate callbacks cannot advance even after the next call starts', () => {
   let a=apply(newAttempt('a'),'played',1);
   const event={eventId:'test-session:1'};

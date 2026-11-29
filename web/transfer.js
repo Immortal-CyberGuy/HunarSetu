@@ -90,8 +90,8 @@ export async function packLesson(lesson, attempt) {
   for (const group of lesson.groups) groups.push(await packGroup(group));
   const payload = {format:FORMAT, version, lesson:{title:lesson.title, language:lesson.language || 'und', groups}};
   if (attempt) {
-    const {total,confirmed,selected,lastPlayed,lastPresented,pending,complete} = attempt;
-    payload.attempt = {total,confirmed,selected,lastPlayed,lastPresented,pending,complete};
+    const {total,confirmed,completionOrder,selected,lastPlayed,lastPresented,pending,complete} = attempt;
+    payload.attempt = {total,confirmed,completionOrder,selected,lastPlayed,lastPresented,pending,complete};
   }
   const file = new Blob([JSON.stringify(payload)], {type:'application/json'});
   if (file.size > MAX_BUNDLE) throw new Error('The lesson package would exceed 50 MiB.');

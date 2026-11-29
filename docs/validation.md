@@ -1,5 +1,11 @@
 # Release evidence
 
+## Conversational completion and read-ahead · 29 November 2026
+
+The running Gemini service interpreted six learner turns correctly. A synthetic Hindi recording of “मैंने यह कर लिया” and a typed Roman Hindi report each authorized immediate completion. While a question was pending, “हाँ, लेकिन फिर से सुनाओ” requested replay, “अभी पूरा नहीं हुआ, बस अगला चरण सुनाओ” requested navigation, and “जी, इसे पूरा मान लीजिए” accepted completion. A question about knot count produced an answer. A fresh Chrome session using the real provider completed step 1, previewed step 3, then replayed step 3. The progress panel continued to show step 1 as the last confirmed step.
+
+The Chrome test with a simulated provider exercised microphone capture, changing a request, retaining an outstanding question through inaudible input, ignoring a late result after pause, and reading ahead without marking the skipped group. The core tests cover out-of-order completion, undo, old checkpoints, and lesson transfer. The full JavaScript suite passed 45 tests. A separate check against the live speech synthesis service returned HTTP 429 from Google. Written feedback was available while spoken reply generation was quota-limited.
+
 ## API-only learner voice · 29 November 2026
 
 The learner browser sends speech to the Gemini API and plays audio from the server. An API test double exercised English, Hindi and Tamil step narration, changing the language during the lesson, completion confirmation, stale replies, muted practice and service failures. Local recognition sockets, device speech and bundled learner recordings were blocked in this browser test. The keyless studio passed eight axe checks, and Chrome kept the last spoken checkpoint empty when the learner read and completed a written step.

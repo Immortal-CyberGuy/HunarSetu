@@ -179,7 +179,7 @@ export function workspaceAPI(run, current, validLesson) {
       if (saved) {
         if (saved.total !== lesson.groups.length) throw new Error('Attempt and motif have different sizes.');
         const base = newAttempt(lesson.id,lesson.groups.length);
-        attempt = validateAttempt({...base,confirmed:saved.confirmed,selected:saved.selected,lastPlayed:saved.lastPlayed,
+        attempt = validateAttempt({...base,confirmed:saved.confirmed,completionOrder:saved.completionOrder,selected:saved.selected,lastPlayed:saved.lastPlayed,
           lastPresented:saved.lastPresented ?? null, pending:saved.pending,complete:saved.complete});
       }
       await tx.put('revision/' + lesson.id,lesson);

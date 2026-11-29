@@ -26,13 +26,22 @@ test('local questions work in each offered language and a confirmation is bound 
     assert.equal(textIntent(command),'repeat');
   }
   const reply=(text,pending,language='en')=>localCoachReply({text,pending,language,context}).action;
-  assert.equal(reply('done',null),'checkNext');
+  assert.equal(reply('done',null),'done');
   assert.equal(reply('yes',null),'clarify');assert.equal(reply('yes','done'),'done');
   assert.equal(reply('हाँ','undo','hi'),'undo');assert.equal(reply('না','done','bn'),'negative');
   assert.equal(reply('I have not finished this step',null),'negative');
   assert.equal(cloudAction('done',null),'checkNext');assert.equal(cloudAction('undo','done'),'checkUndo');
   assert.equal(localCoachReply({text:'translate this step',language:'ta',caption:'தமிழ் அறிவுரை',context}).reply,'தமிழ் அறிவுரை');
 });
+test('typed lesson requests follow the meaning of the whole sentence in Hindi and Hinglish', () => {
+  const reply = (text,pending) => localCoachReply({text,language:'hi',context,pending}).action;
+  assert.equal(reply('हो गया, अगला बताओ',null),'done');
+  assert.equal(reply('अगला बताओ','done'),'next');
+  assert.equal(reply('हाँ, लेकिन फिर से सुनाओ','done'),'repeat');
+  assert.equal(reply('Ho gaya, next wala batao',null),'done');
+  assert.equal(reply('pause','done'),'pause');
+});
+
 test('cloud turns contain a bounded WAV or text and only allow known learner actions',async t=>{
   const original=globalThis.fetch;
   const responder=t.mock.fn();
@@ -82,12 +91,19 @@ test('missing microphone packets offer recovery, silent frames stay legal, and p
   assert.deepEqual(events,['input-stalled']);
 });
 
-test('speech actions need the server affirmative and the same pending operation',()=>{
-  assert.equal(cloudAction('done','done',true),'done');
-  assert.equal(cloudAction('undo','undo',true),'undo');
-  assert.equal(cloudAction('done','done',false),'checkNext');
-  assert.equal(cloudAction('undo','done',true),'checkUndo');
+test('direct completion and scoped assent have different authority',()=>{
+  assert.equal(cloudAction('done',null,true,'direct'),'done');
+  assert.equal(cloudAction('done','undo',true,'direct'),'done');
+  assert.equal(cloudAction('done','done',true,'pending'),'done');
+  assert.equal(cloudAction('done','undo',true,'pending'),'checkNext');
+  assert.equal(cloudAction('done',null,true,'pending'),'checkNext');
   assert.equal(cloudAction('done',null,true),'checkNext');
+  assert.equal(cloudAction('done','done',false,'direct'),'checkNext');
+  assert.equal(cloudAction('undo','undo',true,'pending'),'undo');
+  assert.equal(cloudAction('undo','done',true,'pending'),'checkUndo');
+  for (const action of ['next','repeat','pause','status','negative','answer']) {
+    assert.equal(cloudAction(action,'done',false),action);
+  }
 });
 
 test('built-in voices and custom instructions obtain audio only from the provider API',async t=>{
