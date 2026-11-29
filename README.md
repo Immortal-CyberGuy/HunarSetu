@@ -24,10 +24,10 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1
 
 | Destination | What you can do there |
 | --- | --- |
-| [Home](http://localhost:3000/#home) | Discover live coaching and tutorial importing, browse lessons or pick up the selected lesson. The tools section links to the recorder, Workshop and the paper-dart camera exercise. |
-| [Lessons](http://localhost:3000/#lessons) | Browse built-in lessons and lessons you saved. Filter the shelf by **All lessons**, **Saved tutorials** or **In progress**. A started lesson appears in progress from the first step. Open a card to practise at that lesson’s saved position. You can also start an import here. |
+| [Home](http://localhost:3000/#home) | Start Live coaching for the named lesson from the first screen, or jump directly to the YouTube link field. The selected lesson also offers voice practice and button controls. The tools section links to the recorder, Workshop and the paper-dart camera exercise. |
+| [Lessons](http://localhost:3000/#lessons) | Browse built-in lessons and lessons you saved. Filter the shelf by **All lessons**, **Saved tutorials** or **In progress**. A started lesson appears in progress from the first step. Open a card to practise at that lesson’s saved position. Start Live coaching from the selected lesson strip or import a tutorial from the library header. |
 | [Practice](http://localhost:3000/#practice) | See the original instruction, inspect your saved position, replay a step, ask for help or start a live conversation. Imported lessons include source evidence. Steps with teacher demonstrations have a video player. |
-| [Language & voice](http://localhost:3000/#settings) | Choose how the coach replies, review Google voice consent and set your practice audio preferences. |
+| [Language & voice](http://localhost:3000/#settings) | Choose how the coach replies, see a written reply preview based on your current checkpoint, review Google voice consent and set your practice audio preferences. |
 | [Practice help](http://localhost:3000/#help) | Find example requests, instructions for resuming and information about language and privacy. |
 | [Teacher recorder](http://localhost:3000/#teacher) · [Workshop](http://localhost:3000/workshop.html) | Create and edit recorded lessons, manage local learners, inspect work and distribute recorded lessons. |
 

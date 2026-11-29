@@ -1,3 +1,5 @@
+import {importStageLabels} from './studio-workspace-copy.js';
+import {icon} from './studio-view.js';
 import {languagePicker} from './studio-language.js';
 import {importCopy} from './tutorial-import-copy.js';
 import {quotaMessage, serviceError} from './coach-service.js';
@@ -88,7 +90,9 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
   const dialog=document.createElement('dialog');
   dialog.id='tutorial-import-dialog';dialog.className='tutorial-import';dialog.lang=loc;dialog.dir=loc==='ur'?'rtl':'ltr';dialog.setAttribute('aria-labelledby','tutorial-heading');
   const initialLessonLanguage=initialLanguage?languageCode(initialLanguage):loc;
-  dialog.innerHTML='<div class="tutorial-top"><span class="tutorial-emblem" aria-hidden="true">▤</span><h2 id="tutorial-heading">'+escape(L[0])+'</h2><button aria-label="'+escape(c.close)+'" data-tutorial="close" class="tutorial-close" type="button">×</button></div>'+
+  const stages=importStageLabels(loc).map((label,i)=>'<li data-import-stage="'+i+'"'+(i===0?' aria-current="step"':'')+'>'+escape(label)+'</li>').join('');
+  dialog.innerHTML='<div class="tutorial-top"><span class="tutorial-emblem" aria-hidden="true">'+icon('video')+'</span><h2 id="tutorial-heading">'+escape(L[0])+'</h2><button aria-label="'+escape(c.close)+'" data-tutorial="close" class="tutorial-close" type="button">×</button></div>'+
+    '<ol class="tutorial-stages">'+stages+'</ol>'+
     '<form data-tutorial="form"><p class="tutorial-description">'+escape(c.description)+'</p>'+
     '<label for="tutorial-url">'+escape(L[1])+'</label><input id="tutorial-url" type="text" dir="ltr" inputmode="url" autocomplete="url" spellcheck="false" maxlength="2048" placeholder="https://www.youtube.com/watch?v=…">'+
     '<button type="button" class="tutorial-example" data-tutorial="example">'+escape(c.example)+'</button>'+
@@ -122,11 +126,18 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
   }
   const savedPane=find('[data-tutorial="saved"]');
   let savedSelection=null;
+  function showStage(index){
+    [form,preview,savedPane].forEach((pane,i)=>{pane.hidden=i!==index;});
+    dialog.querySelectorAll('[data-import-stage]').forEach((step,i)=>{
+      if(i===index)step.setAttribute('aria-current','step');
+      else step.removeAttribute('aria-current');
+    });
+  }
   async function enter(selection,cached=false){
     await onLesson(selection);
     if(closed)return;
     savedSelection=selection;status.textContent='';
-    form.hidden=true;preview.hidden=true;savedPane.hidden=false;
+    showStage(2);
     savedPane.innerHTML='<p class="tutorial-saved-status"><span aria-hidden="true">✓</span> '+escape(cached?c.alreadySaved:c.saved)+'</p>'+
       '<h3 dir="auto" tabindex="-1">'+escape(selection.lesson.title)+'</h3>'+
       '<p>'+selection.lesson.groups.length+' '+escape(c.steps)+' · '+escape(languages[selection.lesson.language]||selection.lesson.language)+'</p>'+
@@ -138,7 +149,7 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
     heading.focus();
   }
   function showPreview(result) {
-    draft=result;form.hidden=true;preview.hidden=false;status.textContent='';
+    draft=result;showStage(1);status.textContent='';
     const t=result.tutorial;
     const list=items=>items.map(v=>'<li>'+escape(v)+'</li>').join('');
     const steps=result.groups.map((g,i)=>'<li><label for="tutorial-step-'+i+'">'+escape(c.step)+' '+(i+1)+'</label><textarea data-tutorial="step-text" id="tutorial-step-'+i+'" dir="auto" rows="2" maxlength="700" required>'+escape(g.transcript)+'</textarea>'+tutorialSourceMarkup(result,i,loc)+'</li>').join('');
@@ -206,8 +217,8 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
       const lang=find('#tutorial-language').value;
       form.reset();find('#tutorial-language').value=lang;
       find('[data-tutorial="captions"]').open=false;
-      draft=null;savedSelection=null;savedPane.hidden=true;savedPane.replaceChildren();
-      preview.hidden=true;preview.replaceChildren();form.hidden=false;status.textContent='';
+      draft=null;savedSelection=null;savedPane.replaceChildren();
+      preview.replaceChildren();showStage(0);status.textContent='';
       updateExample();urlField.focus();return;
     }
     if(action==='example' && !example.hidden){
@@ -215,7 +226,7 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
       updateExample();urlField.focus();status.textContent='';return;
     }
     if(action==='back'){
-      draft=null;preview.hidden=true;form.hidden=false;status.textContent='';find('#tutorial-url').focus();return;
+      draft=null;showStage(0);status.textContent='';find('#tutorial-url').focus();return;
     }
     if(action!=='save'||!draft)return;
     const title=find('#tutorial-title').value.trim();

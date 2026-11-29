@@ -1,0 +1,122 @@
+/* Shared visual identity for practice and the opt-in live session. */
+.practice-console, #kram-live-dialog { --coach-petrol:#142f30; --coach-mint:#d0f3ca; --coach-cream:#fff8ea; }
+.practice-console {
+  position:relative; isolation:isolate; overflow:hidden; display:grid;
+  grid-template-columns:minmax(0,1fr) auto; align-items:end;
+  gap:.6rem clamp(1rem,3vw,3rem); margin-block-end:clamp(1rem,2vw,1.6rem);
+  padding:clamp(1.2rem,3vw,2.45rem); border:1px solid #38534a; border-radius:1.4rem;
+  color:var(--coach-cream); background:radial-gradient(ellipse at 96% 10%,#3e5b4b,transparent 46%),linear-gradient(120deg,#102729,#213e39);
+}
+.practice-console::before { content:""; position:absolute; z-index:-1; inset:0; pointer-events:none;
+  background:repeating-radial-gradient(ellipse at 102% 85%,transparent 0 1.6rem,#c8dcb50d 1.63rem 1.68rem,transparent 1.72rem 2.4rem); }
+.practice-identity { grid-column:1/-1; display:flex; align-items:center; gap:.6rem; color:#c8dece; font:650 .86rem/1.35 var(--sans); }
+.coach-emblem { display:grid; place-items:center; flex:none; width:2.15rem; aspect-ratio:1; border-radius:50%;
+  color:#c6ecc7; background:radial-gradient(ellipse at 30% 22%,#45685c, #26413b 58%,#193531);
+  border:1px solid #80a291; box-shadow:inset 0 1px 0 #d9f2ce22; }
+.coach-emblem .icon { width:1.1rem; height:1.1rem; }
+.practice-title { min-width:0; }
+.practice-title h1 { font:520 clamp(2.05rem,4vw,3.65rem)/1.09 var(--serif); letter-spacing:-.048em;
+  margin:0; color:var(--coach-cream); overflow-wrap:anywhere; text-wrap:balance; }
+.practice-title p { max-width:60ch; margin:.55rem 0 0; font:450 clamp(.93rem,1.3vw,1.08rem)/1.45 var(--sans); color:#dae5d7; }
+body[data-screen=practice] .practice-live-launch,
+#kram-live-dialog button.klv-primary {
+  display:inline-flex; align-items:center; justify-content:center; gap:.55rem;
+  min-height:3rem; max-width:100%; border-radius:999px; border:1px solid #dbf7d4;
+  background:#d0f3ca; color:#18362b; font-weight:710; padding:.65rem 1.25rem;
+  box-shadow:0 3px 12px #06191835, inset 0 1px 0 #f3ffeb; white-space:normal;
+}
+body[data-screen=practice] .practice-live-launch:hover:enabled,
+#kram-live-dialog button.klv-primary:hover:enabled { background:#e0ffda; color:#102a21; }
+body[data-screen=practice] .practice-live-launch:focus-visible,
+#kram-live-dialog :is(button,select,input):focus-visible {outline:3px solid #ffbf86; outline-offset:3px;}
+.practice-live-launch .icon { width:1.13rem; height:1.13rem; flex:none; }
+.practice-first-step { padding:clamp(1rem,2.5vw,2rem); background:#fffaf0; border:1px solid #d4d2c3; border-radius:1.18rem; }
+.practice-first-step h2 { margin:0; font:700 .88rem/1.4 var(--sans); color:#4b645a; }
+.practice-first-step p { margin:.65rem 0 1.1rem; font:500 clamp(1.55rem,3vw,2.5rem)/1.2 var(--serif); color:#183a32; }
+.practice-first-step .practice-entry { margin:0; }
+body[data-screen=practice] .learner-instruction.call-panel {background:#fffaf0; border:1px solid #d6d1c0; color:#203730; box-shadow:0 .4rem 1.3rem -.95rem #393c2750;}
+body[data-screen=practice] .learner-instruction::before {display:none;}
+body[data-screen=practice] .learner-instruction .hero-label {color:#5a6857; letter-spacing:.055em;}
+body[data-screen=practice] .learner-instruction .group-index {color:#566452; margin-block-start:.9rem; letter-spacing:.04em; text-transform:none;}
+body[data-screen=practice] .learner-instruction .call {color:#19362d; font:520 clamp(1.62rem,2.9vw,2.85rem)/1.22 var(--serif); letter-spacing:-.025em;}
+body[data-screen=practice] .learner-instruction .mode {color:#304c40; background:#e7eddf; border-color:#bac8b5;}
+body[data-screen=practice] #mode .voice-signal {color:#3c6657;}
+body[data-screen=practice] .learner-instruction .segments i {background:#dce1d3;box-shadow:none;}
+body[data-screen=practice] .learner-instruction .segments .confirmed {background:#4d765e;}
+body[data-screen=practice] .learner-instruction .segments .current,
+body[data-screen=practice] .learner-instruction .segments .current::after {background:#ac6438; border-color:#995125;}
+body[data-screen=practice] .learner-instruction .instruction-actions button {border-radius:999px;}
+body[data-screen=practice] .learner-instruction .instruction-actions button:not(.primary) {background:transparent; color:#294236; border-color:#9caa96;}
+body[data-screen=practice] .learner-instruction .instruction-actions button.primary {background:#24463c; color:#fff9ef; border-color:#24463c;}
+body[data-screen=practice] .learner-instruction .instruction-actions button:hover:enabled {background:#dce9d4; color:#1b342a;}
+body[data-screen=practice] .learner-instruction :is(.source-credit,.tutorial-source,.tutorial-source-link,a) {color:#3d5d4d;}
+body[data-screen=practice] .learner-coach {background:#f4f8ed; border-color:#c9d6c1;}
+body[data-screen=practice] .coach-glyph {background:#264c42; color:#cff1c6;}
+body[data-screen=practice] .coach-messages {margin:0; padding:.85rem 1rem; color:#203b31; border:1px solid #ccd9c5; border-radius:.24rem 1rem 1rem; background:#fffef8;}
+[dir=rtl] body[data-screen=practice] .coach-messages {border-radius:1rem .24rem 1rem 1rem;}
+body[data-screen=practice] .coach-heard:not(:empty) {display:block; margin:.3rem 0 .7rem auto; padding:.55rem .85rem; width:fit-content; max-width:92%;
+  border-radius:1rem .25rem 1rem 1rem; background:#e0e9d9; color:#294538; font-weight:540; }
+[dir=rtl] body[data-screen=practice] .coach-heard:not(:empty) {margin-inline-start:auto; margin-inline-end:0; border-radius:.25rem 1rem 1rem;}
+body[data-screen=practice] .coach-prompts button {border-color:#afbfaa; color:#385440;}
+body[data-screen=practice] .coach-translation-wrap[hidden] {display:none;}
+body[data-screen=practice] .coach-input {padding:.24rem; border:1px solid #a7b9a3; border-radius:.95rem; background:#fffef8;}
+body[data-screen=practice] .coach-input input {border:0; border-radius:.7rem; background:transparent; color:#1e332a;}
+body[data-screen=practice] .coach-input button {border-color:#284c40; background:#284c40; border-radius:.7rem;}
+body[data-screen=practice] .learner-settings {margin-block-start:clamp(1.3rem,3vw,2rem);}
+#kram-live-dialog {width:min(61rem,calc(100vw - 1.25rem)); background:#142c2b; color:#fbf7e9; border-color:#546e61; box-shadow:0 1.8rem 6rem #0518158c;}
+#kram-live-dialog header {justify-content:flex-start; gap:.75rem; padding:1rem 1.25rem; background:#152d2b; border-color:#40594d;}
+#kram-live-dialog header h2 {font:540 clamp(1.45rem,3vw,2.15rem)/1.15 var(--serif); letter-spacing:-.035em; color:#fff9e9; overflow-wrap:anywhere;}
+#kram-live-dialog header [data-live=close] {display:grid; place-items:center; min-width:44px; min-height:44px; margin-inline-start:auto; padding:0; border-radius:50%; font-size:1.45rem;}
+#kram-live-dialog button:not(.klv-primary) {background:#28443b; border-color:#839787; color:#fbf9ed;}
+#kram-live-dialog button:not(.klv-primary):hover:enabled {background:#39594a; color:#fff;}
+#kram-live-dialog .klv-launch {display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem; background:#1c3733; border-bottom:1px solid #40594d;}
+.klv-session-buttons {flex:none; max-width:100%;}
+#kram-live-dialog .klv-metadata {padding:0; font-size:.87rem; line-height:1.45; color:#d6e2d2;}
+#kram-live-dialog .klv-status:empty {display:none;}
+#kram-live-dialog .klv-status:not(:empty) {min-height:0; margin:.8rem 1.25rem 0; padding:.55rem .8rem; border-inline-start:2px solid #cebd8e; color:#f1eace; background:#223e36;}
+#kram-live-dialog .klv-view {background:radial-gradient(ellipse at 52% 36%, #416656, #213f39 52%, #152f2c); border-color:#728a79;}
+#kram-live-dialog .klv-view::before {border-color:#a4bd9d3d;}
+.klv-standby {position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; background:repeating-radial-gradient(circle,transparent 0 1.3rem,#c6e3ba0c 1.36rem 1.42rem,transparent 1.5rem 2.15rem);}
+.klv-voice-lens {display:grid; place-items:center; width:clamp(3.2rem,8vw,5.5rem); aspect-ratio:1; margin-block-end:1.5rem; border-radius:50%; color:#d1edc9; border:1px solid #759988;
+  box-shadow:0 .5rem 2rem #0e251f80,inset 0 1px 2px #eaffce61; background:radial-gradient(ellipse at 28% 25%,#779d81 0,#42664e 24%,#264638 60%,#182d26 88%);}
+.klv-voice-lens .icon {width:42%;height:42%;}
+#kram-live-dialog .klv-view video {background:transparent;}
+#kram-live-dialog .klv-view:has(.klv-standby:not([hidden])) video {opacity:0;}
+#kram-live-dialog .klv-hud {background:#102722e8; border:1px solid #698170; color:#f2f6e6;}
+#kram-live-dialog .klv-step {background:#223e36; border-color:#526b59;}
+#kram-live-dialog .klv-step small {color:#d4e9bb;}
+#kram-live-dialog .klv-speech {background:#f5f5e7; color:#19372d; border-color:#deead4; border-radius:.3rem 1rem 1rem;}
+#kram-live-dialog .klv-speech h3 {font:680 .86rem/1.4 var(--sans); color:#375a43;}
+#kram-live-dialog .klv-speech [data-live=answer] {font:500 clamp(1.02rem,1.7vw,1.22rem)/1.48 var(--sans);}
+#kram-live-dialog .klv-speech .klv-heard {color:#435c47;}
+#kram-live-dialog .klv-input {padding:0; align-items:stretch; gap:.45rem;}
+#kram-live-dialog .klv-input input {background:#1d352e; color:#fcf9e9; border-color:#869b86;}
+#kram-live-dialog .klv-input input::placeholder {color:#bfcfbb;}
+#kram-live-dialog .klv-preferences {border-top:1px solid #455d50; padding:1rem 1.25rem;}
+#kram-live-dialog .studio-language {--lang-hint:#c9d7c4; --lang-ink:#f5f5e8; --lang-field:#29443a; --lang-edge:#889b88; --lang-chip:#d6e5c9; --lang-chip-ink:#2e4632;}
+#kram-live-dialog .studio-language select {color-scheme:dark;}
+#kram-live-dialog .studio-language select option {background:#244038; color:#faf8e9;}
+@media (max-width:730px) {
+  .practice-console {grid-template-columns:minmax(0,1fr); gap:.55rem;}
+  .practice-console .practice-live-launch {justify-self:start; margin-block-start:.35rem;}
+}
+@media (max-width:650px) {
+  #kram-live-dialog {max-height:calc(100dvh - .75rem);}
+  #kram-live-dialog header {padding:.62rem .8rem;}
+  #kram-live-dialog .klv-launch {flex-wrap:wrap; gap:.38rem; padding:.65rem .8rem;}
+  #kram-live-dialog .klv-launch .klv-metadata {font-size:.8rem; line-height:1.38;}
+  #kram-live-dialog .klv-body {padding:.7rem .8rem;}
+  #kram-live-dialog .klv-view {min-height:clamp(6.5rem,23vh,10.25rem);}
+  #kram-live-dialog .klv-status:not(:empty) {margin-inline:.8rem;}
+  #kram-live-dialog .klv-preferences {padding:.8rem;}
+  #kram-live-dialog .klv-input {flex-wrap:wrap;}
+  #kram-live-dialog .klv-input input {flex:1 1 9rem;}
+}
+@media (forced-colors:active) {
+  .practice-console,.coach-emblem,.klv-voice-lens {border:1px solid CanvasText;}
+}
+
+.klv-lesson-context {display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:.15rem .65rem; margin-block-end:.45rem;}
+#kram-live-dialog .klv-lesson-context small {margin:0;}
+.klv-lesson-context [data-live=lesson-title] {color:#d6e4d1; font-size:.8rem; line-height:1.4; overflow-wrap:anywhere;}
+#kram-live-dialog .klv-audio-controls:has([data-live=replay]:disabled):has([data-live=speaker][hidden]) {display:none;}

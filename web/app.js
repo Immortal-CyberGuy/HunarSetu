@@ -1,5 +1,7 @@
+import {replyPreviewLabel} from './studio-workspace-copy.js';
 import {studioDashboard,studioInstrument,studioLessons} from './kram-home.js';
 import {openLiveCoach} from './live-coach.js';
+import {studioHomeCopy} from './studio-home-copy.js';
 import {openTutorialImporter,tutorialSourceMarkup} from './tutorial-import.js';
 import {liveButtonLabel,sourceButtonLabel,closeSourceLabel} from './studio-feature-labels.js';
 import {closeLoom,syncLoom,heading,icon,navigation,studioDestinations,studioText} from './studio-view.js';
@@ -109,9 +111,22 @@ function currentCredit(){
 function voicePreferences(standalone=false){
   const view=coachView(), language=learnerLocale(), k=learnerText(language);
   const tag=standalone?'h1':'h2';
-  return '<section class="settings-panel learner-settings" id="voice-settings" tabindex="-1" aria-labelledby="voice-heading"><div class="panel-heading">'+icon('settings-2')+'<'+tag+' id="voice-heading">'+k.settings+'</'+tag+'></div>'+
-    coachPreferences(view,language)+'<details open><summary>'+k.prefs+'</summary><div class="settings">'+
-    '<label>'+k.output+'<select data-pref="spokenFeedback"><option value="voice" '+(settings.spokenFeedback!=='text'?'selected':'')+'>'+esc(k.voiceOutput)+'</option><option value="text" '+(settings.spokenFeedback==='text'?'selected':'')+'>'+esc(k.textOutput)+'</option></select></label></div></details></section>';
+  const feedback='<details open><summary>'+k.prefs+'</summary><div class="settings">'+
+    '<label>'+k.output+'<select data-pref="spokenFeedback"><option value="voice" '+(settings.spokenFeedback!=='text'?'selected':'')+'>'+esc(k.voiceOutput)+'</option><option value="text" '+(settings.spokenFeedback==='text'?'selected':'')+'>'+esc(k.textOutput)+'</option></select></label></div></details>';
+  const controls=coachPreferences(view,language)+feedback;
+  let preview='';
+  if(standalone){
+    const replyLocale=view.effectiveLanguage||language;
+    const replyText=learnerText(replyLocale);
+    preview='<aside class="voice-preview" aria-labelledby="preview-heading"><div class="voice-preview-title">'+icon('audio-lines')+
+      '<h2 id="preview-heading">'+esc(replyPreviewLabel(language))+'</h2></div><div class="preview-turns" lang="'+esc(replyLocale)+'" dir="auto">'+
+      '<p class="preview-learner">'+esc(replyText.where||t().where)+'</p><p class="preview-coach"><strong>Kram</strong>'+
+      esc(statusReply(replyLocale,attempt?lastMarkedStep(attempt):0,attempt?.lastPlayed))+'</p></div>'+
+      '<button class="studio-live-cta" type="button" data-action="open-live">'+icon('audio-lines')+esc(liveButtonLabel(language))+'</button></aside>';
+  }
+  return '<section class="settings-panel learner-settings'+(standalone?' settings-workspace':'')+'" id="voice-settings" tabindex="-1" aria-labelledby="voice-heading"><div class="panel-heading">'+icon('settings-2')+
+    '<'+tag+' id="voice-heading">'+k.settings+'</'+tag+'></div>'+
+    (standalone?'<div class="settings-composition">'+preview+'<div class="settings-inputs">'+controls+'</div></div>':controls)+'</section>';
 }
 function voiceState(){
   if(mode===learnerText(learnerLocale()).preparingVoice)return 'connecting';
@@ -142,7 +157,9 @@ function render(){
     keepFocus(warningBox()+fallback+voicePreferences(true));return;
   }
   if(screen==='help'){
-    keepFocus(heading(k.help,'')+learnerHelp(language)+'<div class="actions spacer">'+button('home',k.home)+'</div>');return;
+    const intro='<header class="help-intro"><div>'+heading(k.help,'')+'<p>'+esc(k.selected)+' · <strong dir="auto">'+esc(title(lesson))+'</strong></p></div><div class="actions">'+
+      button('open-live',liveButtonLabel(language),'studio-live-cta')+'<a class="help-lessons" href="#lessons">'+icon('library')+esc(studioDestinations(language).lessons)+'</a></div></header>';
+    keepFocus(warningBox()+intro+learnerHelp(language));return;
   }
   const items=shelfBooks.length?shelfBooks.map(book=>describeLesson(book,language)):[{id:lesson.id,title:title(lesson),language:lesson.language,groups:lesson.groups.length}];
   const chosen=selectedLearnerBookId||lesson.id;
@@ -161,10 +178,17 @@ function render(){
 }
 function renderPractice(){
   const language=learnerLocale(), k=learnerText(language),c=t(),a=attempt,view=coachView();
+  const intro='<header class="practice-console"><div class="practice-identity"><span class="coach-emblem" aria-hidden="true">'+icon('audio-lines')+'</span>'+
+    '<span>'+esc(studioDestinations(language).practice)+'</span></div><div class="practice-title"><h1 dir="auto">'+esc(title(lesson))+'</h1>'+
+    '<p>'+esc(a?.complete?k.complete||c.complete:studioHomeCopy(language).liveHelp)+'</p></div>'+
+    button('open-live',liveButtonLabel(language),'practice-live-launch',busy||failedSave?'disabled':'')+'</header>';
   if(!a){
-    keepFocus(heading(esc(title(lesson)),studioDestinations(language).practice)+warningBox()+
-      '<div class="actions practice-entry">'+button('start',k.startVoice,'primary')+button('manual-start',k.manual)+
-      button('open-live',liveButtonLabel(language))+'</div>'+voicePreferences());return;
+    const first=lesson.groups[0]?.transcript?.trim();
+    keepFocus(intro+warningBox()+'<div class="practice-landing"><section class="practice-first-step" aria-labelledby="first-step">'+
+      '<h2 id="first-step">'+esc(k.step)+' 1 / '+lesson.groups.length+'</h2>'+
+      (first?'<p dir="auto" lang="'+esc(lesson.language||'und')+'">'+esc(first)+'</p>':'')+
+      '<div class="actions practice-entry">'+button('start',k.startVoice,'primary')+button('manual-start',k.manual)+'</div></section></div>'+
+      voicePreferences());return;
   }
   const clip=lesson.groups[a.selected-1], source=sourceInstruction(a.selected-1), locale=view.effectiveLanguage||(view.replyLanguage==='auto'?L():view.replyLanguage);
   const offline=locale!==lesson.language?lessonCaption(lesson,a.selected-1,locale):'';
@@ -178,13 +202,13 @@ function renderPractice(){
   const confirmedLabel=(lesson.id===dartRevision||lesson.tutorial)?stepConfirmed:k.confirmed||c.confirmed;
   const playedLabel=(lesson.id===dartRevision||lesson.tutorial)?noticeReply(language,'played'):k.played||c.played;
   const segments=Array.from({length:a.total},(_,i)=>'<i class="'+(marked.has(i+1)?'confirmed':i+1===a.selected?'current':'')+'"></i>').join('');
-  keepFocus(heading(esc(title(lesson)),a.complete?esc(k.complete||c.complete):'')+
+  keepFocus(intro+
     warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
     '<div class="learner-practice"><div class="learning-session"><section class="call-panel learner-instruction" aria-labelledby="instruction-heading"><div class="call-top"><h2 id="instruction-heading" class="hero-label"><i aria-hidden="true"></i>'+k.original+'</h2><span id="mode" class="mode" data-voice-state="'+voiceState()+'"><span class="voice-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-mode-label>'+esc(k[mode]||c[mode]||mode)+'</span></span></div>'+
     '<p class="group-index">'+k.step+' '+a.selected+' / '+a.total+' · '+esc(languageLabel(lesson.language,language))+'</p><p class="call" dir="auto" lang="'+esc(lesson.language||'und')+'">'+esc(source||k.missingTranscript)+'</p>'+
-    '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+button('open-live',liveButtonLabel(language),'kram-step-live',busy||failedSave?'disabled':'')+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+practiceActions+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+tutorialSourceMarkup(lesson,a.selected-1,language)+'</section>'+
-    (lesson.id===dartRevision?foldCheckCard(language,!session||busy||failedSave,a.selected===2):'')+
-    coachConversation(view,language,a.id+'/'+a.selected,!session||busy||failedSave,heard,latestReply?.text||'',translated,view.translation?view.translationLanguage||'':translated?locale:'',suggestedQuestion(source,language))+'</div>'+
+    '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+practiceActions+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+tutorialSourceMarkup(lesson,a.selected-1,language)+'</section>'+
+    coachConversation(view,language,a.id+'/'+a.selected,!session||busy||failedSave,heard,latestReply?.text||'',translated,view.translation?view.translationLanguage||'':translated?locale:'',suggestedQuestion(source,language))+
+    (lesson.id===dartRevision?foldCheckCard(language,!session||busy||failedSave,a.selected===2):'')+'</div>'+
     '<aside class="learner-aside">'+practiceExhibit(language)+'<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+k.outro+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(confirmedLabel)+'</span><strong id="confirmed">'+esc(displayCount(lastMarkedStep(a)))+'</strong></div><div class="tile"><span>'+esc(playedLabel)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section>'+
     '<section class="controls-panel learner-controls"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+k.tools+'</h2></div><div class="actions">'+cmd('back',k.back||c.back)+cmd('status',k.where||c.where)+cmd('undo',k.undo||c.undo)+'</div>'+
     '<div class="actions spacer">'+(session?button('pause',k.stop||c.stop):'')+(session&&manual?button('enable',k.enableMic):'')+(failedSave?button('reload',c.reload)+(canContinueTemporarily?button('temporary-continue',c.sessionOnly):''):'')+(a.complete?button('restart',k.restart||c.restart):'')+'</div></section></aside></div>'+
@@ -210,7 +234,7 @@ function renderEditor(){
       }
     });
   }
-  keepFocus(heading(esc(c.lessonEditor),'')+warningBox()+'<div id="take-mount"></div>'+
+  keepFocus('<header class="recorder-intro">'+heading(esc(c.lessonEditor),esc(studioText(L()).recordHint))+'<img src="/assets/studio/kram-instrument.webp" width="720" height="480" alt=""></header>'+warningBox()+'<div id="take-mount"></div>'+
    '<details class="legacy-editor" '+(legacyOpen?'open':'')+'><summary>'+esc(L()==='hi'?'मौजूदा पाठ के चरण संपादित करें':'Edit an existing lesson')+'</summary>'+
    '<section class="editor-sheet"><label class="form-grid title-field">'+esc(c.title)+'<input id="lesson-title" maxlength="80" value="'+esc(editor.title)+'"></label>'+
    editor.groups.map((clip,i)=>'<div class="row"><div class="row-info"><span class="group-glyph" aria-hidden="true">'+icon(clip.source==='teacher'?'mic':'headphones')+'</span><div><strong>'+esc(c.group)+' '+(i+1)+'</strong><p class="muted">'+esc(clip.source==='teacher'?c.teacherAudio:c.sample)+(clip.transcript?' · '+esc(clip.transcript):'')+'</p></div></div><div class="actions">'+
@@ -643,7 +667,7 @@ function sourceMoment(active){
 }
 
 async function startStudioLive(){
-  if(openingLive||studioDialog||choosingBook||busy||failedSave||!['home','practice'].includes(screen))return;
+  if(openingLive||studioDialog||choosingBook||busy||failedSave||!['home','lessons','practice','settings','help'].includes(screen))return;
   openingLive=true;
   let active;
   try{
@@ -797,6 +821,11 @@ document.addEventListener('click',event=>{
   if(example && !example.disabled){
     const form=document.getElementById('coach-form'), field=form?.elements.namedItem('question');
     if(field && !field.disabled){field.value=example.dataset.coachExample;form.requestSubmit();}
+    return;
+  }
+  if(event.target.closest('a[href="#studio-tutorial-url"]') && screen==='home'){
+    const field=document.getElementById('studio-tutorial-url');
+    if(field){event.preventDefault();field.focus({preventScroll:true});field.scrollIntoView({block:'center'});}
     return;
   }
   if(event.target.closest('a[href="#voice-settings"]')){

@@ -167,16 +167,17 @@ export function suggestedQuestion(transcript, language) {
 export function coachConversation(view, language, turn, disabled, heard, reply, writtenCaption, translationLanguage, suggested) {
   const c=learnerText(language), blocked=disabled?' disabled':'';
   const translation=view.translation || writtenCaption;
+  const example=suggested || c.tryThree;
   return '<section class="learner-coach" aria-labelledby="coach-heading"><div class="coach-heading"><span class="coach-glyph" aria-hidden="true">'+icon('audio-lines')+'</span><h2 id="coach-heading">'+c.ask+'</h2></div>'+
+    '<span id="heard" class="coach-heard" dir="auto">'+(heard?escape(c.question+' · '+heard):'')+'</span>'+
     '<div class="coach-messages" role="region" aria-labelledby="coach-reply-heading"><div class="coach-reply-head"><h3 id="coach-reply-heading" tabindex="-1">'+c.replyHeading+'</h3>'+
     (view.canListenReply?'<button type="button" class="coach-listen-reply" data-action="listen-reply"'+(view.replyBusy?' disabled':'')+'>'+icon('headphones')+escape(c.listenReply)+'</button>':'')+'</div>'+
     '<p class="statusline" id="response" dir="auto" lang="'+escape(view.responseLanguage||language)+'">'+escape(reply)+'</p><p class="reply-placeholder"'+(reply?' hidden':'')+'>'+escape(c.replyEmpty)+'</p></div>'+
-    '<div class="coach-translation-wrap"><h3>'+c.translated+(translationLanguage?' · '+escape(languageLabel(translationLanguage,language)):'')+'</h3>'+
+    '<div class="coach-translation-wrap"'+(translation?'':' hidden')+'><h3>'+c.translated+(translationLanguage?' · '+escape(languageLabel(translationLanguage,language)):'')+'</h3>'+
     '<p id="coach-translation" dir="auto" '+(translationLanguage&&translationLanguage!=='auto'?'lang="'+escape(translationLanguage)+'"':'')+'>'+escape(translation)+'</p></div>'+
-    '<span id="heard" class="coach-heard" dir="auto">'+(heard?escape(c.question+' · '+heard):'')+'</span>'+
     '<form class="coach-form" id="coach-form" data-turn="'+escape(turn)+'"><label for="coach-question">'+c.question+'</label>'+
     '<div class="coach-input"><input type="text" id="coach-question" name="question" maxlength="500" autocomplete="off" dir="auto" placeholder="'+c.askPlaceholder+'"'+blocked+'><button type="submit"'+blocked+'>'+c.send+'</button></div></form>'+
-    '<div class="coach-prompts">'+(suggested?'<button type="button" data-coach-example="'+escape(suggested)+'"'+blocked+'>'+escape(suggested)+'</button>':'')+'<button type="button" data-coach-translate'+blocked+'>'+c.translate+'</button><button type="button" data-coach-explain'+blocked+'>'+c.explain+'</button></div></section>';
+    '<div class="coach-prompts">'+'<button type="button" data-coach-example="'+escape(example)+'"'+blocked+'>'+escape(example)+'</button>'+'<button type="button" data-coach-translate'+blocked+'>'+c.translate+'</button><button type="button" data-coach-explain'+blocked+'>'+c.explain+'</button></div></section>';
 }
 export function learnerHelp(language) {
   const c=learnerText(language);

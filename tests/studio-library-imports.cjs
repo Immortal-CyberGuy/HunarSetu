@@ -34,6 +34,7 @@ async function run(){
     page=await context.newPage();page.setDefaultTimeout(50000);
     const uncaught=[];page.on('pageerror',e=>uncaught.push(e.message));
     const action=key=>page.locator('[data-tutorial='+key+']');
+    const currentStage=()=>page.locator('#tutorial-import-dialog [aria-current=step]').getAttribute('data-import-stage');
     const card=id=>page.locator('.library-lesson[data-book-id="'+id+'"]');
     const home=page.locator('[data-studio-import]');
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:120000});
@@ -41,8 +42,11 @@ async function run(){
     await home.locator('select[name=lessonLanguage]').selectOption('en');
     await home.locator('button[type=submit]').click();
     await action('preview').waitFor({timeout:100000});
+    assert.equal(await currentStage(),'1');
     await action('save').click();await action('saved').waitFor();
+    assert.equal(await currentStage(),'2');
     await action('another').click();
+    assert.equal(await currentStage(),'0');
     phase='public video in Hindi';
     await page.locator('#tutorial-url').fill('https://youtu.be/'+shirt);
     await page.locator('#tutorial-language').selectOption('hi');

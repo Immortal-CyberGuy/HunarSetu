@@ -275,7 +275,7 @@ async function main(){
   await homeLoom.scrollIntoViewIfNeeded();await renderedScene(homeLoom);
   await shot(page,'mobile');await audit(page,'mobile home');
   for(const url of ['#teacher','/workshop.html','/?course=paper-dart#practice']){
-    assert.ok(await home.locator('.directory-tools a[href="'+url+'"]').isVisible(),url);
+    assert.ok(await home.locator('[aria-labelledby="directory-tools-heading"] a[href="'+url+'"]').isVisible(),url);
   }
   const responsiveRoutes=[['/#home','.studio-directory-home'],['/#lessons','.studio-directory-lessons'],['/#practice','.learner-practice'],['/#settings','#voice-settings'],['/#teacher','#take-language'],['/#help','.help-grid'],['/workshop.html','#workspace']];
   for(const [route,locator] of responsiveRoutes){

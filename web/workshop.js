@@ -7,6 +7,7 @@ import {showSharedLesson, wirePublishing, updateShareSelection} from './lesson-l
 
 const $ = id => document.getElementById(id);
 const sharedId=new URLSearchParams(location.search).get('lesson');
+document.getElementById('workshop-shortcuts').hidden=sharedId!==null;
 document.querySelector('#nav').innerHTML=navigation('en',sharedId!==null?'shared':'workshop',true);
 const msg = text => { $('feedback').textContent = text; };
 let database, workspace, settings, verifiedPhrase = '';

@@ -1,0 +1,106 @@
+/* The library, reply preview, and authoring tools share the coach's visual language. */
+:root {
+  --coach-ink: #163333;
+  --coach-deep: #122c2e;
+  --coach-mint: #d3f0d5;
+  --coach-line: #d6dcd1;
+  --coach-rust: #8a442b;
+}
+body[data-screen] button.studio-live-cta, body[data-screen] .actions button.studio-live-cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: .55rem;
+  min-height: 46px; max-width: 100%; padding: .7rem 1.05rem; margin: 0;
+  border: 1px solid #c4e8c8; border-radius: .75rem;
+  background: var(--coach-mint); color: #143328; box-shadow: 0 3px 9px #0a191b23;
+  font-weight: 700; line-height: 1.24; text-align: center;
+}
+body[data-screen] button.studio-live-cta:hover { background: #e7fae3; color: #102d24; }
+.studio-live-cta .icon, .help-lessons .icon { flex-shrink: 0; width: 1.15rem; height: 1.15rem; }
+body[data-screen=lessons] .directory-shelf-heading {border-bottom: 0; padding-block: .35rem 1.05rem;}
+body[data-screen=lessons] .directory-shelf-heading h1 {color: var(--coach-ink);}
+body[data-screen=lessons] .directory-add {background:#fffdf6;color:#20443e;border-color:#b8c5b9;}
+.shelf-live { display: grid; align-items: center; grid-template-columns: 5.5rem minmax(0,1fr) auto;
+  gap: clamp(.75rem,2vw,1.65rem); padding: clamp(.8rem,2vw,1.45rem); background: linear-gradient(115deg,#1d4140,#112c2e);
+  color: #fffaf0; border:1px solid #315453; border-radius: 1.25rem; }
+.shelf-live img {width:100%; height:4.7rem; object-fit:cover; border-radius:.7rem; background:#e6e2d5;}
+.shelf-live div {min-width:0;}
+.shelf-live div span {display:flex; align-items:center; gap:.4rem; font-size:.83rem; color:#c9dfd3;}
+.shelf-live div strong {display:block; overflow-wrap:anywhere; margin-block-start:.25rem; color:#fff9ed; font:600 clamp(1.12rem,2.3vw,1.7rem)/1.17 var(--sans);}
+.shelf-live div .icon {width:.97rem;height:.97rem;}
+body[data-screen=lessons] .directory-filter-row {margin-block: 1.5rem .85rem;}
+body[data-screen=lessons] .directory-filter-row [aria-pressed=true] {background:#244a45;color:white;border-color:#244a45;}
+body[data-screen=lessons] .library-lesson:focus-visible {outline:3px solid #784723;outline-offset:4px;}
+body[data-screen=lessons] .directory-empty {padding-block:clamp(2rem,7vw,4rem);border:1px dashed #b3c2b8;background:#f7f8f0;}
+
+body[data-screen=settings] #app > .settings-workspace {
+  width:100%; margin:0; padding:0; background:transparent; box-shadow:none; border:0;
+}
+.settings-workspace > .panel-heading {margin:0 0 clamp(1rem,2.2vw,1.6rem);}
+.settings-workspace > .panel-heading > .icon {display:none;}
+body[data-screen=settings] #voice-heading {font:540 clamp(2.35rem,5vw,4rem)/1.1 var(--serif);color:var(--coach-ink);}
+.settings-composition {display:grid;grid-template-columns:minmax(15rem,.86fr) minmax(0,1.14fr); gap:clamp(.9rem,2.4vw,1.8rem);align-items:start;}
+.settings-inputs {display:grid; gap:1rem;background:#fffdf6;border:1px solid var(--coach-line);border-radius:1.2rem;padding:clamp(1rem,2.5vw,1.8rem);min-width:0;}
+.settings-inputs .coach-settings {display:grid;grid-template-columns:1fr;gap:1rem;}
+.settings-inputs .studio-language {max-width:none;}
+.settings-inputs :is(.coach-opt-in,details) {border-block-start:1px solid var(--coach-line);padding-block-start:1rem;margin:0;}
+.settings-inputs details {overflow-wrap:anywhere;}
+.settings-inputs .coach-opt-in label {margin:0;font-weight:650;}
+.settings-inputs .coach-opt-in input {accent-color:#285047;}
+.voice-preview {min-width:0; padding:clamp(1.1rem,2.6vw,2.15rem);border-radius:1.25rem;
+  background:radial-gradient(ellipse at top right,#315d54,transparent 64%),var(--coach-deep);color:#edf5e8;}
+.voice-preview-title {display:flex;align-items:center;gap:.6rem;}
+.voice-preview-title>.icon {height:2.4rem;width:2.4rem;padding:.5rem;border-radius:.8rem;background:#d9efdc;color:#1d4f42;}
+.voice-preview-title h2 {color:#f7f8eb;margin:0;font:600 clamp(1.18rem,2vw,1.55rem)/1.2 var(--sans);}
+.preview-turns {display:grid;gap:.75rem;margin-block:1.25rem;overflow-wrap:anywhere;}
+.preview-turns p {padding:.72rem .9rem;border-radius:1rem;margin:0;line-height:1.55;max-width:90%;font-size:1rem;}
+.preview-turns .preview-learner {justify-self:end;background:#ddedda;color:#1b352f;border-end-end-radius:.25rem;}
+.preview-turns .preview-coach {justify-self:start;background:#fff8e9;color:#1e3834;border-end-start-radius:.25rem;}
+.preview-coach strong {display:block;color:#396455;font-size:.79rem;letter-spacing:.03em;margin-block-end:.25rem;}
+
+.help-intro, .recorder-intro {padding:clamp(1.25rem,3.6vw,2.8rem); border-radius:1.35rem; background:linear-gradient(115deg,#123032,#254d46);color:#f9f8eb; margin-block-end:1rem;}
+.help-intro {display:flex;align-items:center;justify-content:space-between;gap:1.2rem;}
+.help-intro .view-heading,.recorder-intro .view-heading {padding:0;margin:0;border:0;}
+.help-intro .view-heading h1,.recorder-intro .view-heading h1 {color:#fff8e8;font:530 clamp(2.15rem,4vw,3.6rem)/1.08 var(--serif);}
+.help-intro p,.recorder-intro .view-heading p {max-width:55ch;color:#d0e1d6;line-height:1.55;margin:.65rem 0 0;}
+.help-intro .actions {flex-shrink:0;}
+.help-lessons,.workshop-shortcuts a {display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:44px;padding:.65rem .9rem;color:#e1efe5;font-weight:650;text-decoration:underline;text-underline-offset:.24em;}
+.help-lessons:hover,.workshop-shortcuts a:hover {color:white;}
+body[data-screen=help] .learner-help .sheet {border:1px solid var(--coach-line);border-radius:1.1rem;background:#fffdf6;}
+body[data-screen=help] .learner-help .sheet:first-child {background:#eaf1e5;}
+body[data-screen=help] .phrase-list li {margin-block:.35rem;}
+.recorder-intro {display:grid;grid-template-columns:minmax(0,1fr) clamp(7rem,21vw,16rem);align-items:center;gap:1rem;overflow:hidden;padding-block:1.15rem;}
+.recorder-intro img {border-radius:.85rem;display:block;width:100%;height:clamp(6rem,11vw,9rem);object-fit:cover;}
+body[data-screen=teacher] .lesson-composer {border:1px solid var(--coach-line);border-radius:1.2rem;background:#fffdf6;}
+body[data-screen=teacher] .take-source {background:#f0f4eb;border-radius:.85rem;padding:1rem;}
+body[data-screen=teacher] .legacy-editor {border-radius:1rem;}
+#workshop-main .workshop-heading {background:var(--coach-deep);border-radius:1.2rem;}
+#workshop-main .workshop-heading h1 {color:#fff8e9;}
+#workshop-main .workshop-heading img {opacity:.88;}
+.workshop-shortcuts:not([hidden]) {display:flex;gap:.5rem;flex-wrap:wrap;margin-block-start:.85rem;}
+.workshop-shortcuts a:first-child {color:#183b32;background:#d3efd5;border-radius:.68rem;text-decoration:none;}
+.workshop-grid>section {border-radius:1rem;border:1px solid var(--coach-line);}
+#tutorial-import-dialog {padding:0 0 1.25rem;background:#fffdf6;}
+#tutorial-import-dialog > :is(form,[data-tutorial=preview],[data-tutorial=saved],.tutorial-status) {margin-inline:clamp(1rem,3vw,2rem);}
+#tutorial-import-dialog .tutorial-top {margin:0;background:var(--coach-deep);color:#f7f5e9;padding:1.1rem clamp(1rem,3vw,2rem);border:0;}
+#tutorial-import-dialog .tutorial-close {color:#fff8ed;border-color:#66827f;}
+#tutorial-import-dialog .tutorial-emblem {color:#23483d;background:var(--coach-mint);}
+.tutorial-emblem .icon {width:1.25rem;height:1.25rem;}
+.tutorial-stages {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;gap:.45rem;margin:1rem clamp(1rem,3vw,2rem);padding:0;}
+.tutorial-stages li {font-size:.85rem;font-weight:600;color:#4c5752;border-block-end:3px solid #d6ded5;padding-block-end:.35rem;overflow-wrap:anywhere;}
+.tutorial-stages li[aria-current=step] {background:transparent;color:#19463e;border-color:#32705a;}
+#tutorial-import-dialog .tutorial-primary {background:#235045;border-color:#235045;color:white;}
+@media(max-width:740px){
+  .settings-composition {grid-template-columns:1fr;}
+  .help-intro {align-items:flex-start;flex-direction:column;}
+}
+@media(max-width:500px){
+  .shelf-live {grid-template-columns:3.75rem minmax(0,1fr);gap:.6rem .85rem;}
+  .shelf-live img {height:3.5rem;}
+  .shelf-live .studio-live-cta {grid-column:1/-1;justify-self:stretch;}
+  body[data-screen=lessons] .directory-shelf-heading {align-items:flex-start;gap:.6rem;}
+  body[data-screen=lessons] .directory-shelf-heading h1 {font-size:2.05rem;}
+  .recorder-intro {grid-template-columns:minmax(0,1fr) 4.1rem;padding:1.1rem;}
+  .recorder-intro img {height:4.5rem;}
+  .help-intro .actions {flex-wrap:wrap;}
+  .voice-preview {padding:1.1rem;}
+}
+@media(prefers-reduced-motion:reduce){.studio-live-cta {transition:none;}}
