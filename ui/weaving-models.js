@@ -1,6 +1,6 @@
 import {
   BufferGeometry, CatmullRomCurve3, CylinderGeometry, ExtrudeGeometry, Float32BufferAttribute,
-  Group, Mesh, Shape, Path, TubeGeometry, Vector3,
+  Group, Mesh, Shape, Path, TorusGeometry, TubeGeometry, Vector3,
 } from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -27,7 +27,9 @@ function rod(parent,mat,start,end,radius,facets=12,top=radius){
 
 function curve(points){return new CatmullRomCurve3(points.map(vec),false,'centripetal');}
 function cord(parent,mat,points,radius,segments=24,sides=8){
-  return mesh(parent,new TubeGeometry(curve(points),segments,radius,sides,false),mat);
+  const line=curve(points);
+  line.arcLengthDivisions=Math.max(24,segments);
+  return mesh(parent,new TubeGeometry(line,segments,radius,sides,false),mat);
 }
 
 function sheet(parent,mat,across,along,sample){
@@ -83,6 +85,34 @@ function shuttle(parent,m,x,y,z,length=1.9){
   }
 }
 
+function beamWheel(frame, m) {
+  const x = 1.96, y = 2.97, z = .13, radius = .26;
+  rod(frame, m.brass, [1.75,y,z], [x+.08,y,z], .069, 16);
+  const rim = mesh(frame, new TorusGeometry(radius,.045,8,36), m.walnut, [x,y,z]);
+  rim.rotation.y = Math.PI/2;
+  for (let i = 0; i < 4; i++) {
+    const angle = i * Math.PI/2 + .30;
+    rod(frame, m.brass, [x,y,z], [x,y+radius*Math.sin(angle),z+radius*Math.cos(angle)], .026);
+  }
+  const crankY = y+radius*Math.sin(.30), crankZ = z+radius*Math.cos(.30);
+  rod(frame, m.brass, [x,crankY,crankZ], [x+.17,crankY,crankZ], .025);
+  rod(frame, m.oak, [x+.075,crankY,crankZ], [x+.23,crankY,crankZ], .045, 14);
+}
+
+function beatingComb(parent, m) {
+  const comb = new Group();
+  parent.add(comb);
+  comb.position.set(-.96,.035,1.14);
+  comb.rotation.y = -.48;
+  block(comb,m.walnut,[0,.09,0],[.91,.13,.22],.055);
+  block(comb,m.oak,[0,.085,-.29],[.21,.12,.53],.075);
+  rod(comb,m.brass,[0,.14,-.45],[0,.16,-.45],.044,14);
+  for (let i = 0; i < 10; i++) {
+    const x = (i-4.5)*.082;
+    rod(comb,m.oak,[x,.089,.08],[x,.064,.49],.032,8,.014);
+  }
+}
+
 function tabletop(m){
   const root=new Group(),frame=new Group();
   root.add(frame);frame.position.y=.17;frame.rotation.x=-.22;
@@ -130,6 +160,8 @@ function tabletop(m){
   stick.name='Shed stick';
   for(const x of [-1.3,1.3])
     cord(frame,m.ivory,[[x-.08,2.49,.27],[x,2.59,.31],[x+.08,2.50,.27]],.014,10,6);
+  beamWheel(frame,m);
+  beatingComb(root,m);
   spool(root,m,1.99,.57,.29,.80,m.red,m.redLight);
   spool(root,m,2.34,.12,.22,.52,m.cream,m.ivory);
   shuttle(root,m,.42,.055,1.22,1.82);
@@ -138,19 +170,79 @@ function tabletop(m){
 }
 
 function twisted(parent,mats,points,radius,turns){
-  const center=curve(points),segments=Math.max(55,Math.ceil(turns*14));
+  // All three plies follow one sampled centreline. Build their tube rings directly
+  // so a step change does not resample four separate splines for every length of yarn.
+  const center=curve(points), segments=Math.max(44,turns*10), sides=7;
+  center.arcLengthDivisions=Math.max(100,segments*2);
   const frames=center.computeFrenetFrames(segments,false);
-  for(let strand=0;strand<3;strand++){
-    const controls=[];
+  const axis=Array.from({length:segments+1},(_,i)=>center.getPointAt(i/segments));
+  const offsets=Array.from({length:sides+1},(_,i)=>[Math.cos(i*2*Math.PI/sides),Math.sin(i*2*Math.PI/sides)]);
+  const tangent=new Vector3(),side=new Vector3(),normal=new Vector3();
+  for(let ply=0;ply<3;ply++){
+    const centers=[],outward=[];
     for(let i=0;i<=segments;i++){
-      const t=i/segments,angle=t*turns*2*Math.PI+strand*2*Math.PI/3;
-      const p=center.getPointAt(t);
-      p.addScaledVector(frames.normals[i],Math.cos(angle)*radius*.42);
-      p.addScaledVector(frames.binormals[i],Math.sin(angle)*radius*.42);
-      controls.push(p.toArray());
+      const angle=2*Math.PI*(turns*i/segments+ply/3);
+      const radial=frames.normals[i].clone().multiplyScalar(Math.cos(angle)).addScaledVector(frames.binormals[i],Math.sin(angle));
+      outward.push(radial);
+      centers.push(axis[i].clone().addScaledVector(radial,radius*.42));
     }
-    cord(parent,mats[strand%2],controls,radius*.60,segments,7);
+    const vertices=(segments+1)*(sides+1);
+    const positions=new Float32Array(vertices*3),normals=new Float32Array(vertices*3),uv=new Float32Array(vertices*2),indices=[];
+    for(let i=0;i<=segments;i++){
+      tangent.subVectors(centers[Math.min(segments,i+1)],centers[Math.max(0,i-1)]).normalize();
+      const radial=outward[i];
+      radial.addScaledVector(tangent,-radial.dot(tangent)).normalize();
+      side.crossVectors(tangent,radial);
+      for(let k=0;k<=sides;k++){
+        const index=i*(sides+1)+k, [cos,sin]=offsets[k];
+        normal.copy(radial).multiplyScalar(cos).addScaledVector(side,sin);
+        normal.toArray(normals,index*3);
+        normal.multiplyScalar(radius*.60).add(centers[i]).toArray(positions,index*3);
+        uv[index*2]=i/segments;uv[index*2+1]=k/sides;
+        if(i<segments&&k<sides){
+          const next=index+sides+1;
+          indices.push(index,index+1,next,index+1,next+1,next);
+        }
+      }
+    }
+    const geometry=new BufferGeometry();
+    geometry.setAttribute('position',new Float32BufferAttribute(positions,3));
+    geometry.setAttribute('normal',new Float32BufferAttribute(normals,3));
+    geometry.setAttribute('uv',new Float32BufferAttribute(uv,2));
+    geometry.setIndex(indices);
+    mesh(parent,geometry,mats[ply%2]);
   }
+}
+
+// A notched yarn card keeps a sample of the working colour beside the knot pairs.
+function windingCard(parent, m, colour, x) {
+  const card = new Group();
+  parent.add(card);
+  card.position.set(x,.046,.12);
+  card.rotation.y = -.24;
+  const outline = new Shape();
+  outline.moveTo(-.35,-.54); outline.lineTo(.35,-.54);
+  outline.quadraticCurveTo(.40,-.52,.37,-.43);
+  outline.lineTo(.255,-.32); outline.lineTo(.255,.32); outline.lineTo(.37,.43);
+  outline.quadraticCurveTo(.40,.53,.32,.54); outline.lineTo(-.32,.54);
+  outline.quadraticCurveTo(-.40,.53,-.37,.43);
+  outline.lineTo(-.255,.32); outline.lineTo(-.255,-.32); outline.lineTo(-.37,-.43);
+  outline.quadraticCurveTo(-.40,-.52,-.35,-.54);
+  const hole = new Path();
+  hole.absarc(0,.455,.046,0,2*Math.PI,true);
+  outline.holes.push(hole);
+  const blank = mesh(card,new ExtrudeGeometry(outline,{depth:.047,steps:1,curveSegments:8,bevelEnabled:true,bevelSegments:1,bevelSize:.012,bevelThickness:.008}),m.oak);
+  blank.rotation.x = -Math.PI/2;
+
+  // Contiguous windings show the same yarn on both faces when the model is rotated.
+  const turns = 9, step = .057, wrap = [];
+  for (let i = 0; i < turns; i++) {
+    const z = -.27+i*step;
+    wrap.push([-.263,.063,z],[-.22,.084,z],[.22,.084,z+.008],[.268,.036,z+.013],
+      [.236,-.025,z+.02],[-.23,-.025,z+.043],[-.269,.018,z+.048]);
+  }
+  wrap.push([-.263,.063,.23],[-.16,.085,.26],[.19,.082,.31],[.35,.023,.38],[.48,-.014,.35]);
+  cord(card,m[colour],wrap,.025,turns*19,7);
 }
 
 function knots(m,step){
@@ -158,6 +250,7 @@ function knots(m,step){
   const count=[2,3,2,3,4,2][step-1]||2;
   const yarnColor=['red','cream','blue','red','blue','cream'][step-1]||'red';
   const width=count*.76+.42;
+  windingCard(root,m,yarnColor,-(width/2+.79));
   for(const z of [-1.17,1.17]){
     block(root,m.walnut,[0,.20,z],[width+.48,.28,.32],.07);
     block(root,m.oak,[0,.34,z],[width+.50,.07,.35],.033);
@@ -182,6 +275,19 @@ function knots(m,step){
   return root;
 }
 
+function alignmentSquare(parent, m, rowOne, rowTwo, step) {
+  const y = .258, z = 1.46, x = -1.62;
+  block(parent,m.brass,[0,y,z],[3.33,.037,.13],.014);
+  block(parent,m.brass,[x,y,-.06],[.092,.037,2.96],.012);
+  for (let i = 0; i <= 24; i++) {
+    const length = i%4 === 0 ? .075 : .040;
+    block(parent,m.edge,[-1.53+i*.1275,y+.020,z-.061+length/2],[.012,.004,length],.001);
+  }
+  // Each weft has a matching mark on the left edge where its strip enters.
+  if (step >= 2) block(parent,m.coral,[x,y+.023,rowOne],[.10,.012,.069],.005);
+  if (step >= 3) block(parent,m.bluePaper,[x,y+.023,rowTwo],[.10,.012,.069],.005);
+}
+
 function plainWeave(m,step){
   const root=new Group();
   // The study is made from four flat paper strips, as in the actual Hindi lesson.
@@ -190,6 +296,7 @@ function plainWeave(m,step){
   const centers=[-.99,-.33,.33,.99];
   const rowOne=step===4?-.16:-.45;
   const rowTwo=step===4?.18:.55;
+  alignmentSquare(root,m,rowOne,rowTwo,step);
   for(let k=0;k<4;k++){
     const x=centers[k];
     const paperY=z=>{

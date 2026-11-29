@@ -1,3 +1,4 @@
+import {serviceError} from './coach-service.js';
 import {readLessonAudio} from './take-audio.js';
 
 export const builtInLesson = id => id === 'sample-v1' || id === 'hi-plain-weave-v1';
@@ -13,11 +14,7 @@ async function request(path, body, signal, audio, timeoutMs) {
     if(body){options.headers={'Content-Type':'application/json'};options.body=JSON.stringify(body);}
     const res=await fetch(path,options);
     if(!res.ok){
-      let code;
-      try{code=(await res.json()).detail?.code;}catch{}
-      const error=new Error(typeof code==='string'?code:'voice-service-'+res.status);
-      error.status=res.status;
-      throw error;
+      throw await serviceError(res,'voice-service-'+res.status);
     }
     if(!audio)return await res.json();
     const clip=await res.blob();

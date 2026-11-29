@@ -1,3 +1,4 @@
+import {quotaMessage,serviceError} from '../web/coach-service.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {captureContext,VoiceInput} from '../web/audio.js';
@@ -130,4 +131,16 @@ test('built-in voices and custom instructions obtain audio only from the provide
   controller.abort();
   await assert.rejects(fetchNarration(request,controller.signal),{name:'AbortError'});
   assert.equal(calls.length,6);
+});
+
+test('the learner sees Google’s retry window separately from a busy local coach',async()=>{
+  const google=await serviceError(new Response(JSON.stringify({detail:{code:'provider_busy',retryAfterSeconds:17}}),{status:429}),'voice-service');
+  assert.equal(google.retrySeconds,17);
+  assert.match(quotaMessage(google,'en','try later'),/17 seconds/);
+  assert.match(quotaMessage(google,'hi','try later'),/Google/);
+  const local=await serviceError(new Response(JSON.stringify({detail:{code:'busy'}}),{status:429}),'voice-service');
+  assert.match(quotaMessage(local,'en','Google quota'),/coach is busy/i);
+  assert.doesNotMatch(quotaMessage(local,'en','Google quota'),/Google|quota/i);
+  const header=await serviceError(new Response('',{status:429,headers:{'Retry-After':'65'}}),'provider_busy');
+  assert.match(quotaMessage(header,'en','try later'),/2 minutes/);
 });

@@ -36,6 +36,14 @@ async function main() {
     page.setDefaultTimeout(30000);
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
+    await page.addInitScript(()=>{
+      window.drawCalls=0;
+      const proto=WebGL2RenderingContext.prototype;
+      for(const method of ['drawArrays','drawElements','drawArraysInstanced','drawElementsInstanced']){
+        const draw=proto[method];
+        proto[method]=function(...args){window.drawCalls++;return draw.apply(this,args);};
+      }
+    });
     await page.goto('http://127.0.0.1:'+server.address().port);
     const stage = page.locator('#stage');
     async function mount(scene, step=1) {
@@ -56,6 +64,13 @@ async function main() {
     assert.equal(await stage.locator('canvas').count(),1);
     await stage.focus();
     const original = await pixels();
+    const draws=await page.evaluate(()=>window.drawCalls);
+    assert.ok(draws>0,'The renderer must issue real GPU draw calls.');
+    const idleDraws=await page.evaluate(async()=>{
+      for(let i=0;i<6;i++)await new Promise(resolve=>requestAnimationFrame(resolve));
+      return window.drawCalls;
+    });
+    assert.equal(idleDraws,draws,'A still exhibit should leave the GPU idle under reduced motion.');
     await stage.press('Shift+ArrowRight');
     assert.equal(original.equals(await pixels()),false,'The arrow key should rotate the textile.');
     await stage.press('Home');
@@ -65,6 +80,19 @@ async function main() {
     await page.mouse.move(340,235,{steps:3});
     await page.mouse.up();
     assert.equal(original.equals(await pixels()),false,'Dragging should rotate the textile.');
+    await stage.press('Home');
+    const touch=await page.context().newCDPSession(page);
+    await touch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    try{
+      const bounds=await stage.boundingBox(),x=bounds.x+bounds.width/2,y=bounds.y+bounds.height/2;
+      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+65,y:y+10}]});
+      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      assert.equal(original.equals(await pixels()),false,'A touchscreen drag should rotate the textile.');
+    }finally{
+      await touch.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+      await touch.detach();
+    }
     const exhibitImages=[original];
     for(const scene of ['knots','plain-weave']){
       await mount(scene);
@@ -107,7 +135,7 @@ async function main() {
     assert.ok(await stage.locator('img').isVisible());
     assert.equal(await stage.locator('canvas').count(),0);
     assert.deepEqual(errors,[]);
-    console.log('PASS Three.js loom, knots and plain weave; lesson-step visuals, keyboard and pointer rotation, reset, reduced motion, cleanup, GPU loss and poster fallback.');
+    console.log('PASS Three.js loom, knots and plain weave; lesson-step visuals, keyboard, touch and pointer rotation, reset, on-demand reduced-motion rendering, cleanup, GPU loss and poster fallback.');
   } finally {
     if (browser) await browser.close();
     await new Promise(resolve=>server.close(resolve));

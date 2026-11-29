@@ -1,5 +1,11 @@
 # Studio interface validation
 
+## Default interactive models, 29 November 2026
+
+The learner’s home loom, knot trainer and Hindi paper-weaving board mount their Three.js scene automatically when visible. Dragging and arrow keys rotate each model. Home resets the angle. Chrome verified one canvas per active exhibit, no continuous rendering while idle, preserved camera angle when advancing the lesson, and an accessible matching illustration after WebGL loss or a failed graphics-module download. Practice also advanced on a simulated phone with WebGL disabled. Eight axe scans reported zero violations. Sixteen screen and viewport combinations fit, including additional Urdu checks at 320 CSS pixels.
+
+The home loom has a beam handwheel and removable-looking wooden weaving comb. The knot study includes a winding card in the working yarn colour, and the paper board has a ruler and registration marks. The fallback images are generated from these same models. [Desktop](../evidence/learner-home.png) · [Mobile](../evidence/learner-mobile.png) · [Knot study](../evidence/learner-practice.png) · [Paper weaving](../evidence/weave-step-two.png).
+
 ## Learner models, 29 November 2026
 
 In Chromium, all three Three.js scenes rendered and responded to pointer drag, arrow keys and the Home key. The six knot steps and four paper-weaving steps have individual stills. The graphics tests checked step changes, renderer disposal, WebGL context loss and fallback with WebGL disabled. The desktop preview tilted with a fine pointer and stopped tilting when reduced motion was enabled.

@@ -110,7 +110,8 @@ export function libraryView(items, selectedId, language) {
     return '<button type="button" class="library-lesson" data-material="'+material+'" aria-pressed="'+active+'" data-action="choose-lesson" data-book-id="'+escape(item.id)+'">'+
       '<span class="library-art" aria-hidden="true"><img loading="lazy" decoding="async" width="480" height="320" src="/assets/studio/atelier-'+material+'.webp" alt=""></span>'+
       '<span class="library-info"><span class="library-language">'+meta+'</span><strong dir="auto">'+escape(item.title)+'</strong>'+
-      (item.description?'<span class="library-description" dir="auto">'+escape(item.description)+'</span>':'')+'</span>'+
+      (item.description?'<span class="library-description" dir="auto">'+escape(item.description)+'</span>':'')+
+      (material==='loom'?'':'<span class="material-samples" aria-hidden="true"><i></i><i></i><i></i>'+(material==='plain-weave'?'<i></i>':'')+'</span>')+'</span>'+
       '<span class="library-check" aria-hidden="true">'+(active?icon('check'):'')+'</span></button>';
   }).join('');
   return '<section class="learner-library" aria-labelledby="library-heading"><h2 id="library-heading">'+c.available+'</h2><div class="library-grid">'+cards+'</div></section>';

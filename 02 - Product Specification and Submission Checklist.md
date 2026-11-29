@@ -8,6 +8,8 @@ API-only learner verification passed 42 JavaScript and 46 backend tests. The pro
 
 ## Parent project tracker
 
+**29 November 2026 · Default 3D and Gemini quota handling.** The loom and both lesson studies become interactive on their own screens. The server supports three credential slots, shares cooldowns across them, and reuses public instruction audio after restart. [Voice configuration and limits](docs/learner-coach.md) · [Studio verification](docs/studio-qa.md).
+
 **29 November 2026 · Readable and audible coach replies.** Practice displays the coach’s reply alongside a playback control. Spoken replies use Gemini Flash-Lite TTS with the existing Google key and can fall back to Flash TTS. [Learner coach behavior](docs/learner-coach.md).
 
 **29 November 2026 · Conversational learner controls.** The coach distinguishes reporting a finished step, hearing the next instruction and asking to repeat or explain. The learner can answer a clarification in their own words or change the request. Reading ahead preserves unfinished work. [Turn behavior](docs/learner-coach.md).

@@ -3,6 +3,8 @@ services:
     build: .
     environment:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_API_KEY_2: ${GEMINI_API_KEY_2:-}
+      GEMINI_API_KEY_3: ${GEMINI_API_KEY_3:-}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
       TALIM_GEMINI_MODEL: ${TALIM_GEMINI_MODEL:-gemini-3.5-flash-lite}
     volumes:

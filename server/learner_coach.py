@@ -6,6 +6,8 @@ import base64
 import binascii
 import io
 import json
+import logging
+import math
 import os
 import re
 import secrets
@@ -16,7 +18,12 @@ import unicodedata
 import wave
 from collections import OrderedDict, deque
 from pathlib import Path
-from functools import lru_cache
+from functools import lru_cache, partial
+from itertools import cycle
+from threading import Lock
+from email.utils import parsedate_to_datetime
+
+from .narration_cache import PublicInstructionCache
 from http.client import HTTPException as HTTPTransportError
 from urllib import request as http_request
 from urllib.error import URLError, HTTPError
@@ -113,8 +120,10 @@ class LearnerTurn(BaseModel):
         return self
 
 
-def config(directory):
-    allowed = ("GEMINI_API_KEY", "GOOGLE_API_KEY", "TALIM_GEMINI_MODEL")
+def configured_keys(directory):
+    primary_names = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
+    extra_names = ("GEMINI_API_KEY_2", "GEMINI_API_KEY_3")
+    allowed = (*primary_names, *extra_names, "TALIM_GEMINI_MODEL")
     values = {}
     path = Path(directory) / ".env"
     if path.is_file():
@@ -127,12 +136,18 @@ def config(directory):
                     if len(value) >= 2 and value[0] in ('"', "'") and value[-1] == value[0]:
                         value = value[1:-1]
                     values[name] = value
-    key = next((os.getenv(k, "").strip() for k in allowed[:2] if os.getenv(k, "").strip()), "")
+    key = next((os.getenv(k, "").strip() for k in primary_names if os.getenv(k, "").strip()), "")
     key = key or values.get("GEMINI_API_KEY") or values.get("GOOGLE_API_KEY", "")
     model = os.getenv("TALIM_GEMINI_MODEL") or values.get("TALIM_GEMINI_MODEL") or DEFAULT_MODEL
     if not re.fullmatch(r"gemini-[a-zA-Z0-9.\-]{1,70}", model):
         model = DEFAULT_MODEL
-    return key, model
+    candidates = [key, *(os.getenv(name, "").strip() or values.get(name, "") for name in extra_names)]
+    return tuple(dict.fromkeys(item for item in candidates if item)), model
+
+
+def config(directory):
+    keys, model = configured_keys(directory)
+    return next(iter(keys), ""), model
 
 
 def wav_content(encoded, max_seconds=15):
@@ -170,14 +185,66 @@ def provider_request(turn):
                                  "maxOutputTokens": 1500}}
 
 
-def provider_failure(status, raw):
+def retry_seconds(value):
+    if not isinstance(value, str) or len(value) > 96:
+        return None
+    try:
+        if re.fullmatch(r"[0-9]{1,9}(?:\.[0-9]{1,9})?s?", value):
+            delay = float(value.removesuffix("s"))
+        else:
+            date = parsedate_to_datetime(value)
+            if date.tzinfo is None:
+                return None
+            delay = date.timestamp() - time.time()
+        return max(1, math.ceil(delay))
+    except (ValueError, OverflowError, TypeError, OSError):
+        return None
+
+
+def quota_error(seconds):
+    return HTTPException(429, detail={"code":"provider_busy", "message":"Google’s quota for this model is temporarily exhausted.",
+                                     "retryAfterSeconds":seconds}, headers={"Retry-After":str(seconds)})
+
+
+class ModelCooldowns:
+    # Share retry windows across all credentials on this server.
+    def __init__(self):
+        self.until = {}
+        self.lock = Lock()
+
+    def remaining(self, model):
+        with self.lock:
+            return max(0, math.ceil(self.until.get(model, 0) - time.monotonic()))
+
+    def request(self, model, *args):
+        remaining = self.remaining(model)
+        if remaining:
+            raise quota_error(remaining)
+        try:
+            return google_json(*args)
+        except HTTPException as exc:
+            if exc.status_code == 429 and exc.detail.get("code") == "provider_busy":
+                delay = (exc.headers or {}).get("Retry-After")
+                seconds = retry_seconds(delay) or 60
+                deadline = time.monotonic() + seconds
+                with self.lock:
+                    self.until[model] = max(self.until.get(model, 0), deadline)
+                logging.getLogger(__name__).warning("Gemini quota reached for %s. Retry after %s seconds.", model, seconds)
+            raise
+
+
+def provider_failure(status, raw, retry_after=None):
     reason = ""
     category = ""
+    retry_info = None
     try:
         # Inspect only fixed error identifiers. Provider prose can echo request data.
         error = json.loads(raw).get("error", {})
         category = error.get("status", "")
-        reason = next((x.get("reason", "") for x in error.get("details", []) if x.get("reason")), "")
+        details = [x for x in error.get("details", []) if isinstance(x, dict)]
+        reason = next((x["reason"] for x in details if x.get("reason")), "")
+        retry_info = next((x.get("retryDelay") for x in details
+                           if x.get("@type") == "type.googleapis.com/google.rpc.RetryInfo"), None)
     except (ValueError, TypeError, AttributeError):
         pass
     if status in (401, 403) or category in ("PERMISSION_DENIED", "UNAUTHENTICATED") or reason in (
@@ -186,7 +253,7 @@ def provider_failure(status, raw):
     if status == 404 or category == "NOT_FOUND":
         return problem(503, "model_unavailable", "This Google model is unavailable to the server.")
     if status == 429 or category == "RESOURCE_EXHAUSTED":
-        return problem(429, "provider_busy", "Google's voice coach is at its usage limit.")
+        return quota_error(max(retry_seconds(retry_after) or 0, retry_seconds(retry_info) or 0) or 60)
     if status in (408,504) or category == "DEADLINE_EXCEEDED":
         return problem(504, "provider_timeout", "Google took too long to respond.")
     if status == 400:
@@ -242,7 +309,7 @@ def google_json(url, payload, key, timeout, max_bytes):
                 diagnostic = error.read(16_384)
             except (OSError, HTTPTransportError):
                 diagnostic = b""
-        raise provider_failure(error.code, diagnostic) from None
+        raise provider_failure(error.code, diagnostic, error.headers.get('Retry-After') if error.headers else None) from None
     except URLError as error:
         raise transport_failure(error.reason) from None
     except (OSError, HTTPTransportError) as error:
@@ -251,10 +318,10 @@ def google_json(url, payload, key, timeout, max_bytes):
         raise problem(502, "invalid_reply", "The voice coach returned an incomplete response.") from None
 
 
-def interpret(payload, key, model):
+def interpret(payload, key, model, *, cooldowns=None):
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
     timeout = 45 if payload.get("generationConfig", {}).get("responseJsonSchema") == STEP_SCHEMA else 23
-    data = google_json(url, payload, key, timeout, 150_000)
+    data = (cooldowns or ModelCooldowns()).request(model, url, payload, key, timeout, 150_000)
     try:
         candidate = data["candidates"][0]
         if candidate.get("finishReason") != "STOP":
@@ -265,7 +332,8 @@ def interpret(payload, key, model):
         raise problem(502, "invalid_reply", "The voice coach returned an incomplete response.") from None
 
 
-def synthesize(text, key, language="en"):
+def synthesize(text, key, language="en", *, cooldowns=None):
+    cooldowns = cooldowns or ModelCooldowns()
     payload = {"store": False,
                "input": [{"type": "user_input", "content": [{"type": "text", "text": text,
                           "annotations": [{"type": "speech_metadata", "style": f"Speak in {language} with a warm, patient, clear teaching voice."}]}]}],
@@ -274,17 +342,22 @@ def synthesize(text, key, language="en"):
     # Quota and availability can differ by model. Both routes receive the exact
     # same script and speech metadata, and share a single request time budget.
     deadline = time.monotonic() + (54 if len(text) > 450 else 28)
+    quota_delays = []
     for model in SPEECH_MODELS:
         remaining = deadline - time.monotonic()
         if remaining <= 0:
             raise problem(504, "provider_timeout", "Google took too long to generate this reply.")
         try:
-            data = google_json("https://generativelanguage.googleapis.com/v1beta/interactions",
+            data = cooldowns.request(model, "https://generativelanguage.googleapis.com/v1beta/interactions",
                                {**payload, "model": model}, key, remaining, 15_500_000)
             break
         except HTTPException as exc:
-            if model == SPEECH_MODELS[-1] or exc.detail["code"] not in (
-                    "provider_busy", "model_unavailable", "provider_error"):
+            code = exc.detail["code"]
+            if code == "provider_busy":
+                quota_delays.append(retry_seconds((exc.headers or {}).get("Retry-After")) or 60)
+            if len(quota_delays) == len(SPEECH_MODELS):
+                raise quota_error(min(quota_delays)) from None
+            if model == SPEECH_MODELS[-1] or code not in ("provider_busy", "model_unavailable", "provider_error"):
                 raise
     try:
         block = next(item for step in data["steps"] if step["type"] == "model_output"
@@ -422,7 +495,7 @@ class LessonStep(BaseModel):
         return self
 
 
-def prepare_step(step, key, model, provider):
+def prepare_step(step, send):
     original = (step.instruction or "").strip()
     if original and step.sourceLanguage and step.sourceLanguage.casefold() == step.language.casefold():
         return {"instruction": original, "translation": original, "language": step.language}
@@ -434,7 +507,7 @@ def prepare_step(step, key, model, provider):
                "contents": [{"role": "user", "parts": parts}],
                "generationConfig": {"responseMimeType": "application/json", "responseJsonSchema": STEP_SCHEMA,
                                     "maxOutputTokens": 12000}}
-    output = provider(payload, key, model)
+    output = send(payload)
     if not isinstance(output, dict) or type(output.get("intelligible")) is not bool:
         raise problem(502, "invalid_reply", "The lesson service returned an incomplete response.")
     if not output["intelligible"]:
@@ -519,9 +592,13 @@ async def read_voice_json(request, schema, max_bytes, label, invalid_code, timeo
         raise problem(408, "interrupted", f"The {label} upload was interrupted.") from None
 
 
-def learner_router(directory, provider=interpret, speech_provider=synthesize):
+def learner_router(directory, provider=None, speech_provider=None):
     router = APIRouter()
-    key, model = config(directory)
+    keys, model = configured_keys(directory)
+    credentials = cycle(keys)
+    cooldowns = ModelCooldowns()
+    provider = provider or partial(interpret, cooldowns=cooldowns)
+    speech_provider = speech_provider or partial(synthesize, cooldowns=cooldowns)
     slots = asyncio.Semaphore(3)
     recent = deque()
     speech_slots = asyncio.Semaphore(2)
@@ -531,7 +608,31 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
     public_clips = OrderedDict()
     pending_clips = {}
     cache_size = 0
+    dispatch_lock = Lock()
+
+    # Reserve slots only for real service work. Same-language written steps,
+    # cached recordings and invalid requests do not consume a credential turn.
+    def send_turn(payload):
+        wait = cooldowns.remaining(model)
+        if wait:
+            raise quota_error(wait)
+        with dispatch_lock:
+            check_rate(recent, 45)
+            key = next(credentials)
+        return provider(payload, key, model)
+
+    def send_speech(script, language):
+        wait = min(cooldowns.remaining(item) for item in SPEECH_MODELS)
+        if wait:
+            raise quota_error(wait)
+        with dispatch_lock:
+            check_rate(voice_calls, 24)
+            key = next(credentials)
+        return speech_provider(script, key, language)
+
     assets = Path(directory) / "web/assets"
+    data_dir = Path(os.getenv("TALIM_LESSON_DIR") or Path(directory) / ".shared-lessons")
+    recordings = PublicInstructionCache(data_dir / "public-voice", SPEECH_MODELS[0])
 
     def voice_ticket(script, language):
         token = secrets.token_urlsafe(24)
@@ -541,20 +642,19 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
 
     @router.get("/api/learner/coach")
     async def status():
-        return {"available": bool(key), "provider": "gemini", "model": model}
+        return {"available": bool(keys), "provider": "gemini", "model": model}
 
     @router.post("/api/learner/turn")
     async def respond(request: Request):
         require_studio_origin(request)
-        if not key:
+        if not keys:
             raise problem(503, "not_configured", "The cloud coach has no key on this server.")
         if slots.locked():
             raise problem(429, "busy", "The voice coach is busy. Try again shortly.")
         async with slots:
             turn = await read_voice_json(request, LearnerTurn, MAX_BODY, "learner turn", "invalid_turn")
             payload = provider_request(turn)
-            check_rate(recent, 45)
-            output = await asyncio.to_thread(provider, payload, key, model)
+            output = await asyncio.to_thread(send_turn, payload)
             reply = result(output, turn)
             action = reply["action"]
             language = reply["detectedLanguage"] if turn.replyLanguage == "auto" else turn.replyLanguage
@@ -572,7 +672,7 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
             if (action not in ("translate", "done", "undo", "next")
                     and reply["language"].lower().split("-")[0] != language.lower().split("-")[0]):
                 step = LessonStep(language=language, sourceLanguage=reply["language"], instruction=reply["reply"])
-                translated = await asyncio.to_thread(prepare_step, step, key, model, provider)
+                translated = await asyncio.to_thread(prepare_step, step, send_turn)
                 reply.update(reply=translated["translation"], language=language)
             if action not in ("done", "undo", "next"):
                 reply["speechToken"] = voice_ticket(reply["reply"], reply["language"])
@@ -581,14 +681,13 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
     @router.post("/api/learner/lesson-step")
     async def custom_step(request: Request):
         require_studio_origin(request)
-        if not key:
+        if not keys:
             raise problem(503, "not_configured", "The cloud coach has no key on this server.")
         if slots.locked():
             raise problem(429, "busy", "The lesson service is busy. Try again shortly.")
         async with slots:
             step = await read_voice_json(request, LessonStep, MAX_STEP_BODY, "lesson step", "invalid_step", timeout=15)
-            check_rate(recent, 45)
-            prepared = await asyncio.to_thread(prepare_step, step, key, model, provider)
+            prepared = await asyncio.to_thread(prepare_step, step, send_turn)
             prepared["speechToken"] = voice_ticket(prepared["translation"], prepared["language"])
             return prepared
 
@@ -600,23 +699,23 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
         if speech_slots.locked() or token in active_tickets:
             raise problem(429, "busy", "The coach voice is busy.")
         async with speech_slots:
-            check_rate(voice_calls, 24)
             script, language = tickets[token]
             active_tickets.add(token)
             try:
-                content = await asyncio.to_thread(speech_provider, script, key, language)
+                content = await asyncio.to_thread(send_speech, script, language)
                 tickets.pop(token, None)
                 return wav_response(content)
             finally:
                 active_tickets.discard(token)
 
-    async def render_public(clip_key):
+    async def render_public(clip_key, disk_entry):
         nonlocal cache_size
         try:
             async with speech_slots:
-                check_rate(voice_calls, 24)
                 language, script = clip_key
-                audio = await asyncio.to_thread(speech_provider, script, key, language)
+                audio = await asyncio.to_thread(send_speech, script, language)
+                if disk_entry:
+                    await asyncio.to_thread(recordings.write, disk_entry, audio)
                 public_clips[clip_key] = audio
                 cache_size += len(audio)
                 while cache_size > 8_000_000 or len(public_clips) > 24:
@@ -628,17 +727,22 @@ def learner_router(directory, provider=interpret, speech_provider=synthesize):
     @router.post("/api/learner/narration")
     async def narrate(request: Request):
         require_studio_origin(request)
-        if not key:
+        if not keys:
             raise problem(503, "not_configured", "The cloud coach has no key on this server.")
         selection = await read_voice_json(request, Narration, 2048, "narration selection", "invalid_selection")
         clip_key = (selection.language.lower(), selection.script(assets))
         if clip_key in public_clips:
             public_clips.move_to_end(clip_key)
             return wav_response(public_clips[clip_key])
+        disk_entry = recordings.entry(selection, clip_key[1])
+        if disk_entry:
+            saved = await asyncio.to_thread(recordings.read, disk_entry)
+            if saved is not None:
+                return wav_response(saved)
         if clip_key not in pending_clips:
             if speech_slots.locked() or len(pending_clips) >= 2:
                 raise problem(429, "busy", "The coach voice is busy.")
-            pending_clips[clip_key] = asyncio.create_task(render_public(clip_key))
+            pending_clips[clip_key] = asyncio.create_task(render_public(clip_key, disk_entry))
         return wav_response(await asyncio.shield(pending_clips[clip_key]))
 
     return router

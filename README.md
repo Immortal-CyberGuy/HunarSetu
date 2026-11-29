@@ -8,7 +8,7 @@ Open [the learner studio](http://127.0.0.1:3000/) or [go directly to the Hindi p
 
 Open **Language & voice**, choose your reply language and enable the Gemini coach, then start voice practice. Gemini understands the learner's microphone input and generates the spoken instructions, questions, and progress readbacks. Switch languages on the current step. The two built-in lessons include written steps in English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Urdu. If the key is missing or the service is unavailable, read the steps and use the practice controls. [Coach setup and privacy](docs/learner-coach.md)
 
-The repository includes the built JavaScript, local fonts, icons and artwork under `web/`. Starting the app uses those files directly. Install the build dependencies with `npm ci`. After editing learner JavaScript in `web/`, lesson translations, or components in `ui/`, run `npm run build` to refresh the checked-in bundles. [Studio screenshots and browser checks](docs/studio-qa.md) Runtime graphics use Three.js. The command dialog uses shadcn/ui, Radix and Motion for React.
+The repository includes the built JavaScript, local fonts, icons and artwork under `web/`. Starting the app uses those files directly. Install the build dependencies with `npm ci`. After editing learner JavaScript in `web/`, lesson translations, or components in `ui/`, run `npm run build` to refresh the checked-in bundles. [Studio screenshots and browser checks](docs/studio-qa.md) The Three.js loom, knot trainer and paper-weaving board open in 3D when visible. Drag or use the arrow keys to rotate the model. The command dialog uses shadcn/ui, Radix and Motion for React.
 
 ## Run with Docker
 
@@ -30,7 +30,7 @@ For the original recovery test, start the knot-pattern sample. After four groups
 
 ## Implementation
 
-- The learner microphone feeds short utterances to the same-origin Gemini gateway. The browser captures sound, detects when an utterance ends, and plays audio returned by the service. The server keeps the API key private and validates each proposed action. A model, network or quota failure leaves the learner at their saved place.
+- The learner microphone feeds short utterances to the same-origin Gemini gateway. The browser captures sound, detects when an utterance ends, and plays audio returned by the service. The server validates each proposed action and can rotate among up to three private credentials. It respects the provider’s per-model retry windows and caches successfully voiced public lesson steps across restarts. A model, network or quota failure leaves the learner at their saved place.
 - IndexedDB stores lessons, practice history and settings. The checkpoint distinguishes the most recently spoken instruction from an instruction read silently. Learners can report a finished step in their own words. Asking to hear the next instruction keeps the previous step open. Undo reverses the most recent step they marked finished. The teacher recorder supports continuous takes, editable steps and optional local transcription.
 - `/healthz` reports server health. `/api/learner/coach` reports whether the learner speech provider is configured. `/readyz` reports local acoustic model availability for the existing recording tools. Cloud coaching depends on Google model access and quota.
 - Run `npm test` for the deterministic browser logic checks. The [validation record](docs/validation.md) describes simulated and real-provider tests.

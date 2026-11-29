@@ -1,3 +1,4 @@
+import {serviceError} from './coach-service.js';
 import {parseCommand} from './core.js';
 import {phrases} from './learner-phrases.js';
 import progressCopy from './assets/learner-progress.json' with {type:'json'};
@@ -78,8 +79,7 @@ export async function requestTurn({audio,text,context,replyLanguage,signal}) {
   try{
     const r=await fetch('/api/learner/turn',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:controller.signal});
     if(!r.ok){
-      let code='';try{code=(await r.json()).detail?.code||'';}catch{}
-      const error=new Error(code||'coach-service');error.status=r.status;throw error;
+      throw await serviceError(r,'coach-service');
     }
     result=await r.json();
   }finally{clearTimeout(timeout);signal?.removeEventListener('abort',cancel);}

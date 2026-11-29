@@ -1,10 +1,11 @@
-import {closeLoom,detachLoom,restoreLoom,heading,icon,navigation,studioText,toggleLoom} from './studio-view.js';
+import {closeLoom,syncLoom,heading,icon,navigation,studioText} from './studio-view.js';
 import {coachConversation,coachPreferences,languageLabel,learnerHelp,learnerText,libraryView,sourceCredit,suggestedQuestion,isLearnerExample} from './learner-view.js';
 import {exhibitText} from './exhibit-view.js';
 import {LessonComposer} from './take-composer.js';
 import {openStore,makeMemoryStore} from './store.js';
 import {completedSteps,lastMarkedStep,transition} from './core.js';
 import {Playback,VoiceInput,microphoneRecorder} from './audio.js';
+import {quotaMessage} from './coach-service.js';
 import {coachLanguages,defaultReplyLanguage,textIntent,requestTurn,cloudAction,localCoachReply,statusReply,noticeReply} from './learner-coach.js';
 import {phrases} from './learner-phrases.js';
 import {builtInLesson,fetchCustomStep,fetchNarration,fetchReplyAudio} from './learner-narration.js';
@@ -71,9 +72,9 @@ function keepFocus(html){
   const key=app.contains(old)?old?.getAttribute('data-action'):null;
   if(key)pendingFocus={screen,key};
   if(old!==document.body&&!app.contains(old))pendingFocus=null;
-  const exhibit=detachLoom();
+  const focusedExhibit = old?.dataset?.exhibitKey;
   app.innerHTML=html;
-  restoreLoom(exhibit,app,learnerLocale());
+  syncLoom(app,learnerLocale(),focusedExhibit);
   if(pendingFocus?.screen===screen){
     const target=Array.from(app.querySelectorAll('[data-action]')).find(b=>b.dataset.action===pendingFocus.key&&!b.disabled&&(!bookId||b.dataset.bookId===bookId));
     if(target){target.focus({preventScroll:true});pendingFocus=null;}
@@ -107,9 +108,7 @@ function exhibitMarkup(variant,step,key,language,practice=false){
   const poster=variant==='loom'?'loom':variant+'-'+step;
   const priority=practice?'decoding="async"':'fetchpriority="high"';
   return '<div class="hero-art'+(practice?' practice-exhibit':'')+'"><div data-loom-stage data-scene="'+variant+'" data-exhibit-key="'+esc(key)+'" data-step="'+step+'">'+
-    '<img '+priority+' src="/assets/studio/atelier-'+poster+'.webp" width="1080" height="720" alt="'+esc(text[variant])+'"></div>'+
-    '<div class="art-controls"><span role="status" class="art-status"></span><button type="button" data-loom-toggle aria-pressed="false">'+
-    icon('box')+'<span>'+esc(text.explore)+'</span></button></div></div>';
+    '<img '+priority+' src="/assets/studio/atelier-'+poster+'.webp" width="1080" height="720" alt="'+esc(text[variant])+'"></div></div>';
 }
 function practiceExhibit(language){
   const variant=lesson.id===hindiLesson.id?'plain-weave':lesson.id===sampleLesson.id?'knots':'loom';
@@ -302,8 +301,7 @@ function speechWarning(error){
   const copy=learnerText(learnerLocale());
   if(error?.name==='NotAllowedError')return copy.allowPlayback;
   if(error?.message==='voice_expired')return copy.expiredReply;
-  if(error?.message==='provider_busy'||error?.status===429)return copy.speechQuota;
-  return copy.narrationError;
+  return quotaMessage(error,learnerLocale(),copy.speechQuota) || copy.narrationError;
 }
 
 // Keep the text, the exact server request that voices it, and at most one audio clip together.
@@ -623,8 +621,6 @@ document.addEventListener('click',event=>{
     if(field && !field.disabled){field.value=example.dataset.coachExample;form.requestSubmit();}
     return;
   }
-  const toggle=event.target.closest('[data-loom-toggle]');
-  if(toggle){toggleLoom(toggle,learnerLocale());return;}
   if(event.target.closest('a[href="#voice-settings"]')){
     event.preventDefault();const panel=document.querySelector('#voice-settings');
     if(panel){panel.focus({preventScroll:true});panel.scrollIntoView({block:'center'});}return;
@@ -755,8 +751,15 @@ async function runCoachTurn({audio=null,text='',kind=''}={}){
         result=await requestTurn({audio,text:turnText,context:coachContext(pending),replyLanguage:kind==='translate'?locale:view.replyLanguage,signal:active.signal});
       }catch(error){
         if(!valid())return;
+        const copy=learnerText(learnerLocale());
+        const wait=quotaMessage(error,learnerLocale(),copy.speechQuota);
+        if(wait){
+          if(outstanding)coachPending=outstanding;
+          setWarning(wait);
+          return;
+        }
         manual=true;voice.stop();cloudAccepted=false;
-        setWarning(learnerText(learnerLocale()).cloudOff);
+        setWarning(copy.cloudOff);
         return;
       }
     }else{

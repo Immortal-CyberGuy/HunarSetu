@@ -5,6 +5,7 @@ import json
 import os
 import tempfile
 import threading
+import time
 import unittest
 import wave
 from pathlib import Path
@@ -27,7 +28,9 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.directory = Path(self.tmp.name)
-        self.env = patch.dict(os.environ, {"GEMINI_API_KEY":"", "GOOGLE_API_KEY":"", "TALIM_GEMINI_MODEL":""})
+        self.env = patch.dict(os.environ, {"GEMINI_API_KEY":"", "GOOGLE_API_KEY":"", "GEMINI_API_KEY_2":"",
+                                          "GEMINI_API_KEY_3":"", "TALIM_GEMINI_MODEL":"",
+                                          "TALIM_LESSON_DIR":str(self.directory / ".lesson-data")})
         self.env.start()
         self.addCleanup(self.env.stop)
         self.context = dict(title="Border", instruction="Tie three cream knots.", selected=3, total=6,
@@ -60,6 +63,122 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
         with patch.dict(os.environ,{"GOOGLE_API_KEY":"fake-env-key"}):
             self.assertEqual(coach.config(self.directory),("fake-env-key","gemini-test"))
         self.provider.assert_not_called()
+
+    async def test_credential_slots_rotate_between_turns_translations_and_speech(self):
+        dotenv = self.directory / ".env"
+        dotenv.write_text("GOOGLE_API_KEY=first\nGEMINI_API_KEY_2=second\nGEMINI_API_KEY_3=third\n", encoding="utf8")
+        app = self.app(False)
+        status, info = await call(app, "GET", "/api/learner/coach")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(info), {"available": True, "provider": "gemini", "model": coach.DEFAULT_MODEL})
+
+        status, reply = await self.post(app)
+        self.assertEqual(status, 200)
+        self.assertEqual(self.provider.call_args.args[1], "first")
+        self.assertEqual((await call(app, "POST", "/api/learner/speech/" + reply["speechToken"]))[0], 200)
+        self.assertEqual(self.speaker.call_args.args[1], "second")
+
+        # A same-language caption already has its text and consumes no provider slot.
+        status, step = await self.step(app, {"language": "en", "sourceLanguage": "en", "instruction": "One knot."})
+        self.assertEqual((status, step["translation"]), (200, "One knot."))
+        self.assertEqual(self.provider.call_count, 1)
+        self.provider.return_value = dict(intelligible=True, instruction="One knot.", translation="एक गाँठ।")
+        status, step = await self.step(app, {"language": "hi", "sourceLanguage": "en", "instruction": "One knot."})
+        self.assertEqual(status, 200)
+        self.assertEqual(self.provider.call_args.args[1], "third")
+        self.assertEqual((await call(app, "POST", "/api/learner/speech/" + step["speechToken"]))[0], 200)
+        self.assertEqual(self.speaker.call_args.args[1], "first")
+
+    def test_unused_and_duplicate_key_slots_do_not_weight_the_rotation(self):
+        (self.directory / ".env").write_text("GOOGLE_API_KEY=one\nGEMINI_API_KEY_3=three\n", encoding="utf8")
+        with patch.dict(os.environ, {"GEMINI_API_KEY_2": "one"}):
+            self.assertEqual(coach.configured_keys(self.directory)[0], ("one", "three"))
+        with patch.dict(os.environ, {"GEMINI_API_KEY": "override", "GEMINI_API_KEY_3": "override"}):
+            self.assertEqual(coach.configured_keys(self.directory)[0], ("override",))
+
+    async def test_provider_quota_sets_shared_retry_after_without_retrying_other_keys(self):
+        (self.directory / ".env").write_text("GEMINI_API_KEY=first\nGEMINI_API_KEY_2=second\n", encoding="utf8")
+        app = FastAPI()
+        app.include_router(coach.learner_router(self.directory))
+        response_headers = {}
+
+        async def observed(scope, receive, send):
+            async def capture(message):
+                if message["type"] == "http.response.start":
+                    response_headers.clear()
+                    response_headers.update(message["headers"])
+                await send(message)
+            await app(scope, receive, capture)
+
+        upstream_error = {"error": {"status": "RESOURCE_EXHAUSTED", "details": [
+            {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "12.7s"}]}}
+        exhausted = HTTPError("https://example.invalid", 429, "Quota", {"Retry-After": "8"},
+                              io.BytesIO(json.dumps(upstream_error).encode()))
+        success_payload = {"candidates": [{"finishReason": "STOP", "content": {
+            "parts": [{"text": json.dumps(output())}]}}]}
+        good = MagicMock()
+        good.__enter__.return_value = good
+        good.read1.side_effect = [json.dumps(success_payload).encode(), b""]
+        opener = MagicMock()
+        opener.open.side_effect = [exhausted, good]
+
+        with patch.object(coach, "secure_google_opener", return_value=opener), patch.object(coach, "time", wraps=time) as clock:
+            for now, remaining in [(100, 13), (103, 10)]:
+                clock.monotonic.return_value = now
+                status, response = await self.post(observed)
+                self.assertEqual(status, 429)
+                self.assertEqual(response["detail"]["retryAfterSeconds"], remaining)
+                self.assertEqual(response_headers[b"retry-after"], str(remaining).encode())
+                self.assertEqual(opener.open.call_count, 1, "No other slot may retry a model in cooldown.")
+            clock.monotonic.return_value = 113
+            self.assertEqual((await self.post(observed))[0], 200)
+            self.assertEqual(opener.open.call_count, 2)
+
+    async def test_only_public_instructions_persist_and_catalog_edits_invalidate_old_audio(self):
+        assets = self.directory / "web/assets"
+        lessons = assets / "lessons"
+        lessons.mkdir(parents=True)
+        catalog = lessons / "catalog.json"
+        catalog.write_text(json.dumps({"sample-v1": {"en": ["One red knot."]}}), encoding="utf8")
+        (assets / "learner-progress.json").write_text(json.dumps({"en": {
+            "status_completed": "You finished step {step}.", "status_played": "I last played step {step}."}}), encoding="utf8")
+        selection = dict(lessonId="sample-v1", selected=1, total=1, confirmed=1,
+                         lastPlayed=1, language="en", kind="instruction")
+
+        async def narrate(app, kind):
+            return await call(app, "POST", "/api/learner/narration",
+                              [json.dumps(dict(selection, kind=kind)).encode()], [(b"content-type", b"application/json")])
+
+        def wav(sample):
+            buffer = io.BytesIO()
+            with wave.open(buffer, "wb") as stream:
+                stream.setparams((1, 2, 24000, 0, "NONE", ""))
+                stream.writeframes(sample.to_bytes(2, "little") * 100)
+            return buffer.getvalue()
+
+        first, second = wav(1), wav(2)
+        self.speaker.return_value = first
+        app = self.app()
+        self.assertEqual(await narrate(app, "instruction"), (200, first))
+        self.assertEqual(self.speaker.call_count, 1)
+        self.assertEqual(await narrate(self.app(), "instruction"), (200, first))
+        self.assertEqual(self.speaker.call_count, 1, "Restart must reuse the public clip.")
+
+        catalog.write_text(json.dumps({"sample-v1": {"en": ["Two blue knots."]}}), encoding="utf8")
+        self.speaker.return_value = second
+        self.assertEqual(await narrate(self.app(), "instruction"), (200, second))
+        self.speaker.assert_called_with("Two blue knots.", "synthetic-test-token", "en")
+
+        def disk_contents():
+            return {p.relative_to(self.directory): p.read_bytes() for p in self.directory.rglob("*") if p.is_file()}
+
+        before = disk_contents()
+        self.assertEqual((await narrate(app, "status"))[0], 200)
+        self.provider.return_value = output(intent="answer", speech="What is next?", reply="A private learner reply.")
+        status, reply = await self.post(app, {"text": "What is next?"})
+        self.assertEqual(status, 200)
+        self.assertEqual((await call(app, "POST", "/api/learner/speech/" + reply["speechToken"]))[0], 200)
+        self.assertEqual(disk_contents(), before, "Private answers and progress must stay in memory.")
 
     async def test_text_turn_uses_only_explicit_context_and_language(self):
         app=self.app()

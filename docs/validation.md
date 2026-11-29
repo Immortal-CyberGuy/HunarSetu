@@ -1,5 +1,11 @@
 # Release evidence
 
+## Project quota and default 3D, 29 November 2026
+
+A live synthetic question reached the interpretation service successfully. New speech generation returned Google's HTTP 429. After updating the server, a Marathi public instruction reported a 71,773-second retry window. A repeat and a Hindi instruction returned the shared cooldown immediately. Chrome displayed the 20-hour wait alongside the exact written step. A simulated local busy response displayed a separate notice and kept the learner on step 1 with consent enabled. All 54 backend and 47 JavaScript tests passed. These requests sample the service at test time; Google AI Studio has the project's usage history.
+
+The learner API suite used three synthetic credentials to check rotation across chat, translation and speech, shared model cooldowns and matching retry headers. A simulated restart recovered previously synthesized public instruction audio, a changed script required fresh synthesis, and personal responses stayed off disk. [Coach setup](learner-coach.md) · [Interactive graphics checks](studio-qa.md).
+
 ## Spoken replies and readable transcript · 29 November 2026
 
 Using the existing Google key, the restarted service produced a 3.16-second Hindi lesson instruction and a 3.56-second response to a new Hindi question. Both were mono 24 kHz WAVs with nonzero speech peaks above 27,000 on a 16-bit scale. In a fresh Chrome session with gesture-required autoplay, the practice instruction, an English answer, and its replay all reached the native media element’s ended event. The page displayed the provider’s exact answer. Replay reused the first answer’s audio and made no second interpretation or synthesis request.

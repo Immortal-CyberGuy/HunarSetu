@@ -87,7 +87,7 @@ export function mountLoom(container,{poster=false}={}){
   let yaw=view.yaw,elevation=view.elevation,model,framing,step;
   let frame=0,pointer=null,disposed=false;
   canvas.className='loom-renderer';canvas.setAttribute('aria-hidden','true');
-  Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',display:'block',touchAction:'none',cursor:'grab'});
+  Object.assign(canvas.style,{position:'absolute',inset:'0',width:'100%',height:'100%',display:'block',touchAction:'pan-y pinch-zoom',cursor:'grab'});
   const previousTab=container.getAttribute('tabindex');
   const events=new AbortController(),options={signal:events.signal};
   const observer=new ResizeObserver(requestDraw);
