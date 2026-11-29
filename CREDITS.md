@@ -13,4 +13,8 @@ The tabletop loom, yarn knots and paper strips are original Three.js models. The
 
 The paper-strip exercise teaches the over-under pattern of plain weave. Its technical reference is NIOS Home Science, chapter 24, sections 24.2.1 and 24.2.2 and figure 24.12. Talim Saathi supplies an original four-step activity, captions and synthetic narration. The in-app lesson includes a direct link to the source. [NIOS · वस्त्र निर्माण](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf)
 
-Both built-in lessons have original Hindi and English narration versions. Regenerate the 14 additional WAV files with the studio generation command and the additional flag `--learner-library`.
+The knot and paper-weaving lessons include Hindi and English source recordings. The paper-dart lesson includes six English source recordings for workshop playback and portable exports. The learner coach generates its speech using the configured API. Regenerate the library source recordings with the studio generation command and the additional flag `--learner-library`.
+
+## Paper dart
+
+Talim Saathi supplies an original six-step lesson based on a traditional paper dart. The eleven sets of instructions, staged Three.js meshes, and four fold diagrams (three learner-facing references and a later-stage comparison for the camera coach) were authored for this project. Recreate the reference images with `python scripts/render_dart_references.py` (Pillow) and the six scene posters with `node scripts/render-exhibits.cjs web/assets/studio paper-dart` after building the browser bundle. The corner diagrams illustrate known states and contain no learner captures.

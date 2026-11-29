@@ -10,6 +10,7 @@ const output = process.argv[2] ? path.resolve(process.argv[2]) : path.join(web, 
 const exhibits = [
   { variant: 'loom', steps: 1, width: 1080, height: 720 },
   { variant: 'knots', steps: 6, width: 810, height: 540 },
+  { variant: 'paper-dart', steps: 6, width: 810, height: 540 },
   { variant: 'plain-weave', steps: 4, width: 810, height: 540 },
 ];
 
@@ -89,7 +90,7 @@ async function main() {
     });
     await page.goto('http://127.0.0.1:' + server.address().port + '/');
 
-    for (const exhibit of exhibits) {
+    for (const exhibit of exhibits.filter(item => !process.argv[3] || item.variant === process.argv[3])) {
       const images = await page.evaluate(renderExhibit, exhibit);
       const base = 'atelier-' + exhibit.variant;
       for (const [index, encoded] of images.entries()) {

@@ -1,0 +1,59 @@
+.fold-check-card {
+  display: grid;
+  grid-template-columns: minmax(6.2rem, 29%) minmax(0,1fr);
+  align-items: stretch;
+  gap: 0;
+  overflow: hidden;
+  color: #273e36;
+  background: #f4f7ef;
+  border: 1px solid #c9d4c4;
+  border-radius: 1.15rem;
+  box-shadow: 0 .25rem 1rem #233a2d0a;
+}
+.fold-card-art {
+  display: grid; place-items: center;
+  background:#314b4b;
+  border-inline-end: 1px solid #c9d4c4;
+}
+.fold-card-art img {display:block;width:100%;height:100%;object-fit:contain}
+.fold-card-copy { padding:1.1rem 1.25rem; }
+.fold-card-copy h2,.fold-dialog h2 {margin:0;color:#203b31;font-family:var(--display,Georgia,serif);font-size:clamp(1.35rem,2.5vw,1.75rem);font-weight:600}
+.fold-card-copy p {margin:.3rem 0 .8rem;font-size:.92rem;line-height:1.45;color:#46574c}
+.fold-card-copy button {display:inline-flex;gap:.45rem;align-items:center;min-height:2.65rem;color:#fffef3;background:#26483c;border:1px solid #26483c;border-radius:.58rem;padding:.42rem .85rem}
+.fold-card-copy button:hover:enabled {background:#193c2f}
+.fold-card-copy button svg,.fold-dialog svg {width:1.15rem;height:1.15rem;flex:none}
+#fold-camera-dialog {
+  box-sizing:border-box; width:min(38rem,calc(100% - 1.5rem)); max-height:calc(100dvh - 2.5rem);
+  overflow-y:auto; overscroll-behavior:contain; padding:0;
+  border:1px solid #c9d2c0; border-radius:1.18rem; color:#24342d;
+  background:#fffdf7; box-shadow:0 1.4rem 5rem #091b1855;
+}
+#fold-camera-dialog::backdrop {background:#15251eca;backdrop-filter:blur(3px)}
+.fold-dialog-body {padding:clamp(1rem,3.5vw,1.7rem)}
+.fold-dialog-body header {display:flex;align-items:center;gap:.65rem;margin-bottom:1rem}
+.fold-emblem {display:grid;place-items:center;flex:none;width:2.15rem;height:2.15rem;background:#e4ebdb;border-radius:.75rem;color:#254938}
+.fold-dialog-body header button {margin-inline-start:auto;display:grid;place-items:center;width:2.75rem;height:2.75rem;padding:0;border:0;background:transparent;color:#284135}
+.fold-stage p,.fold-status {line-height:1.5}
+.fold-status:empty {display:none}
+.fold-status:not(:empty) {margin:.8rem 0;color:#58492b;background:#f7eed9;border-inline-start:.2rem solid #a2824a;padding:.45rem .7rem}
+.fold-dialog .fold-frame,.fold-intro img,.fold-wait {display:grid;place-items:center;overflow:hidden;border-radius:.75rem;background:#26372e}
+.fold-dialog .fold-frame :is(video,img) {display:block;width:100%;max-height:48dvh;object-fit:contain}
+.fold-intro img {height:clamp(7rem,22dvh,12rem);width:100%;object-fit:contain;background:#314b4b}
+.fold-wait {min-height:9rem;color:#fffdf4}
+.fold-actions {display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem}
+.fold-actions button {min-height:2.75rem;border:1px solid #c6cebf;border-radius:.58rem;background:#f7f7ef;padding:.48rem .8rem;color:#293d31}
+.fold-actions .primary {background:#25473b;color:white;border-color:#25473b}
+.fold-actions button:disabled {opacity:.48;cursor:not-allowed}
+.fold-examples {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.55rem}
+.fold-examples figure {margin:0;background:#f3f3e9;border:1px solid #d6dccd;border-radius:.65rem;overflow:hidden}
+.fold-examples img {display:block;width:100%;height:5.7rem;object-fit:contain}
+.fold-examples figcaption {padding:.5rem .65rem .75rem;font-size:.83rem;line-height:1.45}
+.fold-examples strong,.fold-examples span {display:block}
+.fold-examples span {margin-top:.25rem;color:#49554b}
+@media(max-width:420px){
+  .fold-card-copy {padding:.95rem}
+  .fold-examples {grid-template-columns:1fr}
+  .fold-examples figure {display:grid;grid-template-columns:4.75rem 1fr;align-items:center}
+  .fold-examples img {height:4rem}
+}
+@media(forced-colors:active){.fold-dialog,.fold-check-card,.fold-card-copy button,.fold-actions button{border:1px solid ButtonText}}

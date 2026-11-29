@@ -1,10 +1,12 @@
 # Talim Saathi | Product specification and Round 2 submission checklist
 
-**Owner and sole builder:** Shubham Garg · **Registered team:** CodeBlooded · **Track:** Inclusive education · **Submission deadline:** 30 November 2026, 11:59 pm as displayed on the dashboard.
+**Owner and sole builder:** Shubham Garg · **Registered team:** CodeBlooded · **Planned Round 2 track:** Livelihoods and small business · **Submission deadline:** 30 November 2026, 11:59 pm as displayed on the dashboard.
 
 **Status:** Local release built and tested. Open the parent tracker below for current release and publication status. Checkboxes are submission evidence gates. Tick one only after recording the result or opening the finished artifact. Sections 1–8 define the product we intend to deliver, section 9 gives the solo work order, and sections 10–12 cover the actual submission. Product targets below are our decisions. The official limits are identified separately.
 
-API-only learner verification passed 42 JavaScript and 46 backend tests. The production browser AudioWorklet sent synthetic English speech through Gemini and received a Bengali status answer. Real Hindi recognition, Tamil audio generation, per-lesson resume, and mobile Urdu layout were also checked. [Validation and screenshots](docs/validation.md).
+The [paper-dart implementation and live-check record](PAPER_DART_IMPLEMENTATION.md) tracks the new workshop training demonstration. No change to the event portal has been made.
+
+Earlier API-only learner verification passed 42 JavaScript and 46 backend tests. The production browser AudioWorklet sent synthetic English speech through Gemini and received a Bengali status answer. Real Hindi recognition, Tamil audio generation, per-lesson resume, and mobile Urdu layout were also checked. [Validation and screenshots](docs/validation.md).
 
 ## Parent project tracker
 
@@ -250,7 +252,7 @@ Shubham owns all tasks. Another person's clean install is a useful optional chec
 ### Optional live link and submission form
 
 - [ ] If providing a live URL, open it signed out, grant microphone access and reproduce the same core flow as the repository. A working deployment earns a small bonus; omission carries no penalty.
-- [ ] Select “An extension of my Round 1 idea,” enter Talim Saathi, choose Inclusive education and select the actual state where the team is based.
+- [ ] Select “An extension of my Round 1 idea,” enter Talim Saathi, choose Livelihoods and small business and select the actual state where the team is based.
 - [ ] Confirm all three required items are present, read the build instructions to the end and complete the dashboard attestations.
 - [ ] Submit once the items are ready. Drafts remain editable before verification. The dashboard says initial link/deck checks take about a minute; a failed check may return the submission to draft and trigger an email. Correct and resubmit before the deadline if that happens. Once verified, the submission is locked. An existing unsubmitted draft is automatically submitted at the deadline.
 - [ ] Keep required materials public or accessible through the 2 Dec results. Keep the public repository through the conclusion of Round 3 if shortlisted. Keep optional hosting reachable during evaluation. A successful initial check does not prove a later Docker run will work.

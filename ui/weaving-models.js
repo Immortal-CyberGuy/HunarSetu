@@ -4,6 +4,7 @@ import {
 } from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {createPaperDart} from './paper-dart.js';
 import {studioMaterials} from './weaving-materials.js';
 
 const vec=p=>new Vector3(...p);
@@ -322,6 +323,7 @@ function plainWeave(m,step){
 
 // Static pieces with the same surface share one draw call, including all warp ends and fringe.
 export function createExhibit(kind,step) {
+  if(kind==='paper-dart')return createPaperDart(step);
   const materials=studioMaterials(kind);
   const source=kind==='plain-weave'?plainWeave(materials,step):kind==='knots'?knots(materials,step):tabletop(materials);
   source.updateMatrixWorld(true);

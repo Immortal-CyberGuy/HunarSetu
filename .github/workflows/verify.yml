@@ -19,6 +19,21 @@ jobs:
           curl -fsS http://localhost:3000/assets/lesson-example.wav -o /tmp/talim-teacher.wav
           curl -fsS http://localhost:3000/assets/sample/5.wav -o /tmp/talim-five.wav
           python -c "import wave; assert all(wave.open(p).getnframes() > 1000 for p in ['/tmp/talim-five.wav','/tmp/talim-teacher.wav'])"
+      - name: Verify the paper dart lesson and photo references
+        run: |
+          python - <<'PY'
+          import json
+          from urllib.request import urlopen
+          base = 'http://localhost:3000'
+          def get(path):
+              with urlopen(base + path, timeout=10) as response:
+                  return response.read()
+          course = json.loads(get('/assets/lessons/catalog.json'))['paper-dart-v1']
+          assert len(course['en']) == len(course['hi']) == 6
+          for state in ('one_corner', 'both_corners', 'unclear', 'later_stage'):
+              assert get('/assets/paper-dart/' + state + '.png').startswith(b'\x89PNG\r\n\x1a\n')
+          assert get('/assets/studio/atelier-paper-dart-6.webp')[8:12] == b'WEBP'
+          PY
       - name: Exercise actual model inside the running container
         run: |
           docker compose exec -T app python -m unittest discover -s tests -p 'backend*test.py'

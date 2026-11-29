@@ -2,6 +2,10 @@
 
 Open the learner studio, choose a reply language, and enable the Google voice coach for that practice session. A request sends one short learner utterance (or its typed equivalent), the current instruction, lesson title, and practice counters to the Talim Saathi server. It forwards these fields to Google's Gemini API using a server-side key. The app holds audio in memory for the turn. Google's handling of requests depends on the account and service terms. [Google’s Gemini API terms](https://ai.google.dev/gemini-api/terms)
 
+## Paper-dart photo handling
+
+The paper-dart lesson offers a visual check at its second step. The learner explicitly opens the camera and chooses one still to send after seeing the preview. The server validates and decodes the JPEG, removes its metadata, resizes it and sends it to Gemini with four fixed instructor diagrams. Those diagrams show one folded corner, two folded corners, an obstructed view and a later folding stage. The server checks Gemini’s structured observations before it selects approved advice in the learner’s language. Talim keeps the photo in memory during that request. A picture cannot mark a lesson step complete. Outside step two, learners can view illustrated examples. [Test record](../PAPER_DART_IMPLEMENTATION.md)
+
 ## Server setup
 
 Set `GEMINI_API_KEY` in the server environment, or copy `.env.example` to the ignored project `.env` and fill in that field. The native server and Docker setup also recognize `GOOGLE_API_KEY`. Shell credentials take precedence over the project file. Keep the key on the server. Restart the native app or run `docker compose up -d` after a configuration change. A keyless installation opens the learner studio with written instructions and practice buttons.

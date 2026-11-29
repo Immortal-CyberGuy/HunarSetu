@@ -1,6 +1,6 @@
 # Talim Saathi
 
-Talim Saathi is a multilingual practice companion for learners at the loom. Choose a lesson, hear an instruction, ask for help in your own words, and resume from your last confirmed step. The studio distinguishes the last step you marked complete from the last instruction it played.
+Talim Saathi is a multilingual practice companion for hands-on training in small workshops. Its first lessons cover weaving, and a paper-dart exercise demonstrates voice-guided visual feedback. Choose a lesson, hear an instruction, ask for help in your own words, and resume from your last confirmed step. The studio distinguishes the last step you marked complete from the last instruction it played.
 
 For setup, credentials, a learner walkthrough, troubleshooting and release checks, see the [project handoff](PROJECT_HANDOFF.md).
 
@@ -8,9 +8,13 @@ For setup, credentials, a learner walkthrough, troubleshooting and release check
 
 Open [the learner studio](http://127.0.0.1:3000/) or [go directly to the Hindi plain-weave lesson](http://127.0.0.1:3000/?course=hi-plain-weave). The Hindi exercise teaches two rows of plain weave with paper strips and tape. Its four original recorded steps draw on NIOS Home Science, chapter 24. The other built-in lesson is a six-call knot-pattern exercise. Each learner can switch lessons without losing their place. [NIOS source](https://cdn.nios.ac.in/cms/documents/2020/Jul/01/321-H-Lesson-24.pdf)
 
-Open **Language & voice**, choose your reply language and enable the Gemini coach, then start voice practice. Gemini understands the learner's microphone input and generates the spoken instructions, questions, and progress readbacks. Switch languages on the current step. The two built-in lessons include written steps in English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Urdu. If the key is missing or the service is unavailable, read the steps and use the practice controls. [Coach setup and privacy](docs/learner-coach.md)
+Open **Language & voice**, choose your reply language and enable the Gemini coach, then start voice practice. Gemini understands the learner's microphone input and generates the spoken instructions, questions, and progress readbacks. Switch languages on the current step. The three built-in lessons include written steps in English, Hindi, Bengali, Tamil, Telugu, Marathi, Gujarati, Kannada, Malayalam, Punjabi and Urdu. If the key is missing or the service is unavailable, read the steps and use the practice controls. [Coach setup and privacy](docs/learner-coach.md)
 
 The repository includes the built JavaScript, local fonts, icons and artwork under `web/`. Starting the app uses those files directly. Install the build dependencies with `npm ci`. After editing learner JavaScript in `web/`, lesson translations, or components in `ui/`, run `npm run build` to refresh the checked-in bundles. [Studio screenshots and browser checks](docs/studio-qa.md) The Three.js loom, knot trainer and paper-weaving board open in 3D when visible. Drag or use the arrow keys to rotate the model. The command dialog uses shadcn/ui, Radix and Motion for React.
+
+## Paper-dart camera lesson
+
+Open [Fold a paper dart](http://localhost:3000/?course=paper-dart) and practise six folds with a sheet of A4 paper. At the top-corner check, ask “Look at mine” or choose the button. Open the camera, capture a still, review it and choose **Send photo**. Gemini compares the visible folds with the lesson references. Advice appears in the reply box and can be spoken with cloud voice enabled. Photos never advance the checkpoint. The reference examples and manual lesson also work without a key. [Implementation status and acceptance checks](PAPER_DART_IMPLEMENTATION.md)
 
 ## Run with Docker
 

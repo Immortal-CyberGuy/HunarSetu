@@ -15,7 +15,8 @@ const dist = path.join(project, 'web', 'ui-dist');
 const catalog=JSON.parse(await fs.readFile(path.join(project,'web/assets/lessons/catalog.json'),'utf8'));
 const lessonModule='// Generated from web/assets/lessons/catalog.json by npm run build.\n'
   +'export const plainWeave = '+JSON.stringify(catalog['hi-plain-weave-v1'],null,2)+';\n\n'
-  +'export const knotPractice = '+JSON.stringify(catalog['sample-v1'],null,2)+';\n';
+  +'export const knotPractice = '+JSON.stringify(catalog['sample-v1'],null,2)+';\n\n'
+  +'export const paperDart = '+JSON.stringify(catalog['paper-dart-v1'],null,2)+';\n';
 await fs.writeFile(path.join(project,'web/learner-lesson-text.js'),lessonModule);
 
 const result = await build({

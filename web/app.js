@@ -6,11 +6,12 @@ import {openStore,makeMemoryStore} from './store.js';
 import {completedSteps,lastMarkedStep,transition} from './core.js';
 import {Playback,VoiceInput,microphoneRecorder} from './audio.js';
 import {quotaMessage} from './coach-service.js';
+import {dartRevision,foldCheckCard,isFoldRequest,openFoldCheck} from './fold-camera.js';
 import {coachLanguages,defaultReplyLanguage,textIntent,requestTurn,cloudAction,localCoachReply,statusReply,noticeReply} from './learner-coach.js';
 import {phrases} from './learner-phrases.js';
 import {builtInLesson,fetchCustomStep,fetchNarration,fetchReplyAudio} from './learner-narration.js';
 import {sampleLesson,strings} from './copy.js';
-import {describeLesson,hindiLesson,lessonAttribution,lessonCaption} from './learner-lessons.js';
+import {describeLesson,hindiLesson,paperDartLesson,lessonAttribution,lessonCaption} from './learner-lessons.js';
 import {showVideo,dismissVideo,checkUploadedVideo} from './lesson-video.js';
 
 const app = document.querySelector('#app');
@@ -107,11 +108,11 @@ function exhibitMarkup(variant,step,key,language,practice=false){
   const text=exhibitText(language);
   const poster=variant==='loom'?'loom':variant+'-'+step;
   const priority=practice?'decoding="async"':'fetchpriority="high"';
-  return '<div class="hero-art'+(practice?' practice-exhibit':'')+'"><div data-loom-stage data-scene="'+variant+'" data-exhibit-key="'+esc(key)+'" data-step="'+step+'">'+
+  return '<div class="hero-art'+(practice?' practice-exhibit':'')+(variant==='paper-dart'?' dart-exhibit':'')+'"><div data-loom-stage data-scene="'+variant+'" data-exhibit-key="'+esc(key)+'" data-step="'+step+'">'+
     '<img '+priority+' src="/assets/studio/atelier-'+poster+'.webp" width="1080" height="720" alt="'+esc(text[variant])+'"></div></div>';
 }
 function practiceExhibit(language){
-  const variant=lesson.id===hindiLesson.id?'plain-weave':lesson.id===sampleLesson.id?'knots':'loom';
+  const variant=lesson.id===paperDartLesson.id?'paper-dart':lesson.id===hindiLesson.id?'plain-weave':lesson.id===sampleLesson.id?'knots':'loom';
   return exhibitMarkup(variant,attempt.selected,'practice-'+lesson.id,language,true);
 }
 function render(){
@@ -132,11 +133,11 @@ function render(){
   const progress=attempt?'<span>'+icon('circle-check')+esc(attempt.confirmed)+' / '+esc(attempt.total)+'</span>':'';
   const startLabel=attempt?(attempt.complete?k.review||c.review:k.resume||c.resume):k.startVoice;
   keepFocus(heading(k.home,'')+warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
-    '<section class="lesson-hero learning-hero" aria-labelledby="lesson-name"><div class="hero-copy"><div class="hero-label"><i aria-hidden="true"></i>'+k.selected+'</div>'+
+    '<section class="lesson-hero learning-hero" aria-labelledby="lesson-name"><div class="hero-copy"><div class="hero-label"><i aria-hidden="true"></i>'+(lesson.id===paperDartLesson.id?k.selectedLesson:k.selected)+'</div>'+
     '<h2 id="lesson-name" dir="auto">'+esc(name)+'</h2><p class="hero-hint">'+k.begin+'</p>'+
     '<div class="lesson-meta"><span>'+icon('layers')+lesson.groups.length+' '+k.steps+'</span><span>'+icon('headphones')+esc(languageLabel(lesson.language,language))+'</span>'+progress+'</div>'+
     '<div class="actions hero-actions">'+button('start',startLabel,'primary')+button('manual-start',k.manual,'ghost')+(attempt?button('restart',k.restart||c.restart,'ghost'):'')+'</div>'+currentCredit()+'</div>'+
-    exhibitMarkup('loom',1,'home-loom',language)+'</section>'+
+    (lesson.id===paperDartLesson.id?exhibitMarkup('paper-dart',6,'home-paper-dart',language):exhibitMarkup('loom',1,'home-loom',language))+'</section>'+
     libraryView(items,chosen,language)+voicePreferences());
 }
 function renderPractice(){
@@ -147,14 +148,18 @@ function renderPractice(){
   const translated=offline && offline!==source?offline:'';
   const cmd=(name,label,cls='')=>button(name,label,cls,(!session||busy||failedSave)?'disabled':'');
   const marked=new Set(completedSteps(a));
+  const stepConfirmed=language==='en'?'Last step you marked complete':noticeReply(language,'confirmed');
+  const confirmedLabel=lesson.id===dartRevision?stepConfirmed:k.confirmed||c.confirmed;
+  const playedLabel=lesson.id===dartRevision?noticeReply(language,'played'):k.played||c.played;
   const segments=Array.from({length:a.total},(_,i)=>'<i class="'+(marked.has(i+1)?'confirmed':i+1===a.selected?'current':'')+'"></i>').join('');
   keepFocus(heading(esc(title(lesson)),a.complete?esc(k.complete||c.complete):'')+
     warningBox()+(temporary?'<p class="notice">'+esc(c.memory)+'</p>':'')+
     '<div class="learner-practice"><div class="learning-session"><section class="call-panel learner-instruction" aria-labelledby="instruction-heading"><div class="call-top"><h2 id="instruction-heading" class="hero-label"><i aria-hidden="true"></i>'+k.original+'</h2><span id="mode" class="mode" data-voice-state="'+voiceState()+'"><span class="voice-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span><span data-mode-label>'+esc(k[mode]||c[mode]||mode)+'</span></span></div>'+
     '<p class="group-index">'+k.step+' '+a.selected+' / '+a.total+' · '+esc(languageLabel(lesson.language,language))+'</p><p class="call" dir="auto" lang="'+esc(lesson.language||'und')+'">'+esc(source||k.missingTranscript)+'</p>'+
     '<div class="segments" aria-hidden="true">'+segments+'</div><div class="actions instruction-actions">'+(failedInstruction===coachStamp()?cmd('read-step',k.manual):'')+cmd('repeat',k.repeat||c.repeat)+cmd('done',k.done||c.done,'primary')+(clip?.video?button('watch-video',c.watchVideo,'',busy?'disabled':''):'')+'</div>'+currentCredit()+'</section>'+
+    (lesson.id===dartRevision?foldCheckCard(language,!session||busy||failedSave,a.selected===2):'')+
     coachConversation(view,language,a.id+'/'+a.selected,!session||busy||failedSave,heard,latestReply?.text||'',translated,view.translation?view.translationLanguage||'':translated?locale:'',suggestedQuestion(source,language))+'</div>'+
-    '<aside class="learner-aside">'+practiceExhibit(language)+'<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+k.outro+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(k.confirmed||c.confirmed)+'</span><strong id="confirmed">'+esc(displayCount(lastMarkedStep(a)))+'</strong></div><div class="tile"><span>'+esc(k.played||c.played)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section>'+
+    '<aside class="learner-aside">'+practiceExhibit(language)+'<section class="progress-panel"><div class="panel-heading">'+icon('layers')+'<h2>'+k.outro+'</h2></div><div class="status-grid"><div class="tile"><span>'+esc(confirmedLabel)+'</span><strong id="confirmed">'+esc(displayCount(lastMarkedStep(a)))+'</strong></div><div class="tile"><span>'+esc(playedLabel)+'</span><strong id="last-played">'+esc(displayCount(a.lastPlayed))+'</strong></div></div></section>'+
     '<section class="controls-panel learner-controls"><div class="panel-heading">'+icon('audio-lines')+'<h2>'+k.tools+'</h2></div><div class="actions">'+cmd('back',k.back||c.back)+cmd('status',k.where||c.where)+cmd('undo',k.undo||c.undo)+'</div>'+
     '<div class="actions spacer">'+(session?button('pause',k.stop||c.stop):button('continue',k.resume||c.resume,'primary')+button('manual-start',k.manual))+(session&&manual?button('enable',k.enableMic):'')+(failedSave?button('reload',c.reload)+(canContinueTemporarily?button('temporary-continue',c.sessionOnly):''):'')+(a.complete?button('restart',k.restart||c.restart):'')+'</div></section></aside></div>'+
     voicePreferences());
@@ -237,7 +242,7 @@ function voiceProblem(reason){
   setWarning(reason==='input-stalled'?k.micStalled:reason==='recognizer'?k.serviceError:k.micError);if(screen==='practice')render();
 }
 async function refresh(){
-  const shelf=await db.learnerShelf([sampleLesson,hindiLesson]);
+  const shelf=await db.learnerShelf([sampleLesson,hindiLesson,paperDartLesson]);
   const state=await db.load();lesson=state.lesson;attempt=state.attempt;settings=state.settings;
   shelfBooks=shelf.books;selectedLearnerBookId=shelf.activeBook;
 }
@@ -245,7 +250,7 @@ async function boot(memory=false){
   try{
     db=memory?makeMemoryStore(sampleLesson):await openStore(sampleLesson);temporary=memory;storageIssue=false;await refresh();
     const address=new URL(location.href);
-    const catalogCourse=new Map([['hi-plain-weave',hindiLesson.id],['knot-practice',sampleLesson.id]]).get(address.searchParams.get('course'));
+    const catalogCourse=new Map([['hi-plain-weave',hindiLesson.id],['knot-practice',sampleLesson.id],['paper-dart',paperDartLesson.id]]).get(address.searchParams.get('course'));
     if(catalogCourse){
       const chosen=shelfBooks.find(book=>book.revisionId===catalogCourse);
       if(chosen && chosen.id!==selectedLearnerBookId){
@@ -588,6 +593,7 @@ async function handle(action){
     case 'discard-take': clearRecording();player.stop();render();break;
     case 'retake': if(recIndex!==null)await beginRecord(recIndex,recKind);break;
     case 'watch-video': await watchDemonstration();break;
+    case 'fold-check': await inspectFold();break;
     case 'preview-take':
       if(take && recKind==='video'){player.stop();await showVideo(take,t(),recIndex+1);}
       else if(take)await preview(take);
@@ -640,7 +646,7 @@ document.addEventListener('click',event=>{
   const b=event.target.closest('[data-action]');
   if(b&&!b.disabled){
     if(coachEnabled() && (b.dataset.action==='listen-reply' || wantsNarration() &&
-      ['start','continue','enable','restart','manual-start','repeat','status','done','back','undo'].includes(b.dataset.action)))player.unlock();
+      ['start','continue','enable','restart','manual-start','repeat','status','done','back','undo','fold-check'].includes(b.dataset.action)))player.unlock();
     handle(b.dataset.action).catch(err=>{console.error('Screen action failed:',err.name);setWarning(t().screenError);});
   }
 });
@@ -707,8 +713,31 @@ function listenForLearner(){
     runCoachTurn({audio:packet.audio}).catch(()=>setWarning(learnerText(learnerLocale()).serviceError));
   });
 }
+async function inspectFold(){
+  if(screen!=='practice'||lesson.id!==dartRevision||!session||busy||failedSave)return;
+  const locale=coachView().effectiveLanguage||learnerLocale(),epoch=generation,key=coachStamp();
+  const active=new AbortController();coachRequest=active;coachPending=null;
+  busy=true;voice.pause();player.stop();mode='paused';render();
+  const valid=()=>currentOperation(active,epoch)&&coachStamp()===key;
+  let received=false;
+  try{
+    const photo=await openFoldCheck({language:locale,configured:cloudAvailable,atCheckpoint:attempt.selected===2,signal:active.signal});
+    if(!photo||!valid())return;
+    received=true;setWarning('');
+    const speech=photo.speechToken?{token:photo.speechToken}:null;
+    const reply=setResponse(photo.reply,photo.language,speech);
+    if(wantsNarration()&&speech)await playReply(reply,active,valid);
+  }catch(error){
+    if(valid())setWarning(received?speechWarning(error):learnerText(learnerLocale()).serviceError);
+  }finally{
+    if(finishOperation(active,epoch)){
+      if(!manual)listenForLearner();
+      document.querySelector(received?'#coach-reply-heading':'[data-action="fold-check"]')?.focus({preventScroll:true});
+    }
+  }
+}
 function coachContext(pending){
-  return {title:String(lesson.title||'').slice(0,120),
+  return {...(lesson.id===dartRevision?{lessonId:dartRevision}:{}),title:String(lesson.title||'').slice(0,120),
     instruction:sourceInstruction(attempt.selected-1).slice(0,1600),
     selected:attempt.selected,total:attempt.total,confirmed:lastMarkedStep(attempt),lastPlayed:attempt.lastPlayed,
     awaitingConfirmation:pending==='done',awaitingUndo:pending==='undo'};
@@ -724,6 +753,11 @@ function requestedLocale(text, fallback){
 async function runCoachTurn({audio=null,text='',kind=''}={}){
   text=String(text||'').trim().slice(0,500);
   if(!session || busy || failedSave || screen!=='practice' || !attempt || (!text&&!audio&&!kind) || (audio&&!coachEnabled()))return;
+  if(text && lesson.id===dartRevision && isFoldRequest(text)){
+    heard=text;
+    if(coachView().replyLanguage==='auto')detectedReply={attempt:attempt.id,language:defaultReplyLanguage('auto',coachView().effectiveLanguage,text)};
+    await inspectFold();return;
+  }
   const epoch=generation,key=coachStamp(),active=new AbortController();
   const outstanding=coachPending?.key===key && Date.now()<coachPending.expires ? coachPending : null;
   const pending=outstanding?.action;
@@ -771,6 +805,7 @@ async function runCoachTurn({audio=null,text='',kind=''}={}){
     if(!Object.hasOwn(phrases,locale))locale=view.effectiveLanguage;
     if(view.replyLanguage==='auto' && fromCloud)detectedReply={attempt:attempt.id,language:locale};
     const action=fromCloud?cloudAction(result.action,pending,result.confirmed===true,result.authorization):result.action;
+    if(action==='inspect' && lesson.id===dartRevision){nextAction='inspect';return;}
     if(['done','next','undo','back','repeat','demonstration','pause'].includes(action)){
       if(action==='pause'){
         setResponse(result.reply||phrases[locale].stay,locale,result.speechToken?{token:result.speechToken}:null);
@@ -807,6 +842,7 @@ async function runCoachTurn({audio=null,text='',kind=''}={}){
         pauseSession();render();
         if(speak)await listenToReply();
       }
+      else if(nextAction==='inspect')await inspectFold();
       else if(nextAction==='demonstration')await watchDemonstration();
       else if(nextAction)await perform(nextAction,locale);
       else if(!manual)listenForLearner();

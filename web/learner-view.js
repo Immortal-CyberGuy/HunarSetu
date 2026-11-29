@@ -105,13 +105,13 @@ export function libraryView(items, selectedId, language) {
   const cards=items.map(item=>{
     const active=selectedId===item.id;
     const revision=item.revisionId || item.id;
-    const material=revision==='sample-v1'?'knots':revision==='hi-plain-weave-v1'?'plain-weave':'loom';
+    const material=revision==='paper-dart-v1'?'paper-dart':revision==='sample-v1'?'knots':revision==='hi-plain-weave-v1'?'plain-weave':'loom';
     const meta=escape(languageLabel(item.language,language))+' · '+escape(item.groups)+' '+c.steps;
     return '<button type="button" class="library-lesson" data-material="'+material+'" aria-pressed="'+active+'" data-action="choose-lesson" data-book-id="'+escape(item.id)+'">'+
       '<span class="library-art" aria-hidden="true"><img loading="lazy" decoding="async" width="480" height="320" src="/assets/studio/atelier-'+material+'.webp" alt=""></span>'+
       '<span class="library-info"><span class="library-language">'+meta+'</span><strong dir="auto">'+escape(item.title)+'</strong>'+
       (item.description?'<span class="library-description" dir="auto">'+escape(item.description)+'</span>':'')+
-      (material==='loom'?'':'<span class="material-samples" aria-hidden="true"><i></i><i></i><i></i>'+(material==='plain-weave'?'<i></i>':'')+'</span>')+'</span>'+
+      (['loom','paper-dart'].includes(material)?'':'<span class="material-samples" aria-hidden="true"><i></i><i></i><i></i>'+(material==='plain-weave'?'<i></i>':'')+'</span>')+'</span>'+
       '<span class="library-check" aria-hidden="true">'+(active?icon('check'):'')+'</span></button>';
   }).join('');
   return '<section class="learner-library" aria-labelledby="library-heading"><h2 id="library-heading">'+c.available+'</h2><div class="library-grid">'+cards+'</div></section>';
@@ -150,7 +150,7 @@ export function coachConversation(view, language, turn, disabled, heard, reply, 
   const c=learnerText(language), blocked=disabled?' disabled':'';
   const translation=view.translation || writtenCaption;
   return '<section class="learner-coach" aria-labelledby="coach-heading"><div class="coach-heading"><span class="coach-glyph" aria-hidden="true">'+icon('audio-lines')+'</span><h2 id="coach-heading">'+c.ask+'</h2></div>'+
-    '<div class="coach-messages" role="region" aria-labelledby="coach-reply-heading"><div class="coach-reply-head"><h3 id="coach-reply-heading">'+c.replyHeading+'</h3>'+
+    '<div class="coach-messages" role="region" aria-labelledby="coach-reply-heading"><div class="coach-reply-head"><h3 id="coach-reply-heading" tabindex="-1">'+c.replyHeading+'</h3>'+
     (view.canListenReply?'<button type="button" class="coach-listen-reply" data-action="listen-reply"'+(view.replyBusy?' disabled':'')+'>'+icon('headphones')+escape(c.listenReply)+'</button>':'')+'</div>'+
     '<p class="statusline" id="response" dir="auto" lang="'+escape(view.responseLanguage||language)+'">'+escape(reply)+'</p><p class="reply-placeholder"'+(reply?' hidden':'')+'>'+escape(c.replyEmpty)+'</p></div>'+
     '<div class="coach-translation-wrap"><h3>'+c.translated+(translationLanguage?' · '+escape(languageLabel(translationLanguage,language)):'')+'</h3>'+

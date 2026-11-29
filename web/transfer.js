@@ -3,7 +3,7 @@ const MAX_MEDIA = 8 * 1024 * 1024;
 export const MAX_VIDEO_BYTES = MAX_MEDIA;
 export const MAX_BUNDLE = 50 * 1024 * 1024;
 
-const samplePath = /^\/assets\/(?:sample\/[1-6]|lessons\/hi-plain-weave\/[1-4])\.wav$/;
+const samplePath = /^\/assets\/(?:sample\/[1-6]|lessons\/hi-plain-weave\/[1-4]|lessons\/en-paper-dart\/[1-6])\.wav$/;
 const audioMime = /^audio\/[a-z0-9.+-]+(?:[; ][a-z0-9;= .,"+_-]+)?$/i;
 const videoMime = /^video\/(?:webm|mp4)(?:;\s*codecs\s*=\s*(?:[a-z0-9.,_+-]+|"[a-z0-9.,_+ -]+"))?$/i;
 

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import {sampleLesson} from '../web/copy.js';
-import {describeLesson,hindiLesson,lessonAudio,lessonCaption,lessonAttribution} from '../web/learner-lessons.js';
+import {describeLesson,hindiLesson,paperDartLesson,lessonAudio,lessonCaption,lessonAttribution} from '../web/learner-lessons.js';
 import {makeMemoryStore} from '../web/store.js';
 import {transition} from '../web/core.js';
 import {packLesson,unpackLesson} from '../web/transfer.js';
@@ -63,4 +63,33 @@ test('both built-in lessons have 11 caption languages and playable original and 
   assert.equal(lessonAttribution(sampleLesson),null);
   const data=await unpackLesson(await packLesson(hindiLesson,null));
   assert.deepEqual(data.lesson.groups.map(g=>g.url),hindiLesson.groups.map(g=>g.url));
+});
+
+test('paper dart installs alongside older lessons and keeps a portable six-step revision',async()=>{
+  const db=makeMemoryStore(sampleLesson);
+  const shelf=await db.learnerShelf([sampleLesson,hindiLesson,paperDartLesson]);
+  const item=shelf.books.find(book=>book.revisionId===paperDartLesson.id);
+  assert.ok(item);
+  await db.selectLearnerBook(item.id);
+  assert.equal((await db.createAttempt(null)).attempt.total,6);
+  const packed=await unpackLesson(await packLesson(paperDartLesson,null));
+  assert.deepEqual(packed.lesson.groups.map(group=>group.url),paperDartLesson.groups.map(group=>group.url));
+  const catalog=JSON.parse(await readFile(new URL('../web/assets/lessons/catalog.json',import.meta.url)));
+  const captions=catalog[paperDartLesson.id];
+  assert.deepEqual(Object.keys(captions).sort(),Object.keys(catalog[hindiLesson.id]).sort());
+  for(const [language,lines] of Object.entries(captions)){
+    assert.equal(lines.length,6);
+    assert.ok(describeLesson(item,language).description);
+    lines.forEach((line,index)=>{
+      assert.ok(line.trim());
+      assert.equal(lessonCaption(paperDartLesson,index,language),line);
+    });
+  }
+  for(const [i,group] of paperDartLesson.groups.entries()){
+    assert.equal(group.url,lessonAudio(paperDartLesson,i,'en'));
+    assert.equal(lessonAudio(paperDartLesson,i,'hi'),null);
+    const wav=await readFile(new URL('../web'+group.url,import.meta.url));
+    assert.equal(wav.toString('ascii',0,4),'RIFF');
+    assert.ok(wav.length>8000);
+  }
 });

@@ -8,6 +8,7 @@ import {createExhibit} from './weaving-models.js';
 const views={
   loom:{yaw:.54,elevation:.33,min:.10,max:1.10},
   knots:{yaw:.40,elevation:.78,min:.24,max:1.34},
+  'paper-dart':{yaw:.38,elevation:1.00,min:.16,max:1.54},
   'plain-weave':{yaw:.37,elevation:.88,min:.30,max:1.44},
 };
 const clamp=(n,min,max)=>Math.min(max,Math.max(min,n));
@@ -58,7 +59,7 @@ function bounds(model,view){
   const point=new Vector3();
   for(const mesh of model.object.children){
     const positions=mesh.geometry.getAttribute('position');
-    for(let i=0;i<positions.count;i+=6){
+    for(let i=0;i<positions.count;i+=positions.count>400?6:1){
       point.fromBufferAttribute(positions,i);
       const x=point.dot(right),y=point.dot(up);
       minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y);
@@ -110,7 +111,7 @@ export function mountLoom(container,{poster=false}={}){
   function requestDraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
   function updateStep(value){
     const parsed=Number.parseInt(value,10);
-    const next=kind==='loom'?1:clamp(parsed||1,1,kind==='knots'?6:4);
+    const next=kind==='loom'?1:clamp(parsed||1,1,kind==='plain-weave'?4:6);
     setPosterVisible(false);
     if(next===step){requestDraw();return;}
     const nextModel=createExhibit(kind,next);

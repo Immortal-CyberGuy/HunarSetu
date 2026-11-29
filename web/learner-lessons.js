@@ -1,4 +1,4 @@
-import {knotPractice, plainWeave} from './learner-lesson-text.js';
+import {knotPractice, plainWeave, paperDart} from './learner-lesson-text.js';
 
 const source = {
   label: 'NIOS · गृह विज्ञान, पाठ 24 · वस्त्र निर्माण',
@@ -17,6 +17,39 @@ const knotTitles = {
   ml:'ആദ്യ കെട്ടുകളുടെ മാതൃക',pa:'ਗੰਢਾਂ ਦਾ ਪਹਿਲਾ ਨਮੂਨਾ',ur:'گرہوں کا پہلا نمونہ'
 };
 
+const dartTitles = {
+  "en": "Fold a paper dart",
+  "hi": "कागज़ का जहाज़ बनाएँ",
+  "bn": "কাগজের বিমান বানান",
+  "ta": "காகித விமானம் மடிப்போம்",
+  "te": "కాగితపు విమానం మడవండి",
+  "mr": "कागदी विमान बनवा",
+  "gu": "કાગળનું વિમાન વાળો",
+  "kn": "ಕಾಗದದ ವಿಮಾನ ಮಡಚಿ",
+  "ml": "കടലാസ് വിമാനം മടക്കാം",
+  "pa": "ਕਾਗਜ਼ ਦਾ ਜਹਾਜ਼ ਬਣਾਓ",
+  "ur": "کاغذ کا جہاز بنائیں"
+};
+const dartDescriptions = {
+  "en": "Fold an A4 sheet into a dart. Show the coach your first corner folds for a visual check.",
+  "hi": "ए4 कागज़ से जहाज़ बनाएँ। ऊपर के कोने मोड़कर जाँच के लिए साथी को दिखाएँ।",
+  "bn": "এ৪ কাগজ দিয়ে বিমান ভাঁজ করুন। প্রথম কোণগুলির ভাঁজ সহায়ককে দেখিয়ে যাচাই করুন।",
+  "ta": "ஏ4 தாளை விமானமாக மடியுங்கள். முதல் மூலை மடிப்புகளைச் சரிபார்க்க உதவியாளரிடம் காட்டுங்கள்.",
+  "te": "ఏ4 కాగితంతో విమానం మడవండి. మొదటి మూల మడతలు సరిగ్గా ఉన్నాయో సహాయకుడికి చూపించండి.",
+  "mr": "ए४ कागदाचे विमान बनवा. पहिल्या कोपऱ्यांच्या घड्या तपासण्यासाठी सोबत्याला दाखवा.",
+  "gu": "એ૪ કાગળમાંથી વિમાન વાળો. પહેલા ખૂણાની ગડીઓ તપાસવા સાથીને બતાવો.",
+  "kn": "ಎ೪ ಹಾಳೆಯನ್ನು ವಿಮಾನವಾಗಿ ಮಡಚಿ. ಮೊದಲ ಮೂಲೆಯ ಮಡಿಕೆಗಳನ್ನು ಪರಿಶೀಲಿಸಲು ಸಹಾಯಕನಿಗೆ ತೋರಿಸಿ.",
+  "ml": "എ4 കടലാസുകൊണ്ട് വിമാനം മടക്കുക. ആദ്യത്തെ മൂലമടക്കുകൾ പരിശോധിക്കാൻ സഹായിയെ കാണിക്കുക.",
+  "pa": "ਏ੪ ਕਾਗਜ਼ ਤੋਂ ਜਹਾਜ਼ ਬਣਾਓ। ਪਹਿਲੇ ਕੋਨਿਆਂ ਦੀਆਂ ਤਹਿਆਂ ਦੀ ਜਾਂਚ ਲਈ ਸਾਥੀ ਨੂੰ ਦਿਖਾਓ।",
+  "ur": "اے فور کاغذ سے جہاز بنائیں۔ پہلی تہیں جانچنے کے لیے اوپر کے کونے اپنے ساتھی کو دکھائیں۔"
+};
+
+export const paperDartLesson = {
+  id:'paper-dart-v1', title:dartTitles.en, language:'en',
+  groups:paperDart.en.map((transcript,index)=>({
+    transcript,source:'sample',url:'/assets/lessons/en-paper-dart/'+(index+1)+'.wav'
+  }))
+};
 export const hindiLesson = {
   id:'hi-plain-weave-v1',title:weaveTitles.hi,language:'hi',
   groups:plainWeave.hi.map((transcript,index)=>({
@@ -24,6 +57,7 @@ export const hindiLesson = {
   }))
 };
 const guides = new Map([
+  [paperDartLesson.id,{titles:dartTitles,captions:paperDart,paths:{en:'lessons/en-paper-dart'},description:dartDescriptions}],
   ['sample-v1',{titles:knotTitles, captions:knotPractice, paths:{en:'sample',hi:'lessons/hi-knots'},
     description:{en:'Practise six short calls using red, blue and cream yarn.',hi:'लाल, नीले और क्रीम धागे के छह छोटे निर्देशों का अभ्यास करें।'}}],
   [hindiLesson.id,{titles:weaveTitles, captions:plainWeave, paths:{hi:'lessons/hi-plain-weave',en:'lessons/en-plain-weave'},source,

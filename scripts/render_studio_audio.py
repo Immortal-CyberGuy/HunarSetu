@@ -70,6 +70,8 @@ def learner_lines():
     catalog = json.loads(path.read_text(encoding="utf8"))
     weave = catalog["hi-plain-weave-v1"]
     rows = {"en": weave["en"], "hi": weave["hi"], "knots": catalog["sample-v1"]["hi"]}
+    for index, text in enumerate(catalog["paper-dart-v1"]["en"], 1):
+        yield "en", f"lessons/en-paper-dart/{index}.wav", text
     for key, lang, folder in (("hi", "hi", "hi-plain-weave"), ("en", "en", "en-plain-weave"), ("knots", "hi", "hi-knots")):
         for index, text in enumerate(rows[key], 1):
             yield lang, f"lessons/{folder}/{index}.wav", text

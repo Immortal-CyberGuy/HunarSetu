@@ -2,7 +2,7 @@
 
 **Planning snapshot · 29 November 2026 · Scaler × Wispr Flow, India Runs on Voice**
 
-Shubham is building Talim Saathi for Round 2. CodeBlooded has completed Round 1, all three activities passed, and the signed-in dashboard has unlocked Round 2. The submission form last showed **0 of 3 required items**. The learner opens a practice library with independent checkpoints, asks for help in their preferred language, and can enable Gemini for spoken turns. The built-in library contains the original six knot calls and a four-step Hindi plain-weave exercise adapted from NIOS. Both have instructions in 11 languages. The earlier teacher recording workflow remains accessible by direct route. See the [current build tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md). Ten fresh-tab trials restored four groups confirmed and five played. The combined audio-failure stress test and post-reopen live microphone rehearsal still need a clean pass. Docker startup and physical-device testing remain open. [Release validation](docs/validation.md) and [studio interface checks](docs/studio-qa.md) record the results.
+Shubham is building Talim Saathi for Round 2. CodeBlooded has completed Round 1, all three activities passed, and the signed-in dashboard has unlocked Round 2. The submission form last showed **0 of 3 required items**. The learner opens a practice library with independent checkpoints, asks for help in their preferred language, and can enable Gemini for spoken turns. The built-in library contains the original six knot calls, a four-step Hindi plain-weave exercise adapted from NIOS and a six-step paper-dart training demo with a voice-initiated camera check. Each has written instructions in 11 languages. The earlier teacher recording workflow remains accessible by direct route. See the [current build tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md). Ten fresh-tab trials restored four groups confirmed and five played. The combined audio-failure stress test and post-reopen live microphone rehearsal still need a clean pass. Linux Docker startup was verified on GitHub. Field testing with a trainee and their own phone is still open. [Release validation](docs/validation.md) and [studio interface checks](docs/studio-qa.md) record the results.
 
 ## The event and the decision
 
@@ -14,7 +14,7 @@ The hackathon asks builders to make the main task in a product for India possibl
 | Actual build capacity | Shubham is the sole builder. The schedule, testing and packaging assume one person. A single member can submit for the team. |
 | Project name | Talim Saathi |
 | This build is | An extension of my Round 1 idea |
-| Theme | Inclusive education. The beneficiary is an apprentice learning a physical skill. |
+| Planned Round 2 theme | Livelihoods and small business. The buyer is a small workshop owner training new workers in a repeated manual task. The paper dart demonstrates a visual checkpoint that a judge can reproduce. |
 | State | Enter the state where Shubham or the team is based, following the dashboard wording. This field still needs the actual value. Srinagar describes the user's setting. |
 | Product decision | Build a spoken practice companion for an individual Kashmiri carpet-weaving apprentice. The learner can recover their place after an interruption. |
 

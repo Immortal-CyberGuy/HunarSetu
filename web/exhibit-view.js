@@ -78,6 +78,21 @@ const labels = {
   }
 };
 
+const dartLabels = {
+  "en": "A folded paper dart shown at this stage",
+  "hi": "इस चरण में बना कागज़ का जहाज़",
+  "bn": "এই ধাপে ভাঁজ করা কাগজের বিমান",
+  "ta": "இந்தப் படியில் மடித்த காகித விமானம்",
+  "te": "ఈ దశలో మడిచిన కాగితపు విమానం",
+  "mr": "या टप्प्यातील कागदी विमान",
+  "gu": "આ પગલે વાળેલું કાગળનું વિમાન",
+  "kn": "ಈ ಹಂತದಲ್ಲಿ ಮಡಚಿದ ಕಾಗದದ ವಿಮಾನ",
+  "ml": "ഈ ഘട്ടത്തിൽ മടക്കിയ കടലാസ് വിമാനം",
+  "pa": "ਇਸ ਪੜਾਅ ਦਾ ਕਾਗਜ਼ ਦਾ ਜਹਾਜ਼",
+  "ur": "اس مرحلے پر تہہ کیا ہوا کاغذی جہاز"
+};
+
 export function exhibitText(language) {
-  return labels[language] || labels.en;
+  const hint=labels[language] || labels.en;
+  return {...hint,'paper-dart':dartLabels[language] || dartLabels.en};
 }

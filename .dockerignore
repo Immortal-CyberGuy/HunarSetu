@@ -24,3 +24,4 @@
 !tests/offline_roundtrip.py
 !tests/backend_recheck_test.py
 !tests/backend_learner_coach_test.py
+!tests/backend_dart_vision_test.py

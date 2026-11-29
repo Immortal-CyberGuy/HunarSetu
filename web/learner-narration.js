@@ -1,7 +1,7 @@
 import {serviceError} from './coach-service.js';
 import {readLessonAudio} from './take-audio.js';
 
-export const builtInLesson = id => id === 'sample-v1' || id === 'hi-plain-weave-v1';
+export const builtInLesson = id => id === 'sample-v1' || id === 'hi-plain-weave-v1' || id === 'paper-dart-v1';
 
 async function request(path, body, signal, audio, timeoutMs) {
   signal.throwIfAborted();
@@ -39,7 +39,7 @@ export async function fetchCustomStep({language,sourceLanguage,instruction,clip}
   if(instruction?.trim())body.instruction=instruction.trim();
   else {
     let recording=clip?.blob;
-    if(!recording && /^\/assets\/(?:sample\/[1-6]|lessons\/hi-plain-weave\/[1-4])\.wav$/.test(clip?.url||'')){
+    if(!recording && /^\/assets\/(?:sample\/[1-6]|lessons\/hi-plain-weave\/[1-4]|lessons\/en-paper-dart\/[1-6])\.wav$/.test(clip?.url||'')){
       const res=await fetch(clip.url,{signal});
       if(res.ok)recording=await res.blob();
     }

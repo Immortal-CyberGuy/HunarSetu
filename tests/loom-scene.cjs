@@ -94,10 +94,10 @@ async function main() {
       await touch.detach();
     }
     const exhibitImages=[original];
-    for(const scene of ['knots','plain-weave']){
+    for(const scene of ['knots','plain-weave','paper-dart']){
       await mount(scene);
       const first=await pixels();
-      assert.ok(exhibitImages.every(image=>!image.equals(first)),scene+' should show its own textile.');
+      assert.ok(exhibitImages.every(image=>!image.equals(first)),scene+' should show its own craft.');
       exhibitImages.push(first);
       await mount(scene,2);
       assert.ok(!first.equals(await pixels()),scene+' should illustrate the selected practice step.');

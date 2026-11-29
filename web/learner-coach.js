@@ -60,7 +60,7 @@ export function textIntent(text,options={}){
   if(last==='yes' && commands.slice(0,-1).some(action=>action!=='yes'))return 'clarify';
   return last;
 }
-const actions=new Set(['answer','translate','repeat','status','back','demonstration','checkNext','done','negative','undo','checkUndo','clarify','next','pause']);
+const actions=new Set(['inspect','answer','translate','repeat','status','back','demonstration','checkNext','done','negative','undo','checkUndo','clarify','next','pause']);
 export async function requestTurn({audio,text,context,replyLanguage,signal}) {
   const body={replyLanguage,context};
   if(audio){

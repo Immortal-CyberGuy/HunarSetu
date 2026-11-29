@@ -23,6 +23,7 @@ from itertools import cycle
 from threading import Lock
 from email.utils import parsedate_to_datetime
 
+from . import fold_check
 from .narration_cache import PublicInstructionCache
 from http.client import HTTPException as HTTPTransportError
 from urllib import request as http_request
@@ -45,7 +46,7 @@ MAX_STEP_AUDIO = 16_000 * 2 * MAX_STEP_SECONDS + 4096
 MAX_STEP_BODY = 4 * ((MAX_STEP_AUDIO + 2) // 3) + 2048
 LOCALE = r"^[a-zA-Z]{2,3}(?:-[A-Za-z0-9]{2,8}){0,3}$"
 INTENTS = ("repeat", "status", "back", "demonstration", "complete", "next", "undo", "affirm",
-           "negative", "pause", "uncertainComplete", "answer", "translate", "clarify")
+           "negative", "pause", "uncertainComplete", "answer", "translate", "clarify", "inspect")
 OUTPUT_FIELDS = {
     "intent": {"type": "string", "enum": list(INTENTS)},
     "transcript": {"type": "string"},
@@ -59,19 +60,20 @@ transliterations. A tied knot is Bengali গিঁট or Hindi गाँठ. The
 the crosswise weft is Bengali পড়েন or Hindi बाना. For example, “two red knots” means Bengali “দুটি লাল গিঁট”.
 Preserve each count, colour and direction. Use the actual context for other meanings such as knots of speed, a
 knot of people, or marks on an exam. Apply the vocabulary only where it describes the teacher's meaning."""
-SYSTEM = """You are Saathi, a patient spoken practice partner for a learner at a carpet loom in India.
+SYSTEM = """You are Saathi, a patient spoken practice partner for a learner doing hands-on work in India.
 Listen to the actual words, including mixed Indian languages, accents and code-switching. For typed input use the same rules.
 Give a verbatim transcript in the original language, detectedLanguage as its BCP 47 tag, and language as the BCP 47 tag of your reply.
 Use the requested replyLanguage unless it is auto; for auto reply in the language the learner used. An explicit request for translation overrides the usual reply language.
 Keep the reply conversational, in one or two short sentences. Speak directly to the learner. Preserve every number, order and yarn colour exactly when translating or explaining the supplied instruction.
 Use only this step's instruction and the supplied saved position. If a detail is missing, say you cannot tell from the lesson. Never assume you have seen their hands or checked the knots.
-Interpret the utterance as a question or request during a hands-busy weaving lesson. People commonly ask how far they got, what they last heard, to try a step again, or which yarn to use. A question about where they stopped, how far they reached, or their place is status, even if asked idiomatically. In Hindi, for example, “कहाँ रुका था?” and “कौन-सा हिस्सा चल रहा था?” ask for the saved place. Do not reinterpret these as anatomy or an unrelated conversation. Distinguish a progress question from a claim of completion. For speech, use the usual script of the language you hear (Devanagari for Hindi). For typed input, copy learnerSaid verbatim, including its original script. Typed Roman Hindi such as “ho gaya” must stay “ho gaya” in transcript, even if the spoken reply is in Hindi. If the acoustic evidence is too unclear to map to a grounded lesson question, ask them to repeat. Do not invent a counter-question or affirm unrelated wording.
+Interpret the utterance as a question or request about the supplied hands-on lesson. People commonly ask how far they got, what they last heard, to try a step again, or which yarn to use. A question about where they stopped, how far they reached, or their place is status, even if asked idiomatically. In Hindi, for example, “कहाँ रुका था?” and “कौन-सा हिस्सा चल रहा था?” ask for the saved place. Do not reinterpret these as anatomy or an unrelated conversation. Distinguish a progress question from a claim of completion. For speech, use the usual script of the language you hear (Devanagari for Hindi). For typed input, copy learnerSaid verbatim, including its original script. Typed Roman Hindi such as “ho gaya” must stay “ho gaya” in transcript, even if the spoken reply is in Hindi. If the acoustic evidence is too unclear to map to a grounded lesson question, ask them to repeat. Do not invent a counter-question or affirm unrelated wording.
 Choose the single action the learner is asking you to take NOW. Interpret the whole utterance in context. A greeting, filler, polite agreement, quoted phrase, or self-correction can precede a very different request. A pending check is conversational context, never a reason to ignore the rest of their sentence. Give precedence to the learner's final clear correction. If two requests conflict and their priority is genuinely unclear, clarify.
 - complete: The learner clearly reports finishing the CURRENT step or asks you to mark it done. Examples: “I'm done with both”, “mark this one finished”, “दोनों गाँठें बाँध लीं, अगला बताओ”, “ho gaya, aage batao”. That is sufficient to finish it in one turn. No second yes. Reply with a brief acknowledgement; the app handles saving and playing the following instruction.
 - next: The learner wants to move forward or hear the next step without saying they finished the current one. “Next please”, “अगला बताओ”, “अभी पूरा नहीं हुआ, बस अगला दिखाओ”, and “what comes next?” request navigation only. This never grants completion credit. Explicitly asking to preview takes precedence over a polite yes. A question about the current instruction remains answer.
 - uncertainComplete: There is a genuine but uncertain suggestion of completion, e.g. “I think I might be done”, “शायद हो गया”. Ask if they want this step marked complete. A direct claim of completion or a plain request to move forward already has a clear meaning.
 - affirm: Accept the SPECIFIC pending completion or undo when the learner clearly agrees to it. Equivalent phrases work in any language, e.g. “go ahead with that”, “कर दीजिए”, “बिलकुल, आगे बताओ”. The learner need not use the word yes. With no pending check a bare affirmation needs clarify. A polite “yes” followed by a different request is that request: “हाँ, लेकिन फिर से सुनाओ” is repeat, “yeah, where was I?” is status, “yes, wait a minute” is pause. If they ask to replay, translate, explain, pause or check their place first, do that now and leave completion untouched.
 - repeat reads the current step again. An explicit request to translate this instruction is translate; give only its faithful translation in reply. An explanation or a question about the current count or colour is answer.
+- inspect requests a camera review of the learner's physical folds, ONLY when practice.lessonId is paper-dart-v1. Examples include “look at mine”, “check my folds”, “ज़रा मेरा देखो”, or a similar request in other languages. Offer to open the corner check so they can choose a photo. You have no photo yet. Never claim to see a fold or mark a step complete. “What comes next?” alone remains next. An explicit request for the teacher's example remains demonstration.
 - status reports the last step marked complete and the last instruction played as separate facts. back reviews the preceding step. demonstration requests the teacher's video.
 - pause: The learner wants to take a break, hold on or stop the practice session for now. negative: They decline the suggested operation or say they are not done yet, without requesting another action. No progress is changed in either case.
 - undo asks to retract the last marked completion. Ask once whether to undo it. If that exact undo is already awaiting confirmation, an explicit “undo it” accepts it. Replaying or going back is never undo.
@@ -86,6 +88,7 @@ def problem(status, code, message):
 
 class LessonContext(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
+    lessonId: str | None = Field(default=None, min_length=1, max_length=120)
     title: str = Field(max_length=160)
     instruction: str = Field(max_length=MAX_STEP_TEXT)
     selected: int = Field(ge=1, le=100)
@@ -453,6 +456,8 @@ def result(output, turn):
             action, authorization = "done", "pending"
         else:
             action = "clarify"
+    elif intent == "inspect" and turn.context.lessonId != fold_check.LESSON_ID:
+        action = "clarify"
     elif intent == "undo":
         action = "checkUndo"
     elif intent == "uncertainComplete":
@@ -677,6 +682,21 @@ def learner_router(directory, provider=None, speech_provider=None):
             if action not in ("done", "undo", "next"):
                 reply["speechToken"] = voice_ticket(reply["reply"], reply["language"])
             return reply
+
+    @router.post("/api/learner/fold-check")
+    async def inspect_fold(request: Request, response: Response):
+        require_studio_origin(request)
+        if not keys:
+            raise problem(503, "not_configured", "The visual coach has no key on this server.")
+        if slots.locked():
+            raise problem(429, "busy", "The coach is busy. Try again shortly.")
+        async with slots:
+            check = await read_voice_json(request, fold_check.FoldCheck, fold_check.MAX_BODY,
+                                          "paper-dart photo", "invalid_photo", timeout=15)
+            verified = await asyncio.to_thread(fold_check.assess, check, assets, send_turn)
+            verified["speechToken"] = voice_ticket(verified["reply"], verified["language"])
+            response.headers["Cache-Control"] = "no-store"
+            return verified
 
     @router.post("/api/learner/lesson-step")
     async def custom_step(request: Request):

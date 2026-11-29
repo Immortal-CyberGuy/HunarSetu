@@ -1,6 +1,6 @@
 # Talim Saathi · Project handoff
 
-Talim Saathi is a multilingual practice coach for someone learning a hands-on sequence. Its first learner is a carpet-weaving apprentice who may lose their place after an interruption. The app remembers which instruction it presented and which step the learner last marked complete. Only the learner can check the work on the loom.
+Talim Saathi is a multilingual practice coach for someone learning a hands-on sequence. Its first learner is a carpet-weaving apprentice who may lose their place after an interruption. The app remembers which instruction it presented and which step the learner last marked complete. A paper-dart exercise extends the same workflow with an optional camera check for new workers practising a physical task. The learner confirms completion.
 
 ## Start the app
 
@@ -20,8 +20,14 @@ Open [the learner home](http://localhost:3000/). Compose maps host port `3000` t
 
 1. Open the English practice lesson and select **Use buttons**. Read the first instruction, “Two red knots.” Select **Finish this step**. The next instruction should appear and step one should be recorded as complete.
 2. Replay the current instruction, then refresh and resume the same lesson. Check that replaying an instruction leaves the completion count unchanged. The written reply is available in **Talim’s reply**.
-3. Open [the Hindi paper-weaving lesson](http://localhost:3000/?course=hi-plain-weave) for a second complete example. The bundled lessons contain six knot groups and four paper-weaving steps respectively. The interface offers eleven written languages. The lesson viewer uses matching still images when interactive 3D is unavailable.
+3. Open [the Hindi paper-weaving lesson](http://localhost:3000/?course=hi-plain-weave) for a second complete example. The English and Hindi weaving lessons contain six knot groups and four paper-weaving steps respectively. The interface offers eleven written languages. The lesson viewer uses matching still images when interactive 3D is unavailable.
 4. With a working Gemini key, open **Language & voice**, select a reply language and enable Google processing. Enable **Spoken replies** under **Audio feedback**, start voice practice, and allow microphone access. Try “हो गया, अगला बताओ” after finishing a step, then “अभी पूरा नहीं हुआ, अगला सुनाओ” to preview the following instruction while keeping your checkpoint. **Listen to reply** replays the agent’s reply when audio is available.
+
+## Try the paper-dart camera check
+
+Open [the six-step paper-dart lesson](http://localhost:3000/?course=paper-dart). Place an A4 sheet on a contrasting table with the short edge at the top. Mark the vertical centre crease so it is visible. At step two, fold one top corner and choose **Look at mine**, or say it during voice practice. Open the camera, capture a still and review it. Only **Send photo** shares the selected still with Google through the server. The learner can retake or cancel. A hidden corner should prompt a better view. With both corners folded, ask again and inspect how the advice changes. The photo check never marks the work complete. Use **See reference examples** to explore the three illustrated outcomes without a key. Live checks depend on an image-capable Gemini model, an available quota and a permitted camera on localhost or HTTPS.
+
+To check the provider with six independent JPEGs from your own table, run `python scripts/check_dart_photos.py --help`, then supply the folder listed by that command. The script reports the expected and returned state for each file. It explicitly sends the six designated images through the configured service. [Implementation plan and test record](PAPER_DART_IMPLEMENTATION.md)
 
 ## Enable cloud voice
 
@@ -29,7 +35,7 @@ Create `.env` beside `docker-compose.yml` by copying `.env.example` on a fresh c
 
 | Variable | Purpose |
 | --- | --- |
-| `GEMINI_API_KEY` | Primary Google Gemini key for learner speech interpretation and spoken replies. `GOOGLE_API_KEY` is an accepted alternative. |
+| `GEMINI_API_KEY` | Primary Google Gemini key for learner speech interpretation, spoken replies and the optional paper-dart photo check. `GOOGLE_API_KEY` is an accepted alternative. |
 | `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` | Optional additional keys. The server cycles through up to three distinct credentials. Google applies quotas per project, so keys from the same project share their allowance. |
 | `TALIM_GEMINI_MODEL` | Optional preferred model for understanding the learner’s request. Keep the shipped default unless the deployment requires a different available model. |
 
