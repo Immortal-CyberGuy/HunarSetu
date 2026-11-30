@@ -30,7 +30,7 @@ TIMESTAMP = r"(?:\d{1,3}:)?\d{1,2}:\d{2}(?:[.,]\d{1,3})?"
 TIMING = re.compile(rf"^\s*({TIMESTAMP})\s*-->\s*({TIMESTAMP})(?:\s+.*)?$")
 PREFIX = re.compile(rf"^\[?({TIMESTAMP})\]?(?:\s+|$)(.*)$")
 MARK = re.compile(r"^(?:step\s+\d+[.:\s)–-]*|\d+[.)]\s+|(?:first|next|then|finally)\s*[,:\s]\s*)", re.I)
-ACTION = re.compile(r"^(?:please\s+)?(?:take|place|fold|crease|unfold|open|cut|stir|mix|set|put|add|turn|attach|press|insert|measure|align|draw|mark|repeat|pour|select|tap|click|choose|adjust|lift|hold|lay|bring|roll|flip|wrap|pin|sew|stitch|trim|spread|rinse|peel|wash|dry|slide|tie|thread|remove|position|connect|tighten|loosen|write|record|save|check|apply|secure|separate|combine|stack|start|heat|blend|brush|let|leave|use|make)\b", re.I)
+ACTION = re.compile(r"^(?:please\s+)?(?:take|place|fold|crease|unfold|open|cut|stir|mix|set|put|add|turn|attach|press|insert|measure|align|draw|mark|repeat|pour|select|tap|click|choose|adjust|lift|hold|lay|bring|roll|flip|wrap|(?:line|pack|seal|label)(?=\s+(?:the|a|an|each|your|this|these)\b)|pin|sew|stitch|trim|spread|rinse|peel|wash|dry|slide|tie|thread|remove|position|connect|tighten|loosen|write|record|save|check|apply|secure|separate|combine|stack|start|heat|blend|brush|let|leave|use|make)\b", re.I)
 
 class TutorialInput(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)

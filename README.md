@@ -2,6 +2,12 @@
 
 Kram Studio helps a small shop or workshop teach a new teammate a hands-on task. An owner can record how they do the job, review the suggested steps and share a lesson link. A learner can bring a YouTube tutorial, practise one instruction at a time and show the coach their work through the camera. The studio remembers which step the learner last heard and which step they actually marked complete.
 
+## Round 2 submission
+
+[Try the public demo](https://kram-studio.vercel.app/) · [Pitch deck for submission (PDF)](release/Kram-Studio-Pitch.pdf) · [Editable PowerPoint](release/Kram-Studio-Pitch.pptx) · [Demo video for YouTube (MP4)](release/Kram-Studio-Demo.mp4)
+
+To try the public link without an account, open **Browse lessons → First knot pattern → Read & type**, mark a few steps complete, and return in the same browser. To create a lesson, open **Learn from YouTube**, choose the transcript option, paste a few English instructions, review the steps and save. The [reviewer guide](docs/reviewer.md) also covers the full Docker build.
+
 ## Run the app
 
 Install Git and Docker with the Compose plugin. Run these commands in a terminal.
@@ -122,6 +128,18 @@ To enable Google features, copy `.env.example` to `.env` in the repository root 
 
 For a phone or another computer, serve the app from a reachable HTTPS origin. A `localhost` learner link points to the device opening it. The server must be able to reach Google for key-backed features and the browser must be able to reach Google Live for a connected live session. The Windows native launcher binds to loopback. [Voice data flow](docs/learner-coach.md) · [Model provenance](server/MODELS.md)
 
+## Public Vercel deployment
+
+The public deployment runs the same learner interface and a lightweight FastAPI backend. It supports saved practice checkpoints, English transcript import, and recorded lesson drafting from pauses. On this host, recording is limited to two minutes. Review and caption the draft before saving. To hand a recorded lesson to another device, use the Workshop file download and import controls. The Docker build adds bundled English and Hindi transcription models, three-minute recordings and published learner links backed by a persistent volume.
+
+The public demo starts without Google credentials. Configured Google features rely on the host's model access and remaining quota. To deploy the public profile again, install the Vercel CLI and use the following from a Git checkout. The staging command copies only the app sources and public assets into a new or empty directory.
+
+```sh
+python scripts/prepare_vercel.py ../kram-vercel-stage
+vercel link --cwd ../kram-vercel-stage --project kram-studio
+vercel deploy --cwd ../kram-vercel-stage --prod
+```
+
 ## Development and verification
 
 The frontend uses browser JavaScript, React-powered studio components, Three.js exhibits, Motion, Radix and a shadcn-style command dialog. The FastAPI application serves both the static learner UI and the API. Esbuild produces the checked-in frontend bundle, so a Docker reviewer can start directly from Git.
@@ -168,4 +186,4 @@ The default browser rehearsals use controlled provider responses. For an explici
 
 The [project handoff](PROJECT_HANDOFF.md) has setup and reviewer walkthroughs. The [Kram Studio delivery record](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md) covers the live coach and tutorial importer. See also the [reviewer exercise](docs/reviewer.md), [studio UI checks](docs/studio-qa.md) and [media credits](CREDITS.md).
 
-The repository includes the [earlier Talim Saathi demo](release/Talim-Saathi-Demo.mp4) and [text-readable pitch PDF](release/Talim-Saathi-Pitch.pdf). They show the original weaving-focused release. The [submission tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md) records the hackathon deliverables and owner actions.
+Use the Kram Studio deck and demo linked above for Round 2. The [submission tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md) records the deliverables, checks and remaining portal actions. The older Talim Saathi files document the original weaving-focused prototype.

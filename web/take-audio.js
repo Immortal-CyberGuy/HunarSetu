@@ -1,5 +1,6 @@
 const ARCHIVE_RATE = 22050;
-export const MAX_SECONDS = 180;
+// The serverless host accepts 4.5 MB per request. At 16 kHz mono, two minutes fit.
+export const MAX_SECONDS = globalThis.document?.documentElement?.dataset?.recordingLimit === '120' ? 120 : 180;
 export const MAX_FILE_BYTES = 24 * 1024 * 1024;
 
 export function waveClip(samples, rate, start = 0, end = samples.length / rate) {

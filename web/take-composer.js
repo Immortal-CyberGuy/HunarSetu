@@ -1,6 +1,6 @@
 import {microphoneRecorder} from './audio.js';
 import {icon} from './studio-view.js';
-import {readLessonAudio,reviewSegments,waveClip} from './take-audio.js';
+import {MAX_SECONDS,readLessonAudio,reviewSegments,waveClip} from './take-audio.js';
 import {takeText} from './take-copy.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -10,7 +10,7 @@ const action = (key,label,primary=false,glyph='') => '<button type="button" data
 
 export class LessonComposer {
   constructor({language,publish,mayStart,onActive}) {
-    this.copy = takeText(language);
+    this.copy = takeText(language,MAX_SECONDS);
     this.language = 'auto';
     this.publish = publish;
     this.mayStart = mayStart;
@@ -141,7 +141,7 @@ export class LessonComposer {
       this.recorder=mic; this.state='recording'; this.render();
       const started=Date.now();
       this.tick=setInterval(()=>{const target=this.host.querySelector('#take-time');if(target)target.textContent=clock((Date.now()-started)/1000);},300);
-      this.limit=setTimeout(()=>mic.stop(),179500);
+      this.limit=setTimeout(()=>mic.stop(),MAX_SECONDS*1000-500);
       const blob=await mic.result;
       if(token!==this.token)return;
       clearInterval(this.tick);clearTimeout(this.limit);this.recorder=null;

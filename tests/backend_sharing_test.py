@@ -59,6 +59,15 @@ class PublishedLessonTests(unittest.IsolatedAsyncioTestCase):
     async def publish(self, pkg):
         return await call(self.app, "POST", "/api/lessons", [json.dumps(pkg).encode()], self.json_header)
 
+    async def test_file_transfer_host_never_creates_temporary_share_links(self):
+        with patch.dict("os.environ", {"KRAM_FILE_SHARING_ONLY": "1"}):
+            app = create_app(lesson_directory=self.directory)
+        for method, url in (("POST", "/api/lessons"), ("GET", "/api/lessons/unknown")):
+            status, body = await call(app, method, url)
+            self.assertEqual(status, 503)
+            self.assertIn("lesson package", json.loads(body)["detail"])
+        self.assertFalse((self.directory / "lessons.sqlite3").exists())
+
     async def test_teacher_to_learner_after_restart_with_video(self):
         pkg = package()
         status, body = await self.publish(pkg)

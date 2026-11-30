@@ -1,0 +1,5 @@
+.env*
+.git/
+.venv/
+.shared-lessons/
+**/__pycache__/

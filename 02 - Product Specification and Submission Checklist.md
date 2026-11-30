@@ -233,11 +233,11 @@ Shubham owns all tasks. Another person's clean install is a useful optional chec
 ### Public GitHub repository
 
 - [x] Verified public access to the repository and the published handoff through the GitHub API without credentials.
-- [ ] Include substantive original code written during the hackathon. Scaler asks for about 300 lines or more. Review the actual implementation and its commit history.
+- [x] The tracked server implementation alone contains over 2,200 nonblank, non-comment lines of Python, excluding generated assets, tests and libraries. The 27–30 November commit history records the development window. The team lead confirms authorship on submission.
 - [x] The root Compose file maps host port 3000 to the learner app. [Startup and response checks](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367) passed.
-- [ ] From a fresh clone, run `docker compose up` with no .env file and no secret keys. Verify the main screen and test the core voice flow. If an optional feature needs a key, identify it and show a clear “key not set” message.
+- [x] The clean Ubuntu workflow started the app with no .env file and no secrets. It verified the studio, bundled speech-model readiness and keyless transcript import. Google-backed practice and live vision require an optional server credential.
 - [x] The public checkout includes a blank-key .env.example. A pre-publication scan covered tracked history and configured credential values.
-- [ ] In the README, include prerequisites, startup command, port, microphone permission, supported browser/languages, first-build downloads, known limitations, and the group-four/group-five reviewer test. Verify these instructions against the public version.
+- [x] The [README](README.md) and [two-minute reviewer guide](docs/reviewer.md) cover prerequisites, startup, port, permissions, supported languages, downloads, cloud dependencies and the group-four/group-five checkpoint.
 
 ### YouTube demonstration
 
@@ -247,14 +247,14 @@ Shubham owns all tasks. Another person's clean install is a useful optional chec
 
 ### Pitch deck
 
-- [ ] Export a PDF of at most 30 pages and at most 10 MB. The reviewers read its text. Select and copy text from the exported file to make sure essential claims are readable.
-- [ ] Cover the problem and solution, users and potential reach, dependencies and their cost or availability risks, and the launch plan. Include only measured results as observed outcomes.
+- [x] The Round 2 PDF has 10 pages and is under 10 MB. Text extraction was verified on every slide.
+- [x] The deck covers the problem and solution, intended users and sourced audience context, dependencies and cost or outage fallbacks, plus a launch plan with explicit pilot targets.
 - [ ] Open the final PDF and upload that exact file to the form.
 
 ### Optional live link and submission form
 
 - [ ] If providing a live URL, open it signed out, grant microphone access and reproduce the same core flow as the repository. A working deployment earns a small bonus; omission carries no penalty.
-- [ ] Select “An extension of my Round 1 idea,” enter Talim Saathi, choose Livelihoods and small business and select the actual state where the team is based.
+- [ ] Select “An extension of my Round 1 idea,” enter Kram Studio, choose Livelihoods and small business and select the actual state where the team is based.
 - [ ] Confirm all three required items are present, read the build instructions to the end and complete the dashboard attestations.
 - [ ] Submit once the items are ready. Drafts remain editable before verification. The dashboard says initial link/deck checks take about a minute; a failed check may return the submission to draft and trigger an email. Correct and resubmit before the deadline if that happens. Once verified, the submission is locked. An existing unsubmitted draft is automatically submitted at the deadline.
 - [ ] Keep required materials public or accessible through the 2 Dec results. Keep the public repository through the conclusion of Round 3 if shortlisted. Keep optional hosting reachable during evaluation. A successful initial check does not prove a later Docker run will work.
@@ -279,14 +279,14 @@ Fill these fields from the final submission and keep the evidence until the eval
 
 | Item | Enter before sign-off |
 |---|---|
-| Public GitHub repository and tested commit | [Published source revision f58087c](https://github.com/Immortal-CyberGuy/talim_sathi/commit/f58087c709d090fffd2b6d387d6872532b9020f4) and [successful Docker check](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367). |
-| Clean-clone date, operating system, browser, command and mapped URL | 29 Nov 2026, clean GitHub-hosted Ubuntu runner, docker compose up --build --detach --wait. The workflow fetched the learner home and bundled audio on http://localhost:3000/. Local Windows browser checks are recorded in [validation](docs/validation.md). [Linux evidence](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367) |
+| Public GitHub repository and tested commit | [Public source](https://github.com/Immortal-CyberGuy/talim_sathi) · [Latest reviewer startup runs on main](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml?query=branch%3Amain). Each run identifies the source commit it tested. |
+| Clean-clone date, operating system, browser, command and mapped URL | 30 Nov 2026. Clean GitHub-hosted Ubuntu runner used docker compose up --build --detach --wait without a .env file or secret. Host port 3000 maps to 8000. The run checks the Kram Studio page, models, bundled media, keyless import and the API test suite. [Startup evidence](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46375593798) |
 | Actual microphone languages tested and observed results | Synthesized EN and HI fixtures; English recovery commands passed. Hindi decoding was inconsistent. Native Chromium file-backed mic passed. A human speaker in the workshop remains untested. See server/SPEECH_TESTS.md. |
 | Confirmed recovery and correction test results | 10/10 tab-reopen checks, true decoder recovery 4/5 and repeat with 0 page errors. See evidence/voice-recovery.json and tests/BROWSER-RESULTS.md. |
-| YouTube URL, visibility and exact duration | Local file [demo](release/Talim-Saathi-Demo.mp4), 51.669 s, H.264/AAC. YouTube upload and signed-out visibility check pending. |
-| PDF filename, number of pages, size and text extraction check | [Talim-Saathi-Pitch.pdf](release/Talim-Saathi-Pitch.pdf), 7 pages, 78,819 bytes. Selectable text extracted and release claims checked. Portal upload pending. |
-| Optional live URL and last successful check | Local preview http://127.0.0.1:3000/ tested. Public hosting is optional and has not been configured. |
-| Team-base state, submission time and dashboard verification | Pending |
+| YouTube URL, visibility and exact duration | [Kram Studio demo MP4](release/Kram-Studio-Demo.mp4), 2:14, H.264 with English narration and open captions. YouTube upload and signed-out link check pending. |
+| PDF filename, number of pages, size and text extraction check | [Kram-Studio-Pitch.pdf](release/Kram-Studio-Pitch.pdf), 10 pages, 468,724 bytes. All ten pages contain selectable text. [Editable PowerPoint](release/Kram-Studio-Pitch.pptx). Portal upload pending. |
+| Optional live URL and last successful check | [Public Kram Studio on Vercel](https://kram-studio.vercel.app/), checked anonymously on 30 Nov 2026. Text practice and English transcript import run without credentials. Recorded lessons transfer between devices as files on this host. The Docker build includes durable learner links. |
+| Team-base state, submission time and dashboard verification | Lead enters their actual team-base state, the YouTube URL and the PDF before the one-time dashboard submission. Portal submission pending. |
 | First-user pilot, measured impact and adoption | Proposed; record evidence only after testing |
 
 [Participant dashboard](https://hackos.scaler.com/wispr/dashboard.html) · [Hackathon scope and current status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md)

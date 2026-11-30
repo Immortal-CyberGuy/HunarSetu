@@ -53,4 +53,15 @@ const hindi = {
   legacy:'नया पाठ शुरू करने से पहले मौजूदा चरण का बदलाव सहेजें या हटाएँ।',temporary:'पाठ प्रकाशित करने के लिए ब्राउज़र संग्रहण चालू करें।',newTitle:'रिकॉर्ड किया पाठ',
   captureErr:'ऑडियो सहेजने से पहले रिकॉर्डिंग रुक गई। फिर कोशिश करें या फ़ाइल चुनें।',capturePrivacy:'रिकॉर्डिंग पूरी करने या फ़ाइल चुनने पर इस ऐप का सर्वर ऑडियो संसाधित करेगा।',
 };
-export const takeText = (language) => language === 'hi' ? hindi : english;
+export function takeText(language, maxSeconds = 180) {
+  const copy = language === 'hi' ? hindi : english;
+  if (maxSeconds !== 120) return copy;
+  return {...copy, limit:language === 'hi'
+    ? 'इस डेमो में हर रिकॉर्डिंग 2 मिनट तक हो सकती है। आपकी टीम आपकी अपनी आवाज़ सुनेगी।'
+    : 'Record up to 2 minutes per lesson on this public demo. Your teammate hears your own voice.',
+    langHint:language === 'hi'
+      ? 'यह डेमो आपकी आवाज़ में ठहराव से चरण बनाता है। समीक्षा के दौरान आप किसी भी भाषा में निर्देश लिख सकते हैं।'
+      : 'This demo uses pauses in your recording to suggest steps. Add wording in any language during review.',
+    duration:language === 'hi' ? '0.3 सेकंड से 2 मिनट तक की रिकॉर्डिंग चुनें।'
+      : 'Choose a recording between 0.3 seconds and 2 minutes for this public demo.'};
+}

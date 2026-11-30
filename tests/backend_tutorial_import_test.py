@@ -59,6 +59,14 @@ class TutorialImportTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(HTTPException):
             imp.parse_cues("0:12 Step one.\n0:05 Too early.")
 
+    async def test_keyless_packing_instructions_keep_source_times(self):
+        text = "0:01 Line of sight matters.\n0:04 Line the box with paper.\n0:12 Wrap the folded garment."
+        status, lesson = await self.post(self.make(key=""), {"transcript": text, "language": "en"})
+        self.assertEqual(status, 200, lesson)
+        self.assertEqual([(step["transcript"], step["sourceEvidence"]["start"]) for step in lesson["groups"]],
+                         [("Line the box with paper.", 4), ("Wrap the folded garment.", 12)])
+        self.provider.assert_not_called()
+
     async def test_public_video_is_sent_as_media_and_returns_provenance(self):
         status,result=await self.post(self.make(),{"url":"https://youtu.be/gZQI1Z_viNg","language":"en"})
         self.assertEqual(status,200,result)

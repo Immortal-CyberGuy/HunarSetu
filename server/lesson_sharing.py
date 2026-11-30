@@ -4,6 +4,7 @@ import base64
 import binascii
 import hashlib
 import json
+import os
 import re
 import secrets
 import sqlite3
@@ -129,6 +130,12 @@ class LessonStore:
 
 def lesson_router(directory):
     router = APIRouter()
+    if os.getenv("KRAM_FILE_SHARING_ONLY") == "1":
+        @router.post("/api/lessons")
+        @router.get("/api/lessons/{lesson_id}")
+        async def share_by_file():
+            raise HTTPException(503, "Use Workshop to download or import a lesson package on this host.")
+        return router
     publish_slots = asyncio.Semaphore(2)
     store = LessonStore(directory)
 
