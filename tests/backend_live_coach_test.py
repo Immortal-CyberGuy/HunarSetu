@@ -22,7 +22,7 @@ class LiveTests(unittest.IsolatedAsyncioTestCase):
         self.root = Path(temporary.name)
         self.addCleanup(temporary.cleanup)
         env = patch.dict(os.environ, {"GEMINI_API_KEY": "", "GOOGLE_API_KEY": "", "GEMINI_API_KEY_2": "", "GEMINI_API_KEY_3": "",
-                                      "KRAM_GEMINI_LIVE_MODEL": ""})
+                                      "HUNARSETU_GEMINI_LIVE_MODEL": "", "KRAM_GEMINI_LIVE_MODEL": ""})
         env.start()
         self.addCleanup(env.stop)
         self.issue = Mock(return_value={"token": "auth_tokens/test-credential", "model": "models/gemini-test", "socket": live.LIVE_SOCKET})

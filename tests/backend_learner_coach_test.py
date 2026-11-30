@@ -29,8 +29,8 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
         self.addCleanup(self.tmp.cleanup)
         self.directory = Path(self.tmp.name)
         self.env = patch.dict(os.environ, {"GEMINI_API_KEY":"", "GOOGLE_API_KEY":"", "GEMINI_API_KEY_2":"",
-                                          "GEMINI_API_KEY_3":"", "TALIM_GEMINI_MODEL":"",
-                                          "TALIM_LESSON_DIR":str(self.directory / ".lesson-data")})
+                                          "GEMINI_API_KEY_3":"", "HUNARSETU_GEMINI_MODEL":"", "TALIM_GEMINI_MODEL":"",
+                                          "HUNARSETU_LESSON_DIR":str(self.directory / ".lesson-data")})
         self.env.start()
         self.addCleanup(self.env.stop)
         self.context = dict(title="Border", instruction="Tie three cream knots.", selected=3, total=6,
@@ -62,6 +62,8 @@ class LearnerCoachTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(coach.config(self.directory),("fake-file-key","gemini-test"))
         with patch.dict(os.environ,{"GOOGLE_API_KEY":"fake-env-key"}):
             self.assertEqual(coach.config(self.directory),("fake-env-key","gemini-test"))
+        with patch.dict(os.environ,{"HUNARSETU_GEMINI_MODEL":"gemini-new","TALIM_GEMINI_MODEL":"gemini-old"}):
+            self.assertEqual(coach.config(self.directory),("fake-file-key","gemini-new"))
         self.provider.assert_not_called()
 
     async def test_credential_slots_rotate_between_turns_translations_and_speech(self):

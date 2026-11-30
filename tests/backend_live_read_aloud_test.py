@@ -72,7 +72,7 @@ class ReadAloudTests(unittest.IsolatedAsyncioTestCase):
             (root/"web/assets/lessons").mkdir(parents=True)
             (root/"web/assets/lessons/catalog.json").write_text(json.dumps({"sample-v1":{"hi":[self.script]}}),encoding="utf8")
             env = {"GEMINI_API_KEY":"test-first","GEMINI_API_KEY_2":"test-second","GEMINI_API_KEY_3":"","GOOGLE_API_KEY":"",
-                   "KRAM_GEMINI_LIVE_MODEL":"gemini-test-live","TALIM_LESSON_DIR":str(root/'cache')}
+                   "HUNARSETU_GEMINI_LIVE_MODEL":"gemini-test-live","HUNARSETU_LESSON_DIR":str(root/'cache')}
             wav = read_aloud.checked_wave(self.script,self.script,self.pcm)
             reader=Mock(return_value=wav)
             with patch.dict(os.environ,env), patch.object(coach,"google_json",side_effect=coach.quota_error(300)) as conventional:
