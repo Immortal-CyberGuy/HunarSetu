@@ -13,7 +13,7 @@ from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
 from pptx.enum.chart import XL_CHART_TYPE, XL_DATA_LABEL_POSITION
-from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.shapes import MSO_SHAPE, MSO_CONNECTOR
 from pptx.enum.text import MSO_ANCHOR, MSO_AUTO_SIZE, PP_ALIGN
 from pptx.util import Pt
 from reportlab.lib.colors import HexColor
@@ -30,9 +30,10 @@ SOURCE = ("https://mospi.gov.in/uploads/publications_reports/"
           "publications_reports1778063953577_942565ce-f832-4fc4-aa99-90b0b2a5a6e1_ASUSE_2025_Full_Report.pdf#page=44")
 LESSON = "https://hunarsetu-studio.vercel.app/?course=paper-dart"
 W, H = 960, 540
-PAPER, WHITE = "FAF8F2", "FFFFFF"
-INK, QUIET, GREEN = "172F29", "435B53", "1F5043"
-COPPER, RULE, MINT, SAND = "8F4328", "B9C9BD", "E6EFE7", "F4EADB"
+PAPER, WHITE = "FAF7EE", "FFFFFF"
+INK, QUIET, GREEN = "232E2E", "4C5B56", "173D3D"
+COPPER, RULE, MINT, SAND = "964724", "C9CBB9", "E8EEDD", "EFE0CC"
+LIME = "D6E9AF"
 # ASUSE Statement 2 reports its survey estimates in hundreds of establishments.
 TRADE_HIRED = 39_887
 TRADE_OWN_ACCOUNT = 202_268
@@ -87,7 +88,10 @@ class Deck:
         bg.fore_color.rgb = RGBColor.from_string(PAPER)
         self.pdf.setFillColor(HexColor("#" + PAPER))
         self.pdf.rect(0, 0, W, H, stroke=0, fill=1)
-        self.text(36, 23, W - 72, title, size, "title", center=True,
+        self.line(47, 18, 455, 18, RULE, .75)
+        self.icon("voice", 472, 9, 16, COPPER)
+        self.line(505, 18, 913, 18, RULE, .75)
+        self.text(36, 32, W - 72, title, size, "title", center=True,
                   box=self.slide.shapes.title)
 
     def rect(self, x, y, w, h, color):
@@ -152,9 +156,13 @@ class Deck:
                 self.pdf.linkURL(link, (start, baseline - 3, start + width, baseline + size), thickness=0)
         return y + height
 
-    def photo(self, name, alt, x, y, w, h, bg=MINT, contain=False):
+    def photo(self, name, alt, x, y, w, h, bg=MINT, contain=False, crop=None):
         with Image.open(ART / name) as original:
             rgba = original.convert("RGBA")
+            if crop:
+                iw, ih = rgba.size
+                a, b, c, e = crop
+                rgba = rgba.crop((round(iw*a), round(ih*b), round(iw*c), round(ih*e)))
             canvas = Image.new("RGBA", rgba.size, "#" + bg)
             canvas.alpha_composite(rgba)
         target = (round(w * 2), round(h * 2))
@@ -169,6 +177,57 @@ class Deck:
         shape._element.nvPicPr.cNvPr.set("descr", alt)
         buf.seek(0)
         self.pdf.drawImage(ImageReader(buf), x, H - y - h, w, h)
+
+    def line(self, x1, y1, x2, y2, color, weight=1):
+        connector = self.slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT,
+            Pt(x1), Pt(y1), Pt(x2), Pt(y2))
+        connector.line.color.rgb = RGBColor.from_string(color)
+        connector.line.width = Pt(weight)
+        self.pdf.setStrokeColor(HexColor("#" + color))
+        self.pdf.setLineWidth(weight)
+        self.pdf.line(x1, H - y1, x2, H - y2)
+
+    def dot(self, x, y, radius, fill, outline=None, weight=1):
+        box = self.slide.shapes.add_shape(MSO_SHAPE.OVAL, Pt(x-radius), Pt(y-radius),
+                                          Pt(radius*2), Pt(radius*2))
+        box.fill.solid()
+        box.fill.fore_color.rgb = RGBColor.from_string(fill)
+        if outline:
+            box.line.color.rgb = RGBColor.from_string(outline)
+            box.line.width = Pt(weight)
+        else:
+            box.line.fill.background()
+        self.pdf.setFillColor(HexColor("#" + fill))
+        self.pdf.setStrokeColor(HexColor("#" + (outline or fill)))
+        self.pdf.setLineWidth(weight)
+        self.pdf.circle(x, H-y, radius, stroke=int(bool(outline)), fill=1)
+
+    def icon(self, kind, x, y, size=22, color=GREEN):
+        # Optical symbols share a simple 24-point line grid.
+        strokes = {
+            "voice": [[(3,10),(3,14)],[(7,6),(7,18)],[(12,2),(12,22)],[(17,7),(17,17)],[(21,10),(21,14)]],
+            "camera": [[(2,8),(7,8),(9,5),(15,5),(17,8),(22,8),(22,20),(2,20),(2,8)],
+                       [(9,12),(12,10),(15,12),(15,15),(12,17),(9,15),(9,12)]],
+            "video": [[(3,4),(21,4),(21,20),(3,20),(3,4)],[(10,8),(16,12),(10,16),(10,8)]],
+            "store": [[(2,10),(5,4),(19,4),(22,10),(2,10)],[(4,11),(4,21),(20,21),(20,11)],[(9,21),(9,14),(15,14),(15,21)]],
+            "page": [[(5,3),(15,3),(20,8),(20,21),(5,21),(5,3)],[(15,3),(15,8),(20,8)],[(8,12),(16,12)],[(8,16),(15,16)]],
+            "next": [[(3,12),(21,12)],[(15,6),(21,12),(15,18)]],
+            "check": [[(4,12),(9,17),(20,6)]],
+        }
+        for stroke in strokes[kind]:
+            for a, b in zip(stroke, stroke[1:]):
+                self.line(x+a[0]*size/24, y+a[1]*size/24,
+                          x+b[0]*size/24, y+b[1]*size/24, color, size*.075)
+
+    def eyebrow(self, x, y, w, label, color=COPPER):
+        return self.text(x, y, w, label.upper(), 13, "bold", color)
+
+    def screen(self, name, alt, x, y, w, h, section=(0, 0, 1, 1)):
+        """Place a real, cropped in-product capture with a native background frame."""
+        self.rect(x+5, y+6, w, h, "D3D6C5")
+        self.rect(x-1, y-1, w+2, h+2, GREEN)
+        self.photo(ROOT / "evidence" / name, alt, x, y, w, h, crop=section)
+
 
     def fold_diagram(self, x, y, w, h, stage):
         """Draw the same overhead fold geometry in native PowerPoint shapes and in the PDF."""
@@ -276,134 +335,152 @@ class Deck:
 def build():
     d = Deck()
     d.page("HunarSetu", size=59)
-    d.text(75, 107, 810, "Voice-first training for small shops", 25, center=True)
-    d.rect(54, 172, 852, 306, MINT)
-    d.photo("atelier-paper-dart-6.webp", "Paper plane made in the six-step practice lesson.",
-            490, 172, 416, 306, bg=MINT, contain=True)
-    d.text(91, 207, 370, "Teach it once.", 36, "bold", GREEN)
-    d.text(93, 281, 350,
-           "An owner records a routine task. A new worker practises it step by step, in their own language.",
-           23)
-    d.text(55, 489, 850, "Shubham Garg", 16, color=QUIET, center=True)
+    d.text(56, 108, 848, "Voice-first training for small shops", 25, center=True)
+    d.rect(45, 169, 870, 309, GREEN)
+    d.icon("voice", 71, 197, 30, LIME)
+    d.text(72, 250, 340, "Teach it once.", 36, "title", WHITE)
+    d.text(74, 315, 325, "An owner records a routine task. A new worker practises it step by step, in their own language.", 21, color=WHITE)
+    d.screen("learner-home.png", "HunarSetu home screen showing the owner training a shop helper.",
+             440, 214, 446, 216, (0, 0, 1, .69))
+    d.text(56, 493, 848, "Shubham Garg", 15, color=QUIET, center=True)
 
     d.page("The Problem")
-    d.photo("packing-counter.webp", "A garment-shop owner demonstrates packing at the counter.",
-            52, 118, 389, 362)
-    d.text(482, 128, 422, "A customer interrupts a packing lesson.", 28, "bold", GREEN)
-    d.text(482, 232, 407, "The owner has shown a new helper how to fold a shirt and wrap the order. Both have their hands full.", 20)
-    d.rect(482, 345, 406, 1.4, RULE)
-    d.text(482, 369, 409, "When they return, the helper remembers hearing the next instruction. Which step did they finish? The owner may have to demonstrate it again.", 19, color=QUIET)
+    d.rect(51, 119, 396, 360, SAND)
+    d.photo("packing-counter.webp", "An owner and a new helper folding garments at the shop counter.",
+            45, 111, 396, 360)
+    d.eyebrow(479, 129, 417, "At a garment counter")
+    d.text(478, 169, 425, "A customer interrupts a packing lesson.", 31, "title", GREEN)
+    d.text(480, 279, 410, "The owner has shown a new helper how to fold a shirt and wrap an order. Both have their hands full.", 19)
+    d.line(480, 368, 907, 368, RULE)
+    d.text(480, 391, 415, "Back at the counter, the helper remembers hearing the next instruction. Which step did they finish? The owner may have to show it again.", 18, color=QUIET)
 
     d.page("The Solution")
-    d.text(61, 94, 838, "The owner records a task or imports a tutorial, reviews the steps and shares the lesson. The worker can practise hands-free.", 19, center=True)
-    d.text(54, 170, 570, "How to fold a paper plane", 23, "bold", GREEN)
-    d.text(707, 176, 200, "Try the six-step lesson", 15, "bold", COPPER, link=LESSON)
-    folds = ["1   Make the centre crease", "2   Fold in the top corners", "3   Narrow the nose"]
-    for index, caption in enumerate(folds):
-        x = 54 + 292 * index
-        d.fold_diagram(x, 212, 266, 133, index + 1)
-        d.text(x, 356, 268, caption, 17, "bold")
-    d.rect(54, 408, 852, 95, SAND)
-    d.text(74, 425, 157, "At fold two", 20, "bold", COPPER)
-    d.text(242, 422, 638, "The learner shows the fold and asks where the corners should meet. The coach points them to the centre crease. The learner checks the paper and marks the step done.", 17)
+    d.text(58, 102, 844, "Record a task or import a tutorial. Review the steps, share the lesson and let the worker practise hands-free.", 19, center=True)
+    d.eyebrow(51, 168, 530, "How to fold a paper plane")
+    d.text(694, 162, 220, "Try the six-step lesson", 15, "bold", COPPER, link=LESSON)
+    d.rect(47, 203, 866, 166, MINT)
+    labels = ["Make the centre crease", "Fold in the top corners", "Narrow the nose"]
+    for i, label in enumerate(labels):
+        x = 54 + i * 291
+        d.fold_diagram(x+8, 211, 252, 127, i+1)
+        d.text(x+4, 341, 263, label, 16, "bold", GREEN, center=True)
+        if i != 2:
+            d.icon("next", x+261, 269, 21, COPPER)
+    d.line(51, 397, 906, 397, RULE)
+    d.eyebrow(53, 425, 170, "At fold two")
+    d.text(223, 418, 671, "The learner shows the fold and asks where the corners should meet. The coach points them to the centre crease. The learner checks the paper and marks the step done.", 19)
 
     d.page("What Makes HunarSetu Different", size=40)
-    d.text(60, 96, 840, "After an interruption, the coach remembers what the worker confirmed.", 21, center=True)
-    d.rect(54, 157, 852, 161, GREEN)
-    d.text(84, 180, 790, "When the learner asks “Where was I?”", 17, color=WHITE)
-    d.text(84, 221, 790, "“You marked step two complete.\nStep three was the last instruction played.”", 27, "bold", WHITE)
-    d.text(60, 357, 399, "Ask in your own language", 22, "bold", GREEN)
-    d.text(60, 399, 393, "Ask for the same step in Hindi and hear the explanation while both hands stay on the task.", 18)
-    d.rect(482, 359, 1.3, 114, RULE)
-    d.text(512, 357, 388, "Show what is hard to describe", 22, "bold", GREEN)
-    d.text(512, 399, 386, "In live coaching, point the camera at a fold and ask where the edges should line up.", 18)
+    d.text(56, 103, 848, "The coach remembers the last step a worker confirmed.", 22, center=True)
+    d.rect(46, 159, 868, 168, GREEN)
+    d.icon("voice", 72, 187, 29, LIME)
+    d.eyebrow(123, 190, 749, "When the learner asks “Where was I?”", LIME)
+    d.text(122, 232, 751, "“You marked step two complete.\nStep three was the last instruction played.”", 25, "title", WHITE)
+    d.icon("voice", 51, 370, 23)
+    d.text(88, 366, 361, "Ask in your own language", 20, "bold", GREEN)
+    d.text(88, 409, 351, "Hear the current step explained in Hindi while both hands stay on the task.", 18)
+    d.line(474, 359, 474, 473, RULE)
+    d.icon("camera", 505, 370, 23)
+    d.text(541, 366, 370, "Show the coach your work", 20, "bold", GREEN)
+    d.text(541, 409, 354, "Point the live camera at a fold and ask where the edges should line up.", 18)
 
     d.page("Who Uses It First")
-    d.text(62, 96, 836, "Start at the packing counter of a garment shop that regularly trains new helpers.", 20, center=True)
-    d.rect(54, 169, 414, 242, MINT)
-    d.rect(486, 169, 420, 242, SAND)
-    d.text(79, 194, 364, "The shop owner", 27, "bold", GREEN)
-    d.text(79, 255, 354, "Records how the shop wants an order packed, reviews each step and shares the lesson with the next helper.", 21)
-    d.text(511, 194, 365, "The new helper", 27, "bold", COPPER)
-    d.text(511, 255, 351, "Works through the lesson at the counter, asks to see or hear a step again, and picks up after serving a customer.", 21)
-    d.text(60, 450, 840, "First routines: fold a garment, wrap an order and check its contents before handover.", 19, "bold", GREEN, center=True)
+    d.text(50, 101, 860, "Garment shops that regularly train new helpers at the packing counter.", 20, center=True)
+    d.line(52, 190, 341, 190, COPPER, 1.5)
+    d.eyebrow(52, 211, 270, "Creates the lesson")
+    d.text(51, 252, 275, "The shop owner", 25, "title", GREEN)
+    d.text(53, 306, 267, "Records how an order should be packed, reviews the steps and shares the lesson with each new helper.", 19)
+    d.screen("studio-mobile.png", "Mobile practice screen for the paper-dart lesson.",
+             401, 160, 156, 323, (0, 0, 1, .96))
+    d.line(619, 190, 909, 190, COPPER, 1.5)
+    d.eyebrow(619, 211, 272, "Practises on shift")
+    d.text(618, 252, 285, "The new helper", 25, "title", GREEN)
+    d.text(620, 306, 271, "Works through the steps, asks for a repeat and picks up where they left off after serving a customer.", 19)
+    d.text(45, 503, 870, "First routines include folding a garment, wrapping an order and checking its contents.", 15, color=QUIET, center=True)
 
     d.page("Market Opportunity")
-    d.text(57, 96, 846, "How many Indian trade businesses regularly hire a worker?", 21, center=True)
-    d.audience_chart(48, 147, 309)
-    d.text(106, 273, 193, "2.42 crore", 24, "bold", center=True)
-    d.text(106, 308, 193, "establishments", 15, color=QUIET, center=True)
-    d.text(388, 149, 512, "39.9 lakh", 41, "bold", COPPER)
-    d.text(390, 211, 505, "About 16.5% of India’s unincorporated trade establishments regularly hired a worker in 2025.", 20)
-    d.text(390, 301, 505, "The other 83.5% were own-account establishments, operating without a regularly hired worker.", 18, color=QUIET)
-    d.rect(390, 378, 505, 1.4, RULE)
-    d.text(390, 398, 505, "The survey covers all trade. The pilot will size our first segment: garment shops in one market that train helpers.", 17)
-    d.text(62, 485, 836, "Source: Ministry of Statistics and Programme Implementation, ASUSE 2025, Statement 2", 14, "bold", COPPER, center=True, link=SOURCE)
+    d.text(51, 101, 858, "How many Indian trade businesses regularly hire a worker?", 20, center=True)
+    d.audience_chart(63, 148, 294)
+    d.text(125, 269, 170, "2.42 crore", 23, "bold", GREEN, center=True)
+    d.text(124, 302, 172, "establishments", 14, color=QUIET, center=True)
+    d.line(399, 166, 399, 447, RULE)
+    d.text(440, 158, 440, "39.9 lakh", 49, "title", COPPER)
+    d.text(444, 235, 443, "About 16.5% of India’s unincorporated trade establishments regularly hired a worker in 2025.", 20)
+    d.text(444, 326, 448, "The other 83.5% operated without a regularly hired worker.", 17, color=QUIET)
+    d.line(444, 388, 900, 388, RULE)
+    d.text(444, 407, 451, "The survey covers all trade. The pilot will size the garment-shop segment in one market.", 16, color=QUIET)
+    d.text(52, 485, 856, "Source: Ministry of Statistics and Programme Implementation, ASUSE 2025, Statement 2", 14, "bold", COPPER, center=True, link=SOURCE)
 
     d.page("Tech Stack & Reliability")
-    d.rect(51, 114, 858, 43, GREEN)
-    d.text(67, 124, 374, "Technology and role", 18, "bold", WHITE)
-    d.text(475, 124, 413, "If cost or availability changes", 18, "bold", WHITE)
-    dependencies = [
-        ("Gemini and Gemini Live",
-         "Speech, translation and live camera feedback.",
-         "Limit live sessions as costs rise. Workers can read saved steps and mark progress by hand."),
-        ("YouTube and Gemini",
-         "Turn a supported video into a lesson with source timestamps when available.",
-         "If video analysis fails, paste English instructions or upload captions to build the steps."),
-        ("Browser recording and storage",
-         "Capture a demonstration and keep lessons and progress on the device.",
-         "Type captions if transcription fails. Export a recorded lesson to move it to another device."),
+    d.rect(47, 116, 866, 42, GREEN)
+    d.eyebrow(66, 129, 238, "Service", WHITE)
+    d.eyebrow(331, 129, 253, "What it enables", WHITE)
+    d.eyebrow(614, 129, 271, "If cost or access changes", WHITE)
+    services = [
+        ("voice", "Gemini and\nGemini Live", "Spoken replies, translation and live camera feedback.", "Limit live sessions as costs rise. Read saved steps and mark progress by hand."),
+        ("video", "YouTube\nand Gemini", "Tutorials become lessons, with source timestamps when available.", "Paste English instructions or upload captions if video analysis fails."),
+        ("page", "Browser recording\nand storage", "Record a demonstration and keep lessons and progress on the device.", "Type missing captions. Export a recorded lesson to move it to another device."),
     ]
-    for i, (name, role, fallback) in enumerate(dependencies):
-        y = 174 + 99 * i
-        d.text(67, y, 372, name, 19, "bold", GREEN)
-        d.text(67, y + 31, 373, role, 17)
-        d.text(475, y + 6, 411, fallback, 17)
-        if i < len(dependencies) - 1:
-            d.rect(51, y + 84, 858, 1.2, RULE)
-    d.text(55, 479, 850, "Deployment: hosted on Vercel. Docker Compose starts the app without API keys.", 16, "bold", GREEN, center=True)
+    for i, (icon, name, role, fallback) in enumerate(services):
+        y = 164 + i * 97
+        if i == 1:
+            d.rect(47, y, 866, 97, MINT)
+        d.icon(icon, 66, y + 26, 24)
+        d.text(104, y + 18, 213, name, 19, "bold", GREEN)
+        d.text(331, y + 12, 254, role, 17)
+        d.text(614, y + 12, 273, fallback, 17)
+        d.line(47, y+97, 913, y+97, RULE)
+    d.text(48, 483, 864, "Hosted on Vercel. Docker Compose starts the app without API keys.", 16, "bold", GREEN, center=True)
 
     d.page("Proposed Business Model")
-    d.rect(54, 133, 353, 317, GREEN)
-    d.text(79, 161, 300, "Who pays?", 19, color=WHITE)
-    d.text(79, 208, 299, "One monthly plan per shop", 33, "bold", WHITE)
-    d.text(79, 340, 293, "The owner pays. Each new helper can use the same lessons.", 19, color=WHITE)
-    d.text(443, 144, 451, "What the subscription covers", 23, "bold", GREEN)
-    d.text(443, 192, 448, "A reusable lesson library plus an allowance for live AI coaching. The allowance links the plan to the cost of voice and camera sessions.", 19)
-    d.rect(443, 317, 448, 1.2, RULE)
-    d.text(443, 339, 448, "How we would test the price", 23, "bold", GREEN)
-    d.text(443, 389, 449, "At the end of the pilot, offer owners who reused a lesson a paid trial. Record who accepts and how much live coaching they used.", 19)
+    d.rect(53, 134, 352, 339, SAND)
+    d.rect(46, 127, 352, 339, GREEN)
+    d.icon("store", 73, 154, 31, LIME)
+    d.eyebrow(74, 213, 296, "The shop owner pays", LIME)
+    d.text(72, 248, 294, "One monthly\nplan per shop", 30, "title", WHITE)
+    d.line(75, 362, 368, 362, "718F7E")
+    d.text(75, 385, 290, "Every new helper can use the same lessons.", 18, color=WHITE)
+    d.eyebrow(446, 141, 432, "What the plan includes")
+    d.text(444, 175, 460, "Reusable lessons and live coaching", 24, "title", GREEN)
+    d.text(446, 247, 451, "An allowance for voice and camera sessions links usage to the cost of providing live help.", 18)
+    d.line(446, 323, 907, 323, RULE)
+    d.eyebrow(446, 346, 432, "How we would test the price")
+    d.text(444, 379, 457, "Offer a paid pilot extension", 23, "title", GREEN)
+    d.text(446, 427, 451, "Ask owners who reused a lesson. Track who accepts and how much live coaching they use.", 18)
 
     d.page("Go-to-Market & Growth")
-    d.text(58, 99, 844, "Recruit in one garment market, where owners can introduce us to nearby shops.", 21, center=True)
+    d.text(54, 103, 852, "Start in one garment market and grow through the owners who use HunarSetu again.", 20, center=True)
     stages = [
-        ("Recruit five shops", "Visit owners at the counter. Ask each to choose one task they repeatedly teach and help them record it."),
-        ("Test on shift", "Invite two helpers per shop. Pause the task once, then observe where each helper resumes."),
-        ("Grow by referral", "Ask owners who use the lesson again to introduce a neighbouring shop. Share the pilot findings with the local traders’ association."),
+        ("store", "Recruit five shops", "Visit owners at the counter. Help each record one task they repeatedly teach."),
+        ("voice", "Test on shift", "Invite two helpers per shop. Pause the task once and observe where each helper resumes."),
+        ("next", "Grow by referral", "Ask returning owners to introduce a neighbour. Bring the findings to their traders’ association."),
     ]
-    for i, (label, description) in enumerate(stages):
-        x = 54 + 292 * i
-        d.rect(x, 179, 268, 3, COPPER if i == 0 else GREEN)
-        d.text(x, 208, 267, label, 22, "bold", GREEN)
-        d.text(x, 263, 259, description, 18)
-    d.rect(54, 423, 852, 68, MINT)
-    d.text(72, 442, 816, "Keep onboarding simple: one owner, one real task, two first-time learners.", 19, "bold", GREEN, center=True)
+    d.line(78, 214, 678, 214, RULE, 2)
+    for i, (kind, label, description) in enumerate(stages):
+        x = 50 + 295*i
+        d.dot(x+28, 214, 27, GREEN if i < 2 else COPPER)
+        d.icon(kind, x+14, 200, 28, WHITE)
+        d.text(x, 270, 273, label, 22, "title", GREEN)
+        d.text(x+2, 321, 257, description, 18)
+    d.rect(46, 445, 868, 54, MINT)
+    d.text(62, 461, 836, "One owner records one real task for two first-time learners.", 17, "bold", GREEN, center=True)
 
     d.page("How We’ll Know It Works")
-    d.text(56, 94, 848, "Pilot targets for the first five shops and ten helpers", 20, center=True)
-    metrics = [
-        (54, MINT, GREEN, "8 of 10", "helpers resume at the correct step",
-         "After the planned pause, compare the helper’s first action with the next unfinished step."),
-        (487, SAND, COPPER, "3 of 5", "owners record a second lesson",
-         "Count owners who choose a different shop task and record another lesson during the pilot."),
+    d.text(50, 103, 860, "Pilot targets for the first five shops and ten helpers.", 20, center=True)
+    d.line(479, 168, 479, 446, RULE)
+    goals = [
+        (55, "Worker recovery", "8 of 10", 8, 10, "helpers resume at the correct step", "After a planned pause, compare the helper’s first action with the next unfinished step.", GREEN),
+        (518, "Owner adoption", "3 of 5", 3, 5, "owners record a second lesson", "Count owners who choose another shop task and record it during the pilot.", COPPER),
     ]
-    for x, fill, accent, value, goal, measure in metrics:
-        d.rect(x, 158, 419, 292, fill)
-        d.text(x + 25, 178, 369, value, 50, "bold", accent)
-        d.text(x + 25, 260, 367, goal, 23, "bold")
-        d.text(x + 25, 345, 361, measure, 18)
-    d.text(57, 478, 846, "Use both results to decide whether to recruit the next group of shops.", 17, color=QUIET, center=True)
+    for x, small, value, target, total, label, measure, accent in goals:
+        d.eyebrow(x, 176, 380, small, accent)
+        d.text(x-2, 210, 390, value, 48, "title", accent)
+        for j in range(total):
+            d.dot(x+7+23*j, 291, 6, accent if j < target else PAPER, accent, 1.3)
+        d.text(x, 321, 375, label, 22, "bold")
+        d.text(x, 395, 374, measure, 17, color=QUIET)
+    d.rect(46, 474, 868, 36, GREEN)
+    d.text(56, 481, 848, "Use both results to decide whether to recruit the next group of shops.", 15, "bold", WHITE, center=True)
     d.finish()
 
 

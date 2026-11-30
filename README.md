@@ -4,7 +4,7 @@ HunarSetu helps a small shop or workshop teach a new teammate a hands-on task. A
 
 ## Round 2 submission
 
-[Try the public demo](https://hunarsetu-studio.vercel.app/) · [Pitch deck for submission (PDF)](release/HunarSetu-Pitch.pdf) · [Editable PowerPoint](release/HunarSetu-Pitch.pptx) · [Demo video for YouTube (MP4)](release/HunarSetu-Demo.mp4)
+[Try the public demo](https://hunarsetu-studio.vercel.app/) · [Pitch deck for submission (PDF)](release/HunarSetu-Pitch.pdf) · [Editable PowerPoint](release/HunarSetu-Pitch.pptx) · [Demo video for YouTube (MP4)](release/HunarSetu-Demo.mp4) · [Timed walkthrough script](release/HunarSetu-Demo-Script.md)
 
 To try the public link without an account, open **Browse lessons → Fold a paper dart → Read & type**. Fold an A4 sheet lengthways, reopen it and mark the first step complete. Return in the same browser to pick up with the two top corners. To create a lesson, open **Learn from YouTube**, choose the transcript option, paste a few English instructions, review the steps and save. The [reviewer guide](docs/reviewer.md) also covers the full Docker build.
 
