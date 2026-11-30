@@ -5,8 +5,8 @@
 | Version and date | 1.0 · 27 November 2026 · Round 2 planning baseline |
 | Product owner, engineering, QA and release | Shubham Garg, solo builder for Team CodeBlooded |
 | Decision | Extend the Round 1 idea under Inclusive education. Deliver a working voice-first prototype by 30 November. |
-| Parent | [Project tracker and submission checklist](./02%20-%20Product%20Specification%20and%20Submission%20Checklist.md). Update live task status, blockers, evidence and submission links there. |
-| Context | [Hackathon scope and current status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md). The signed-in dashboard governs submission details. |
+| Parent | [Project tracker and submission checklist](submission-tracker.md). Update live task status, blockers, evidence and submission links there. |
+| Context | [Hackathon scope and current status](hackathon-scope.md). The signed-in dashboard governs submission details. |
 | Document boundary | This PRD defines intended behavior and acceptance criteria. Package versions, test results, user feedback and release URLs become evidence when recorded against a tested commit. |
 
 ## 1. Product decision and measures of success

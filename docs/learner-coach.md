@@ -4,7 +4,7 @@ Open the learner studio, choose a reply language, and enable the Google voice co
 
 ## Paper-dart photo handling
 
-The paper-dart lesson offers a visual check at its second step. The learner explicitly opens the camera and chooses one still to send after seeing the preview. The server validates and decodes the JPEG, removes its metadata, resizes it and sends it to Gemini with four fixed instructor diagrams. Those diagrams show one folded corner, two folded corners, an obstructed view and a later folding stage. The server checks Gemini’s structured observations before it selects approved advice in the learner’s language. Talim keeps the photo in memory during that request. A picture cannot mark a lesson step complete. Outside step two, learners can view illustrated examples. [Test record](../PAPER_DART_IMPLEMENTATION.md)
+The paper-dart lesson offers a visual check at its second step. The learner explicitly opens the camera and chooses one still to send after seeing the preview. The server validates and decodes the JPEG, removes its metadata, resizes it and sends it to Gemini with four fixed instructor diagrams. Those diagrams show one folded corner, two folded corners, an obstructed view and a later folding stage. The server checks Gemini’s structured observations before it selects approved advice in the learner’s language. HunarSetu holds the photo in memory for that request. A picture cannot mark a lesson step complete. Outside step two, learners can view illustrated examples. [Test record](project/paper-dart.md)
 
 ## Server setup
 

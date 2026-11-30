@@ -1,4 +1,10 @@
-# Try HunarSetu from a clean checkout
+# Review HunarSetu
+
+HunarSetu helps shop owners turn a routine into a lesson that a new worker can follow at the counter. A learner can read each step, ask the coach a question or show their work on camera.
+
+[Open the live app](https://hunarsetu-studio.vercel.app/) · [Pitch deck (PDF)](../release/HunarSetu-Pitch.pdf) · [Recorded demo (MP4)](../release/HunarSetu-Demo.mp4) · [Walkthrough script](../release/HunarSetu-Demo-Script.md)
+
+## Start a clean checkout
 
 From the repository root, run:
 
@@ -6,18 +12,31 @@ From the repository root, run:
 docker compose up --build
 ```
 
-Open **[HunarSetu on port 3000](http://localhost:3000/)**. The first build downloads the speech models, so allow time and an internet connection. Compose maps host TCP port 3000 to the app on port 8000 inside the container. The first screen reads **Teach a new teammate how your shop works.** You can leave the optional credentials in [.env.example](../.env.example) blank and start with no `.env` file.
+Open the [local app on port 3000](http://localhost:3000/). The home screen reads **Teach a new teammate how your shop works.** Compose publishes container port 8000 on host port 3000. A clean checkout starts without a `.env` file or keys. Allow internet access for the initial build to fetch dependencies and speech models.
 
-## Two minutes with no account or keys
+## Three things to try without keys
 
-1. Choose **Browse lessons → Fold a paper dart → Read & type**. Make the centre crease and mark step one complete. Refresh and reopen the lesson in this browser. The saved checkpoint takes you back to folding the two top corners. Reading in text mode does not log a spoken instruction.
-2. Open **Learn from YouTube** from Home. Choose the transcript option and paste two timestamped lines such as `0:04 Line the box with paper.` and `0:12 Wrap the folded garment.` on separate lines. Generate the steps, inspect them, save the lesson and open it from the library. A public YouTube link on its own requires a configured Google service.
-3. To try the owner flow in the Docker build, choose **Record a lesson** on Home and use the included sample. Review the proposed step boundaries and captions before publishing. In **Workshop**, select the published lesson to create a learner link. A second device needs a reachable host to open that link.
+| Try | What to do | What to look for |
+| --- | --- | --- |
+| Resume a paper plane | Open **Browse lessons → Fold a paper dart → Read & type**. Make the centre crease, mark the step complete, then refresh and reopen the lesson in the same browser. | Practice resumes with the two top corners. The learner’s confirmation is saved between sessions. |
+| Make a lesson from text | Open **Learn from YouTube → Use a transcript**. Choose English and paste the two lines below. Click **Find the steps → Save to my lessons → View my lessons**. | The review shows two instructions with their source times. The saved lesson opens from the library. |
+| Hear the prerecorded Talim example | Open **Record a lesson → Try an English sample recording**. In **Border practice**, play **Full recording**, then **Play step**. Review the cuts and choose **Publish lesson**. | Hear “First, tie two red knots” in the bundled sample. The owner can replay a single call and the published lesson is available to learners in the same browser. |
 
-## With a server-side Google key
+```text
+0:04 Fold the sheet in half.
+0:12 Press the crease flat.
+```
 
-Select a language in **Language & voice**. Open a lesson, choose **Talk with the coach**, consent to using the microphone and start voice practice. In the paper-plane lesson, mark the centre crease complete, hear the instruction about the top corners, and pause. Reopen the lesson and ask “Where was I?” The reply distinguishes the first step marked complete from the second instruction actually played. **Show my work** opens a separate camera and microphone setup. Ending a session releases the devices.
+## Try voice, camera and a public tutorial
 
-## Startup evidence
+The hosted app has a server-side Gemini integration. For these features in a local build, copy [.env.example](../.env.example) to `.env`, set `GEMINI_API_KEY`, and run `docker compose up -d`. Model access and provider quota affect availability.
 
-The [reviewer startup workflow](../.github/workflows/verify.yml) builds from a GitHub-hosted Ubuntu checkout and starts the app without a secret. It checks the page at port 3000, speech-model readiness, bundled audio, source-linked transcript import, and container tests including recognition with networking disabled.
+- **Talk with the coach.** In the paper-plane lesson, start voice practice and enable the microphone. Mark the first fold complete, hear the next instruction, then ask “Where was I?” The reply distinguishes the step you confirmed from the one you last heard.
+- **Show my work.** At the second paper fold, choose **Show my work**, enable the camera and microphone, then **Connect to live coach**. Show the corners and ask which should meet the centre crease. End the session to release the devices. Use HTTPS or localhost for browser device access.
+- **Learn from YouTube.** Paste the [four-in-hand necktie tutorial](https://www.youtube.com/watch?v=GkjAuVW7eds), choose **Find the steps**, review the wording, and save it to your lessons. The transcript exercise above also works when video analysis is unavailable.
+
+## Sharing and startup evidence
+
+The Vercel deployment transfers recorded lessons between devices through Workshop export and import. Docker also offers published learner links backed by a persistent volume. Reopen the same browser profile and origin to find your local library and checkpoints.
+
+The clean-start workflow builds and runs Compose without secrets, checks HTTP readiness and bundled audio, imports an English transcript, runs backend tests, and exercises bundled speech recognition with container networking disabled. [Latest runs on main](https://github.com/Immortal-CyberGuy/HunarSetu/actions/workflows/verify.yml?query=branch%3Amain) · [Workflow source](../.github/workflows/verify.yml)

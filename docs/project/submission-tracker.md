@@ -4,29 +4,29 @@
 
 **Status:** Local release built and tested. Open the parent tracker below for current release and publication status. Checkboxes are submission evidence gates. Tick one only after recording the result or opening the finished artifact. Sections 1–8 define the product we intend to deliver, section 9 gives the solo work order, and sections 10–12 cover the actual submission. Product targets below are our decisions. The official limits are identified separately.
 
-The [paper-dart implementation and live-check record](PAPER_DART_IMPLEMENTATION.md) tracks the new workshop training demonstration. No change to the event portal has been made.
+The [paper-dart implementation and live-check record](paper-dart.md) tracks the new workshop training demonstration. No change to the event portal has been made.
 
-Earlier API-only learner verification passed 42 JavaScript and 46 backend tests. The production browser AudioWorklet sent synthetic English speech through Gemini and received a Bengali status answer. Real Hindi recognition, Tamil audio generation, per-lesson resume, and mobile Urdu layout were also checked. [Validation and screenshots](docs/validation.md).
+Earlier API-only learner verification passed 42 JavaScript and 46 backend tests. The production browser AudioWorklet sent synthetic English speech through Gemini and received a Bengali status answer. Real Hindi recognition, Tamil audio generation, per-lesson resume, and mobile Urdu layout were also checked. [Validation and screenshots](../validation.md).
 
 ## Parent project tracker
 
-**HunarSetu release.** The current feature and verification record covers Google Live voice and camera, YouTube lesson import, and the redesigned 3D learner studio. Keep the demonstration and submitted deck aligned with these working flows. [Release tracker](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md).
+**HunarSetu release.** The current feature and verification record covers Google Live voice and camera, YouTube lesson import, and the redesigned 3D learner studio. Keep the demonstration and submitted deck aligned with these working flows. [Release tracker](live-coach-and-youtube.md).
 
-**29 November 2026 · Default 3D and Gemini quota handling.** The loom and both lesson studies become interactive on their own screens. The server supports three credential slots, shares cooldowns across them, and reuses public instruction audio after restart. [Voice configuration and limits](docs/learner-coach.md) · [Studio verification](docs/studio-qa.md).
+**29 November 2026 · Default 3D and Gemini quota handling.** The loom and both lesson studies become interactive on their own screens. The server supports three credential slots, shares cooldowns across them, and reuses public instruction audio after restart. [Voice configuration and limits](../learner-coach.md) · [Studio verification](../studio-qa.md).
 
-**29 November 2026 · Readable and audible coach replies.** Practice displays the coach’s reply alongside a playback control. Spoken replies use Gemini Flash-Lite TTS with the existing Google key and can fall back to Flash TTS. [Learner coach behavior](docs/learner-coach.md).
+**29 November 2026 · Readable and audible coach replies.** Practice displays the coach’s reply alongside a playback control. Spoken replies use Gemini Flash-Lite TTS with the existing Google key and can fall back to Flash TTS. [Learner coach behavior](../learner-coach.md).
 
-**29 November 2026 · Conversational learner controls.** The coach distinguishes reporting a finished step, hearing the next instruction and asking to repeat or explain. The learner can answer a clarification in their own words or change the request. Reading ahead preserves unfinished work. [Turn behavior](docs/learner-coach.md).
+**29 November 2026 · Conversational learner controls.** The coach distinguishes reporting a finished step, hearing the next instruction and asking to repeat or explain. The learner can answer a clarification in their own words or change the request. Reading ahead preserves unfinished work. [Turn behavior](../learner-coach.md).
 
 **29 November 2026 · Interactive learner visuals.** The home screen has a rotatable tabletop loom. Each of the six knot calls and four Hindi paper-weaving steps has a matching 3D model and still image. Learners can inspect a step and return to the same place. The studio loads the interactive renderer when a learner opens a model.
 
-**29 November 2026 · Learner studio and multilingual coach.** The learner home now opens the lesson library and practice controls. The two included lessons have independent checkpoints and eleven written languages. Every learner listening turn and spoken instruction uses the Gemini API with learner consent. The studio supports text and buttons when the service cannot speak. [Hindi lesson](http://127.0.0.1:3000/?course=hi-plain-weave) · [Coach setup](docs/learner-coach.md). The existing MP4 and pitch deck predate the learner-first redesign.
+**29 November 2026 · Learner studio and multilingual coach.** The learner home now opens the lesson library and practice controls. The two included lessons have independent checkpoints and eleven written languages. Every learner listening turn and spoken instruction uses the Gemini API with learner consent. The studio supports text and buttons when the service cannot speak. [Hindi lesson](http://127.0.0.1:3000/?course=hi-plain-weave) · [Coach setup](../learner-coach.md). The existing MP4 and pitch deck predate the learner-first redesign.
 
-**28 November 2026 · Teacher recording and conversational practice.** Open [the recorder](http://127.0.0.1:3000/#teacher). One continuous recording or upload becomes up to six editable practice steps. A teacher can publish the original voice and share the reviewed lesson. The learner can make ordinary English and Hindi requests, clarify uncertain completion, and select the listening language during practice. The local pitch PDF reflects this workflow. The existing demo MP4 predates it and needs a new recording before submission. [Release evidence](docs/validation.md).
+**28 November 2026 · Teacher recording and conversational practice.** Open [the recorder](http://127.0.0.1:3000/#teacher). One continuous recording or upload becomes up to six editable practice steps. A teacher can publish the original voice and share the reviewed lesson. The learner can make ordinary English and Hindi requests, clarify uncertain completion, and select the listening language during practice. The local pitch PDF reflects this workflow. The existing demo MP4 predates it and needs a new recording before submission. [Release evidence](../validation.md).
 
-**29 November 2026 · W12 complete.** The code and [project handoff](PROJECT_HANDOFF.md) are public. A clean Linux runner built the app without credentials, opened the learner home and exercised the bundled speech tools. Next are W13, the current YouTube demo, and W14, the dashboard submission. The workshop pilot is still pending. [Verified build](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367)
+**29 November 2026 · W12 complete.** The code and [project handoff](../engineering-handoff.md) are public. A clean Linux runner built the app without credentials, opened the learner home and exercised the bundled speech tools. Next are W13, the current YouTube demo, and W14, the dashboard submission. The workshop pilot is still pending. [Verified build](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367)
 
-[Open the detailed Product Requirements Document](./03%20-%20HunarSetu%20Product%20Requirements%20Document.md) for the approved planning baseline, screens, voice and data contracts, technology choices, acceptance cases, deployment and dependency graph. [Hackathon scope and status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md) holds the event context. This parent owns delivery status, decisions, blockers, evidence and submission links.
+[Open the detailed Product Requirements Document](product-requirements.md) for the approved planning baseline, screens, voice and data contracts, technology choices, acceptance cases, deployment and dependency graph. [Hackathon scope and status](hackathon-scope.md) holds the event context. This parent owns delivery status, decisions, blockers, evidence and submission links.
 
 | ID | Phase / task | Depends on | Status | Evidence or next action |
 |---|---|---|---|---|
@@ -38,8 +38,8 @@ Earlier API-only learner verification passed 42 JavaScript and 46 backend tests.
 | W06 | P2 · Integrate spoken commands | W03, W05 | Verified with recorded speech | evidence/voice-recovery.json and evidence/native-microphone.json; test input was synthesized, original UI/worklet/decoder. |
 | W07 | P3 · Teacher recording and revisions | W02, W04 | Verified | Chromium recorded/previewed fake-device teacher audio, saved a replacement and preserved the prior attempt revision. |
 | W08 | P3 · Languages and accessibility | W06 | Verified with limitations | Hindi/English UI and responses plus keyboard, zoom and 375px layout tested. server/SPEECH_TESTS.md records weaker Hindi recognition. |
-| W09 | P3 · Failure handling | W05, W06, W07 | Verified in targeted cases | Tested denied microphone and storage, writer conflict, failed media, and a quota failure during practice. Explicit temporary continuation preserved the last saved checkpoint. Reopening restored the durable one-confirmed/two-played state. See [release validation](docs/validation.md). |
-| W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | See [release validation](docs/validation.md) for current JavaScript and Python suite counts. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
+| W09 | P3 · Failure handling | W05, W06, W07 | Verified in targeted cases | Tested denied microphone and storage, writer conflict, failed media, and a quota failure during practice. Explicit temporary continuation preserved the last saved checkpoint. Reopening restored the durable one-confirmed/two-played state. See [release validation](../validation.md). |
+| W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | See [release validation](../validation.md) for current JavaScript and Python suite counts. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
 | W11 | P4 · Impact evidence and launch narrative | W01, W06 | Engineering evidence ready; pilot pending | Software recovery proven with recorded input. Real apprentice comparison, physical observation and market adoption remain prospective. |
 | W12 | P5 · Public release candidate | W10 | Complete | Public [source revision](https://github.com/Immortal-CyberGuy/HunarSetu/commit/f58087c709d090fffd2b6d387d6872532b9020f4) and [successful Linux Docker verification](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367). |
 | W13 | P5 · Publish video and export deck | W11, W12 | Local assets verified; YouTube and state pending | The current release files are listed in the final sign-off record below. |
@@ -57,7 +57,7 @@ Earlier API-only learner verification passed 42 JavaScript and 46 backend tests.
 | Phase | Status |
 |---|---|
 | Visual direction and screens | Complete. The five screens share a responsive layout with locally bundled artwork, fonts and icons. Three.js powers the rug and shadcn/ui, Radix and Motion power its separate command guide. |
-| Release validation | Eight accessibility scans, 16 screen and width combinations, bilingual dialog, real 3D input, software fallback, master-to-learner sharing, and progress recovery passed. Native audio stress and hardware limits are recorded in [release validation](docs/validation.md). [Studio evidence and screenshots](docs/studio-qa.md). |
+| Release validation | Eight accessibility scans, 16 screen and width combinations, bilingual dialog, real 3D input, software fallback, master-to-learner sharing, and progress recovery passed. Native audio stress and hardware limits are recorded in [release validation](../validation.md). [Studio evidence and screenshots](../studio-qa.md). |
 
 ## Resume here
 
@@ -70,7 +70,7 @@ Earlier API-only learner verification passed 42 JavaScript and 46 backend tests.
 | P9 · Transfer and aliases | Portable packages retain recorded audio and video. Learner links distribute a saved revision to other browsers. Optional progress remains a file-export choice. | Wider speaker coverage for additional language packs. |
 | P10 · Offline and rollout | Both models loaded locally. Positive/negative audio passed with Python external networking blocked. CI also defines an isolated Linux-container check. | Execute the clean Docker job and run a real workshop pilot. |
 
-**Engineering caveat:** Six synthetic English utterances timed at real-time pace gave median decoder-final latency of 1.96 seconds and a slowest of 5.47 seconds. This excludes playback of the app's response. The two-second response goal remains unverified end to end. [Latency measurements](evidence/decoder-latency.json) · [Resume instructions](docs/handoff.md) · [Release evidence](docs/validation.md)
+**Engineering caveat:** Six synthetic English utterances timed at real-time pace gave median decoder-final latency of 1.96 seconds and a slowest of 5.47 seconds. This excludes playback of the app's response. The two-second response goal remains unverified end to end. [Latency measurements](../../evidence/decoder-latency.json) · [Resume instructions](../handoff.md) · [Release evidence](../validation.md)
 
 ### Master recordings available to learners
 
@@ -237,7 +237,7 @@ Shubham owns all tasks. Another person's clean install is a useful optional chec
 - [x] The root Compose file maps host port 3000 to the learner app. [Startup and response checks](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367) passed.
 - [x] The clean Ubuntu workflow started the app with no .env file and no secrets. It verified the studio, bundled speech-model readiness and keyless transcript import. Google-backed practice and live vision require an optional server credential.
 - [x] The public checkout includes a blank-key .env.example. A pre-publication scan covered tracked history and configured credential values.
-- [x] The [README](README.md) and [two-minute reviewer guide](docs/reviewer.md) cover prerequisites, startup, port, permissions, supported languages, downloads, cloud dependencies and the group-four/group-five checkpoint.
+- [x] The [README](../../README.md) and [two-minute reviewer guide](../reviewer.md) cover prerequisites, startup, port, permissions, supported languages, downloads, cloud dependencies and the group-four/group-five checkpoint.
 
 ### YouTube demonstration
 
@@ -283,10 +283,10 @@ Fill these fields from the final submission and keep the evidence until the eval
 | Clean-clone date, operating system, browser, command and mapped URL | 30 Nov 2026. Clean GitHub-hosted Ubuntu runner used docker compose up --build --detach --wait without a .env file or secret. Host port 3000 maps to 8000. The run checks the HunarSetu page, models, bundled media, keyless import and the API test suite. [Startup evidence](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46375593798) |
 | Actual microphone languages tested and observed results | Synthesized EN and HI fixtures; English recovery commands passed. Hindi decoding was inconsistent. Native Chromium file-backed mic passed. A human speaker in the workshop remains untested. See server/SPEECH_TESTS.md. |
 | Confirmed recovery and correction test results | 10/10 tab-reopen checks, true decoder recovery 4/5 and repeat with 0 page errors. See evidence/voice-recovery.json and tests/BROWSER-RESULTS.md. |
-| YouTube URL, visibility and exact duration | [HunarSetu demo MP4](release/HunarSetu-Demo.mp4), 2:24 (143.812 seconds), H.264 with English narration and open captions. The filmed learner example uses an A4 paper plane. YouTube upload and signed-out link check pending. |
-| PDF filename, number of pages, size and text extraction check | [HunarSetu-Pitch.pdf](release/HunarSetu-Pitch.pdf), ten slides, 399,286 bytes, with selectable text on every page, an editable PowerPoint market chart, the audience source, and the paper-plane lesson link. [Editable PowerPoint](release/HunarSetu-Pitch.pptx). Portal upload pending. |
+| YouTube URL, visibility and exact duration | [HunarSetu demo MP4](../../release/HunarSetu-Demo.mp4), 2:24 (143.812 seconds), H.264 with English narration and open captions. The filmed learner example uses an A4 paper plane. YouTube upload and signed-out link check pending. |
+| PDF filename, number of pages, size and text extraction check | [HunarSetu-Pitch.pdf](../../release/HunarSetu-Pitch.pdf), ten slides, 399,286 bytes, with selectable text on every page, an editable PowerPoint market chart, the audience source, and the paper-plane lesson link. [Editable PowerPoint](../../release/HunarSetu-Pitch.pptx). Portal upload pending. |
 | Optional live URL and last successful check | [Public HunarSetu on Vercel](https://hunarsetu-studio.vercel.app/), checked anonymously on 30 Nov 2026. Text practice and English transcript import run without credentials. Recorded lessons transfer between devices as files on this host. The Docker build includes durable learner links. |
 | Team-base state, submission time and dashboard verification | Lead enters their actual team-base state, the YouTube URL and the PDF before the one-time dashboard submission. Portal submission pending. |
 | First-user pilot, measured impact and adoption | Proposed; record evidence only after testing |
 
-[Participant dashboard](https://hackos.scaler.com/wispr/dashboard.html) · [Hackathon scope and current status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md)
+[Participant dashboard](https://hackos.scaler.com/wispr/dashboard.html) · [Hackathon scope and current status](hackathon-scope.md)

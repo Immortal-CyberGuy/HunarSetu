@@ -32,7 +32,7 @@ Home introduces the coach and shows what it can see, say and remember. Start liv
 
 ## Learner navigation and language
 
-Home presents the selected lesson, YouTube import, Live coaching and links to the recorder, workshop and paper-dart photo check. Lessons has a dedicated URL with filters for all lessons, saved tutorials and work in progress. Opening a card resumes its own checkpoint. The importer’s library action navigates to the saved card. Language & voice has its own page, and every language picker explains which part of the experience it controls. Chrome verified desktop and phone navigation, imported lessons surviving reload, and switching between Hindi, Urdu and English. [Feature guide and setup](README.md)
+Home presents the selected lesson, YouTube import, Live coaching and links to the recorder, workshop and paper-dart photo check. Lessons has a dedicated URL with filters for all lessons, saved tutorials and work in progress. Opening a card resumes its own checkpoint. The importer’s library action navigates to the saved card. Language & voice has its own page, and every language picker explains which part of the experience it controls. Chrome verified desktop and phone navigation, imported lessons surviving reload, and switching between Hindi, Urdu and English. [Feature guide and setup](../../README.md)
 
 ## Live input verification
 
@@ -78,7 +78,7 @@ The release passed 60 JavaScript tests and 70 backend tests. The hosted Linux jo
 - The home and both dialogs passed the automated axe WCAG A/AA checks in Chrome. The responsive studio was inspected at 320, 390 and desktop widths. The media test used synthetic inputs. Manual rehearsal with the presenter's actual phone, microphone and speaker remains open.
 - The shipped English transcript fallback accepts explicit actions. Link-only analysis and live media require a supported Google project with quota. The old single-photo exercise is also available from the paper-dart lesson.
 
-[Clean-checkout Docker and keyless tests on GitHub Actions](https://github.com/Immortal-CyberGuy/HunarSetu/actions/workflows/verify.yml?query=branch%3Amain) · [Setup and browser test instructions](PROJECT_HANDOFF.md).
+[Clean-checkout Docker and keyless tests on GitHub Actions](https://github.com/Immortal-CyberGuy/HunarSetu/actions/workflows/verify.yml?query=branch%3Amain) · [Setup and browser test instructions](../engineering-handoff.md).
 
 The following sections preserve the approved design and its original baseline. The table above tracks the implementation.
 
