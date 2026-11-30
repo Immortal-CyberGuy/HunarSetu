@@ -120,12 +120,14 @@ async function main(){
   const loadedImages=await page.locator('.studio-main img').evaluateAll(images=>Promise.all(images.map(async img=>{await img.decode();return img.naturalWidth>0;})));
   assert.ok(loadedImages.length>=2 && loadedImages.every(Boolean));
   assert.equal(await page.locator('#nav a[href="#teacher"],#nav a[href*="workshop"]').count(),0);
+  await readable(page,'Desktop home');await shot(page,'desktop');await audit(page,'desktop home');
   const homeLoom=page.locator('[data-exhibit-key="home-loom"]');
+  await homeLoom.scrollIntoViewIfNeeded();
   await renderedScene(homeLoom);
   assert.equal(await page.locator('[data-loom-toggle]').count(),0);
   assert.equal(await page.getByRole('button',{name:/view in 3d|close 3d/i}).count(),0);
   assert.ok(await homeLoom.evaluate(stage=>stage.tabIndex===0 && stage!==document.activeElement),'Automatic mounting must preserve the learner’s keyboard focus.');
-  console.log('Artwork, guide and fonts ready.');await readable(page,'Desktop home');await shot(page,'desktop');await audit(page,'desktop home');
+  console.log('Artwork, guide and fonts ready.');
   await guide.focus();await page.keyboard.press('Enter');
   const dialog=page.getByRole('dialog');await dialog.waitFor();await audit(page,'command dialog');
   await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(n=>n.contains(document.activeElement)));
@@ -219,6 +221,13 @@ async function main(){
   await nav('home').click();
   await page.locator('[data-action=manual-start]').click();
   await page.locator('#confirmed').waitFor();
+  const practicePreferences=page.locator('#practice-preferences');
+  const preferencesToggle=practicePreferences.locator('summary');
+  assert.equal(await practicePreferences.evaluate(el=>el.open),false);
+  await preferencesToggle.focus();await page.keyboard.press('Enter');
+  assert.ok(await practicePreferences.locator('#coach-language').isVisible());
+  await preferencesToggle.press('Enter');
+  assert.equal(await practicePreferences.evaluate(el=>el.open),false);
   const readStep=number=>page.waitForFunction(number=>{
     const marker=document.querySelector('.group-index')?.textContent||'';
     return marker.includes(number+' /') && document.querySelector('[data-action=done]')?.disabled===false;

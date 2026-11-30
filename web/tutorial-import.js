@@ -1,5 +1,4 @@
 import {importStageLabels} from './studio-workspace-copy.js';
-import {icon} from './studio-view.js';
 import {languagePicker} from './studio-language.js';
 import {importCopy} from './tutorial-import-copy.js';
 import {quotaMessage, serviceError} from './coach-service.js';
@@ -91,7 +90,7 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
   dialog.id='tutorial-import-dialog';dialog.className='tutorial-import';dialog.lang=loc;dialog.dir=loc==='ur'?'rtl':'ltr';dialog.setAttribute('aria-labelledby','tutorial-heading');
   const initialLessonLanguage=initialLanguage?languageCode(initialLanguage):loc;
   const stages=importStageLabels(loc).map((label,i)=>'<li data-import-stage="'+i+'"'+(i===0?' aria-current="step"':'')+'>'+escape(label)+'</li>').join('');
-  dialog.innerHTML='<div class="tutorial-top"><span class="tutorial-emblem" aria-hidden="true">'+icon('video')+'</span><h2 id="tutorial-heading">'+escape(L[0])+'</h2><button aria-label="'+escape(c.close)+'" data-tutorial="close" class="tutorial-close" type="button">×</button></div>'+
+  dialog.innerHTML='<div class="tutorial-top"><h2 id="tutorial-heading">'+escape(L[0])+'</h2><button aria-label="'+escape(c.close)+'" data-tutorial="close" class="tutorial-close" type="button">×</button></div>'+
     '<ol class="tutorial-stages">'+stages+'</ol>'+
     '<form data-tutorial="form"><p class="tutorial-description">'+escape(c.description)+'</p>'+
     '<label for="tutorial-url">'+escape(L[1])+'</label><input id="tutorial-url" type="text" dir="ltr" inputmode="url" autocomplete="url" spellcheck="false" maxlength="2048" placeholder="https://www.youtube.com/watch?v=…">'+

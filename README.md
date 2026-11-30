@@ -24,11 +24,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1
 
 | Destination | What you can do there |
 | --- | --- |
-| [Home](http://localhost:3000/#home) | Start Live coaching for the named lesson from the first screen, or jump directly to the YouTube link field. The selected lesson also offers voice practice and button controls. The tools section links to the recorder, Workshop and the paper-dart camera exercise. |
+| [Home](http://localhost:3000/#home) | Start Live coaching or choose **Learn from YouTube** to open the importer with the cursor in the link field. The selected lesson also offers voice practice and button controls. The tools section links to the recorder, Workshop and the paper-dart camera exercise. |
 | [Lessons](http://localhost:3000/#lessons) | Browse built-in lessons and lessons you saved. Filter the shelf by **All lessons**, **Saved tutorials** or **In progress**. A started lesson appears in progress from the first step. Open a card to practise at that lesson’s saved position. Start Live coaching from the selected lesson strip or import a tutorial from the library header. |
 | [Practice](http://localhost:3000/#practice) | See the original instruction, inspect your saved position, replay a step, ask for help or start a live conversation. Imported lessons include source evidence. Steps with teacher demonstrations have a video player. |
 | [Language & voice](http://localhost:3000/#settings) | Choose how the coach replies, see a written reply preview based on your current checkpoint, review Google voice consent and set your practice audio preferences. |
-| [Practice help](http://localhost:3000/#help) | Find example requests, instructions for resuming and information about language and privacy. |
+| [Practice help](http://localhost:3000/#help) | Find example requests, then expand a topic for resuming practice or for language and privacy. |
 | [Teacher recorder](http://localhost:3000/#teacher) · [Workshop](http://localhost:3000/workshop.html) | Create and edit recorded lessons, manage local learners, inspect work and distribute recorded lessons. |
 
 ### Choose a first lesson
@@ -88,7 +88,7 @@ Press **Start live coaching** to share the selected inputs. Starting directly re
 1. Open the teacher recorder. Record a continuous explanation of up to **three minutes**, upload a supported audio file or try the English sample. The local drafting service proposes up to six groups. It can transcribe English and Hindi or split another language at pauses for manual captioning.
 2. Preview the take, edit captions, move a boundary, split at the playhead or join neighbouring groups. Name and publish the lesson to save a revision. Under **Edit an existing lesson** you can replace a group recording and optionally record or attach an MP4 or WebM demonstration. Preview the clip before saving.
 3. In Workshop, select the lesson and choose **Create learner link**. The server stores that published revision. Anyone with the link and access to the host can open and save it. Progress and inspection notes stay on the learner’s device. Sharing a later revision creates a separate link.
-4. For a file handoff, choose **Download lesson package** and import the JSON on the other device. Including a learner’s active attempt is an explicit export choice. Workshop transfer supports **one to six** recorded or supported bundled-audio groups, **8 MiB per media item** and **50 MiB per package**. YouTube-derived lessons belong to the local library and use the importer on another device.
+4. For a file handoff, expand **Lesson transfer** in Workshop and choose **Download lesson package** and import the JSON on the other device. Including a learner’s active attempt is an explicit export choice. Workshop transfer supports **one to six** recorded or supported bundled-audio groups, **8 MiB per media item** and **50 MiB per package**. YouTube-derived lessons belong to the local library and use the importer on another device.
 
 Workshop also supports multiple named local learners, search, copying a motif, revision history, teacher inspection notes, checking personal English or Hindi command phrases and archiving a damaged attempt for a fresh start. Each learner has independent progress. Teacher observations are stored separately from learner confirmations.
 

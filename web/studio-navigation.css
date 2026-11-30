@@ -1,19 +1,24 @@
 /* Shared learner navigation. The editor and external workshop keep their own navigation. */
 body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav {
-  gap: .2rem;
+  gap: clamp(.15rem,1.3vw,1.2rem);
   align-items: center;
 }
 body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav a {
   min-block-size: 2.75rem;
-  border-radius: .7rem;
-  padding-inline: .78rem;
+  padding-inline: .45rem;
+  border-radius: 0;
 }
+body[data-screen] #nav a .icon {display:none;}
 body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav a[aria-current] {
-  background: #eaece3;
-  color: #204338;
+  background: transparent;
+  color: #193d31;
 }
 body:is([data-screen=home],[data-screen=lessons],[data-screen=practice],[data-screen=settings],[data-screen=help]) #nav a[aria-current]::after {
-  display: none;
+  display:block;
+  background:#376150;
+  inset-inline:.45rem;
+  bottom:.12rem;
+  height:2px;
 }
 body[data-screen=settings] #app > .learner-settings {
   width: min(100%, 60rem);
@@ -51,7 +56,7 @@ body[data-screen=settings] #voice-heading {
     font-size: .76rem;
     line-height: 1.2;
   }
-  body[data-screen] #nav .icon {display: block; width: .94rem; height: .94rem;}
+  body[data-screen] #nav a .icon {display: block; width: .94rem; height: .94rem;}
   body[data-screen] #nav .nav-short {display: inline;}
   body[data-screen] #nav .nav-full {display: none;}
 }

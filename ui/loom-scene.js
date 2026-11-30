@@ -109,18 +109,20 @@ export function mountLoom(container,{poster=false}={}){
   function draw(){
     frame=0;
     if(disposed||!container.isConnected||!framing)return;
-    const w=Math.max(1,container.clientWidth),h=Math.max(1,container.clientHeight),aspect=w/h;
+    const w=container.clientWidth,h=container.clientHeight;
+    if(!w||!h||renderer.getContext().isContextLost())return;
+    const aspect=w/h;
     const half=Math.max(framing.height,framing.width/aspect)*.55;
     camera.top=half;camera.bottom=-half;camera.right=half*aspect;camera.left=-camera.right;
     camera.position.set(10*Math.sin(yaw)*Math.cos(elevation),10*Math.sin(elevation),10*Math.cos(yaw)*Math.cos(elevation)).add(framing.center);
     camera.lookAt(framing.center);camera.updateProjectionMatrix();
     renderer.setSize(w,h,false);renderer.render(scene,camera);
+    canvas.style.removeProperty('visibility');setPosterVisible(false);
   }
   function requestDraw(){if(!frame&&!disposed)frame=requestAnimationFrame(draw);}
   function updateStep(value){
     const parsed=Number.parseInt(value,10);
     const next=(kind==='loom'||kind==='instrument')?1:clamp(parsed||1,1,kind==='plain-weave'?4:6);
-    setPosterVisible(false);
     if(next===step){requestDraw();return;}
     const nextModel=createExhibit(kind,next);
     release(model);model=nextModel;scene.add(model.object);step=next;
@@ -166,6 +168,10 @@ export function mountLoom(container,{poster=false}={}){
     if(!renderer.getContext().isContextLost())renderer.forceContextLoss();
   }
   dispose.updateStep=updateStep;
+  // Reattaching a canvas can discard its composited frame even when its WebGL context survives.
+  dispose.reattach=()=>{
+    setPosterVisible(true);canvas.style.visibility='hidden';requestDraw();
+  };
   try {
     container.append(canvas);container.dataset.loomActive='true';
     if(!poster) {

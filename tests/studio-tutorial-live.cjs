@@ -57,9 +57,19 @@ async function run(){
       socket={send:msg=>page.evaluate(data=>window.testProvider.receive(data),msg)};
     }
     await page.goto(root,{waitUntil:'domcontentloaded',timeout:90000});
-    const mainUrl=page.locator('#studio-tutorial-url');
-    await mainUrl.fill(url);
-    await mainUrl.press('Enter');
+    const importButton=page.locator('main [data-action=open-import]').first();
+    const importDialog=page.locator('#tutorial-import-dialog:modal');
+    const importUrl=importDialog.locator('#tutorial-url');
+    await importButton.focus();
+    await page.keyboard.press('Enter');
+    await importDialog.waitFor();
+    assert.ok(await importUrl.evaluate(el=>el===document.activeElement));
+    await page.keyboard.press('Escape');
+    await importDialog.waitFor({state:'detached'});
+    assert.ok(await importButton.evaluate(el=>el===document.activeElement));
+    await importButton.click();
+    await importUrl.fill(url);
+    await importUrl.press('Enter');
     await page.locator('[data-tutorial=preview]:visible [data-tutorial=step-text]').first().waitFor({timeout:120000});
     const steps=await page.locator('[data-tutorial=step-text]').count();
     assert.ok(steps>=2 && steps<=24);
@@ -134,8 +144,9 @@ async function run(){
     assert.ok((await page.locator('.group-index').innerText()).includes('2 / '+steps));
     stage='cached reimport';
     await page.locator('.brand').click();
-    await mainUrl.fill('https://youtu.be/'+videoId);
-    await mainUrl.press('Enter');
+    await importButton.click();
+    await importUrl.fill('https://youtu.be/'+videoId);
+    await importUrl.press('Enter');
     await page.locator('[data-tutorial=library]').click();
     const card=page.locator('.library-lesson').filter({hasText:title});
     await card.waitFor();

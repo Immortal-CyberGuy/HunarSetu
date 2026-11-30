@@ -36,11 +36,15 @@ async function run(){
     const action=key=>page.locator('[data-tutorial='+key+']');
     const currentStage=()=>page.locator('#tutorial-import-dialog [aria-current=step]').getAttribute('data-import-stage');
     const card=id=>page.locator('.library-lesson[data-book-id="'+id+'"]');
-    const home=page.locator('[data-studio-import]');
+    const importFromHome=async(url,language)=>{
+      await page.locator('main [data-action=open-import]').first().click();
+      const dialog=page.locator('#tutorial-import-dialog:modal');
+      await dialog.locator('#tutorial-url').fill(url);
+      await dialog.locator('#tutorial-language').selectOption(language);
+      await dialog.locator('[data-tutorial=generate]').click();
+    };
     await page.goto(base,{waitUntil:'domcontentloaded',timeout:120000});
-    await home.locator('input[name=url]').fill('https://youtu.be/'+garden);
-    await home.locator('select[name=lessonLanguage]').selectOption('en');
-    await home.locator('button[type=submit]').click();
+    await importFromHome('https://youtu.be/'+garden,'en');
     await action('preview').waitFor({timeout:100000});
     assert.equal(await currentStage(),'1');
     await action('save').click();await action('saved').waitFor();
@@ -74,9 +78,8 @@ async function run(){
     assert.match(await card(shirtBook).locator('.library-progress').textContent(),/1/);
     phase='reopen and reuse';
     await page.locator('#nav a[href="#home"]').click();
-    await home.locator('input[name=url]').fill('https://www.youtube.com/watch?v='+shirt);
-    await home.locator('select[name=lessonLanguage]').selectOption('hi');
-    await home.locator('button[type=submit]').click();await action('saved').waitFor();
+    await importFromHome('https://www.youtube.com/watch?v='+shirt,'hi');
+    await action('saved').waitFor();
     await action('practice').click();await page.locator('.group-index').waitFor();
     assert.equal(await page.locator('#confirmed').innerText(),'1');
     assert.match(await page.locator('.group-index').innerText(),/2\s*\//);

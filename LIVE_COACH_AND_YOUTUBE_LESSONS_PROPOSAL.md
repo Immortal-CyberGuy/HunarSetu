@@ -1,5 +1,11 @@
 # Kram Studio · Live visual coaching and YouTube lessons
 
+## Current interface
+
+Home offers two immediate actions. Start Live uses the selected lesson. The YouTube action opens the same importer available from Lessons and puts the cursor in the URL field. The current lesson and tools follow below. On Language & voice the learner chooses a language before reading the sample reply. Help opens with example requests, and Workshop keeps publishing and practice setup visible while secondary tools expand individually.
+
+Chrome checks at 1440 × 900 and 390 × 844 counted the visible controls in Home’s main content before and after the change. Desktop went from nine to five. Mobile went from five to three. In the same paper-dart lesson, active mobile Practice went from 2,817 to 1,914 pixels tall. The exact coach reply is available on demand when it repeats the written instruction in manual practice. Eleven automated accessibility scans reported zero violations. Keyboard checks covered YouTube dialog focus, filters and disclosures. Device integration used simulated media.
+
 ## Live-first learner experience
 
 Home introduces the coach and shows what it can see, say and remember. Start live coaching opens the selected lesson’s device panel directly from Home, Lessons or Practice. Learners can check their devices locally before connecting. Language & voice previews a checkpoint reply in the selected language. The tutorial importer shows Source, Review and Saved as learners move through the workflow.
@@ -18,7 +24,7 @@ Home presents the selected lesson, YouTube import, Live coaching and links to th
 
 | Work | Status |
 | --- | --- |
-| Home and library | Complete. The home has a YouTube URL field and an independent lesson-language choice. New tutorials appear first with source thumbnails, and each opens its own saved position. |
+| Home and library | Complete. The importer opens directly from Home and includes the URL field and an independent lesson-language choice. New tutorials appear first with source thumbnails, and each opens its own saved position. |
 | Save and repeat imports | Complete. The confirmation offers the library, practice or another import. Chrome saved two lessons, restored both after refresh, and reused the existing lesson for an equivalent URL. |
 | Voice and replay | Complete. Live now has a spoken welcome, independent reply language, a camera-optional microphone, repeated playback of a completed answer and a native audio player for a suspended browser speaker. Real Chrome microphone input produced a Hindi answer and two matching replays. A regular Hindi narration returned a 14.38-second, 24 kHz waveform, while a fresh script hit a model quota. The independent Google native-audio fallback read the uncached first knot instruction in Hindi with an exact transcript match. Two calls returned identical audio from one synthesis. The browser exposes the completed Live reply for replay during and after the session. |
 | Verification | The real DaveHax shirt-folding tutorial produced five Hindi steps with source anchors at 8, 12, 28, 35 and 37 seconds in the full browser run. Closing and reopening after finishing step one resumed at step two. The home passed desktop/mobile axe checks including Hindi and Urdu. The reproducible release workflow checks a clean Docker startup with no credentials. |

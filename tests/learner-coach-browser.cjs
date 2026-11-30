@@ -99,6 +99,8 @@ async function run(){
   const transcript=replyPanel.locator('#response');
   async function assertReply(expected){
    await page.waitForFunction(expected=>document.querySelector('#response')?.textContent===expected,expected);
+   const echo=page.locator('.practice-step-echo:not([open]) > summary');
+   if(await echo.count())await echo.click();
    assert.ok(await replyPanel.isVisible());
    assert.ok(await replyPanel.locator('#coach-reply-heading').isVisible());
    assert.equal(await transcript.innerText(),expected);
@@ -112,6 +114,7 @@ async function run(){
   assert.equal(narrations.length,0);assert.equal(turns.length,0);
   configured=true;
   await page.goto(root+'/?course=knot-practice#practice',{waitUntil:'domcontentloaded'});
+  await page.locator('#practice-preferences > summary').click();
   await page.locator('#coach-enabled').waitFor();console.log('Learner controls loaded.');
   // Voice practice probes availability again after a startup timeout or a previously keyless session.
   if(await page.locator('#coach-enabled').isDisabled()){

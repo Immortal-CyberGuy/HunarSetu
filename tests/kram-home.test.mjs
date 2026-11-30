@@ -6,21 +6,17 @@ import {libraryView} from '../web/learner-view.js';
 test('the workspace exposes both entry points and keeps existing lesson controls',()=>{
   for(const language of ['en','hi','bn','ta','te','mr','gu','kn','ml','pa','ur']){
     const html=studioDashboard({language,lesson:{title:'<mixed>',groups:[{}],language:'en'},primary:'<button data-action="manual-start">Start</button>',items:[]});
-    for(const action of ['open-live','open-import','import-example','manual-start'])assert.ok(html.includes('data-action="'+action+'"'));
+    for(const action of ['open-live','open-import','manual-start'])assert.ok(html.includes('data-action="'+action+'"'));
     const hero=html.slice(html.indexOf('class="home-coach-hero"'),html.indexOf('class="home-learning-desks"'));
     assert.match(hero, /<button[^>]+data-action="open-live"/);
     assert.equal((html.match(/data-action="open-live"/g)||[]).length,1);
-    assert.match(hero, /href="#studio-tutorial-url"/);
-    assert.ok(hero.includes('&lt;mixed&gt;'));
+    assert.match(hero, /<button[^>]+data-action="open-import"/);
+    assert.equal((html.match(/data-action="open-import"/g)||[]).length,1);
+    assert.match(hero, /aria-describedby="lesson-name"/);
     assert.ok(html.includes('id="lesson-name" dir="auto">&lt;mixed&gt;'));
     assert.ok(!html.includes('class="library-grid"'));
     for(const target of ['#lessons','#settings','#teacher','/workshop.html','/?course=paper-dart#practice'])assert.ok(html.includes('href="'+target+'"'));
-    assert.ok(html.includes('data-studio-import'));
-    assert.ok(html.includes('id="studio-tutorial-url" name="url"'));
-    assert.ok(html.includes('name="lessonLanguage"'));
-    assert.ok(html.includes('value="'+language+'" selected'));
-    assert.equal((html.match(/<option /g)||[]).length,11);
-    assert.ok(html.includes('type="submit"'));
+    assert.doesNotMatch(html,/<form|data-studio-import/);
     assert.equal((html.match(/<h1 /g)||[]).length,1);
     assert.ok(!html.includes('undefined'));
     assert.ok(!html.includes('Talim'));

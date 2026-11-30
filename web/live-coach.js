@@ -1,5 +1,4 @@
 import {languagePicker} from './studio-language.js';
-import {icon} from './studio-view.js';
 import {liveCopy} from './live-coach-copy.js';
 import {coachLanguages} from './learner-coach.js';
 import {base64Bytes, canApplyAction, closeMessage, extendCaption, liveContext, LiveSound} from './live-coach-session.js';
@@ -19,13 +18,13 @@ function captionLanguage(text,preferred,fallback) {
 function layout(c,lang,replyLanguage){
   const dialog=document.createElement('dialog');
   dialog.id='kram-live-dialog';dialog.className='kram-live-dialog';dialog.setAttribute('aria-labelledby','klv-title');
-  dialog.innerHTML=`<header><span class="coach-emblem" aria-hidden="true">${icon('audio-lines')}</span><h2 id="klv-title" tabindex="-1">Live coaching</h2><button type="button" data-live="close" aria-label="Close live coaching">×</button></header>
+  dialog.innerHTML=`<header><h2 id="klv-title" tabindex="-1">Live coaching</h2><span class="klv-state" data-live="connection"><i></i><span>Offline</span></span><button type="button" data-live="close" aria-label="Close live coaching">×</button></header>
   <div class="klv-launch"><div class="klv-session-buttons"><button type="button" class="klv-primary" data-live="start" aria-describedby="klv-disclosure">Start live coaching</button>
     <button type="button" data-live="end" hidden>End live session</button></div>
     <p class="klv-metadata" id="klv-disclosure" data-live="disclosure"></p></div>
   <p class="klv-status" data-live="notice" role="status"></p>
-  <div class="klv-body"><div class="klv-devices"><div class="klv-view"><div class="klv-standby" aria-hidden="true"><span class="klv-voice-lens">${icon('audio-lines')}</span></div><video playsinline muted autoplay aria-label="Your work surface"></video>
-    <div class="klv-hud"><span class="klv-state" data-live="connection"><i></i><span>Offline</span></span><span data-live="view-label">Camera off</span></div></div>
+  <div class="klv-body"><div class="klv-devices"><div class="klv-view" hidden><video playsinline muted autoplay aria-label="Your work surface"></video>
+    <div class="klv-hud"><span data-live="view-label"></span></div></div>
     <div class="klv-row"><button type="button" data-live="microphone" aria-pressed="false">Enable microphone</button>
     <button type="button" data-live="camera" aria-pressed="false">Enable camera</button></div>
     <div class="klv-device-feedback">
@@ -33,7 +32,7 @@ function layout(c,lang,replyLanguage){
       <p data-live="camera-error" role="status" hidden></p><p data-live="microphone-error" role="status" hidden></p>
     </div>
     </div><div class="klv-panel"><div class="klv-step"><div class="klv-lesson-context"><small data-live="step-number">Current step</small><span data-live="lesson-title" dir="auto"></span></div><p data-live="step" dir="auto"></p></div>
-    <div class="klv-speech"><h3>Coach reply</h3><p data-live="answer" dir="auto" aria-live="polite">Ask a question when you’re ready.</p>
+    <div class="klv-speech"><h3>Coach reply</h3><p data-live="answer" dir="auto" aria-live="polite"></p>
     <div class="klv-audio-controls"><button type="button" data-live="replay" disabled></button><button type="button" data-live="speaker" hidden></button></div>
     <audio data-live="native-speaker" controls hidden preload="metadata"></audio>
     <p class="klv-heard" data-live="heard" dir="auto"></p></div>
@@ -47,7 +46,7 @@ function layout(c,lang,replyLanguage){
   select('[data-live=question]').placeholder=c.ask;select('[data-live=question]').ariaLabel=c.ask;
   select('[type=submit]').textContent=c.send;
   select('[data-live=replay]').textContent=c.replay;select('[data-live=speaker]').textContent=c.enableSpeaker;
-  for(const [name,word] of Object.entries({start:c.start,end:c.end,answer:c.prompt,disclosure:c.consent})){
+  for(const [name,word] of Object.entries({start:c.start,end:c.end,disclosure:c.consent})){
     select('[data-live="'+name+'"]').textContent=word;
   }
   return dialog;
@@ -155,7 +154,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
       detail.hidden=!message;
     }
     const preview=!!inputs.camera.stream && !inputs.camera.pending;
-    dialog.querySelector('.klv-standby').hidden=preview;
+    dialog.querySelector('.klv-view').hidden=!inputs.camera.stream;
     el('view-label').textContent=preview?(current?.ready?c.cameraLive:c.localCamera):c.camOff;
     el('meter-wrap').hidden=!inputs.microphone.stream || inputs.microphone.pending;
   }
@@ -309,6 +308,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
         if(input.request===request)stopInput(key,c.deviceMissing);
       },{once:true});
       if(camera){
+        renderDevices();
         video.muted=true;video.playsInline=true;video.srcObject=stream;
         await video.play();
       }else{

@@ -144,6 +144,7 @@ export function syncLoom(root, language, focusedKey) {
     stage.dataset.step = wanted.dataset.step;
     existing.language = language;
     wanted.replaceWith(stage);
+    existing.dispose?.reattach();
     describeStage(existing);
     if (existing.dispose && focusedKey === stage.dataset.exhibitKey) stage.focus({preventScroll:true});
     void refreshExhibit(existing);

@@ -27,6 +27,7 @@ async function main() {
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(url);
     await page.locator('#workspace').waitFor();
+    await page.locator('#tool-device > summary').click();
     await page.locator('#profile input').fill('Workshop pupil');
     await page.locator('#profile button').click();
     await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Learner added'));
@@ -52,15 +53,18 @@ async function main() {
     await page.reload();
     await page.locator('#workspace').waitFor();
     assert.match(await page.locator('#progress').textContent(),/1 of 3/);
+    await page.locator('#tool-inspection > summary').click();
     await page.locator('#inspection input').fill('Checked the yarn at group one.');
     await page.locator('#inspection button').click();
     await page.waitForFunction(()=>document.querySelector('#notes').textContent.includes('Checked the yarn'));
+    await page.locator('#tool-phrases > summary').click();
     await page.locator('#phrase select[name=intent]').selectOption('repeat');
     await page.locator('#phrase input').fill('say this group');
     await page.locator('#checkPhrase').click();
     await page.waitForFunction(()=>document.querySelector('#feedback').textContent.includes('Typed phrase matches'));
     await page.locator('#phrase button').last().click();
     await page.waitForFunction(()=>document.querySelector('#aliases').textContent.includes('say this group'));
+    await page.locator('#tool-transfer > summary').click();
     await page.locator('#includeProgress').check();
     const downloadEvent=page.waitForEvent('download');
     await page.locator('#export').click();

@@ -82,6 +82,7 @@ async function run(){
     assert.equal(await page.evaluate(()=>window.fixtureTracks.every(track=>track.readyState==='ended')),true);
     await page.locator('[data-action="manual-start"]').click();
     await page.locator('#coach-question:enabled').waitFor();
+    await page.locator('#practice-preferences > summary').click();
     await page.locator('#coach-enabled').check();
     await page.locator('#coach-question').fill('Can you inspect how it looks?');await page.locator('#coach-form button[type="submit"]').click();
     await page.locator('#fold-camera-dialog').waitFor();assert.equal(voiceInspect,true);

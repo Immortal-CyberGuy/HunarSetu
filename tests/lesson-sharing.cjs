@@ -43,6 +43,7 @@ async function main() {
     const errors=[];
     for (const page of [teacher,learner]) page.on('pageerror',e=>errors.push(e.message));
     await teacher.goto(origin+'/workshop.html',{waitUntil:'commit'});
+    await teacher.locator('#tool-device > summary').click();
     await teacher.locator('#motif input[name=name]').fill('Apprentice border lesson');
     await teacher.locator('#motif input[name=count]').fill('2');
     await teacher.locator('#motif button').click();
