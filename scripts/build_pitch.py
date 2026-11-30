@@ -366,9 +366,17 @@ def build():
         d.text(x+4, 341, 263, label, 16, "bold", GREEN, center=True)
         if i != 2:
             d.icon("next", x+261, 269, 21, COPPER)
-    d.line(51, 397, 906, 397, RULE)
-    d.eyebrow(53, 425, 170, "At fold two")
-    d.text(223, 418, 671, "The learner shows the fold and asks where the corners should meet. The coach points them to the centre crease. The learner checks the paper and marks the step done.", 19)
+    examples = [
+        ("camera", "Fold a paper plane", "Show the fold to the live camera and ask where the corners should meet."),
+        ("video", "Tie a necktie", "Import a YouTube tutorial, review the steps and save it to your lessons."),
+        ("voice", "Prerecorded Talim", "Replay the colour and knot-count calls in a sample carpet-weaving lesson."),
+    ]
+    for i, (symbol, heading, explanation) in enumerate(examples):
+        x = 51 + i * 290
+        d.line(x, 397, x + 269, 397, RULE)
+        d.icon(symbol, x, 415, 22, COPPER)
+        d.text(x + 32, 413, 239, heading, 19, "bold", GREEN)
+        d.text(x, 452, 268, explanation, 16)
 
     d.page("What Makes HunarSetu Different", size=40)
     d.text(56, 103, 848, "The coach remembers the last step a worker confirmed.", 22, center=True)

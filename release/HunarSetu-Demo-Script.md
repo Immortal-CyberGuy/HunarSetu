@@ -1,66 +1,60 @@
 # HunarSetu demo recording script
 
-**Final cut: 2 minutes 50 seconds.** Trim the raw timeline to **3 minutes 24 seconds**, including pauses and the closing card. Export the whole cut at **1.2×**, with audio pitch correction. The exported file has ten seconds of headroom under the three-minute limit. The timestamps below are edit targets.
+**Final edit: 2:50.** Assemble a **3:24** timeline including the real product replies and final title hold. Export it at **1.2×** with pitch correction. The final runtime is ten seconds under the three-minute limit.
 
-## Before recording
+## Set the counter before filming
 
-- Open [HunarSetu](https://hunarsetu-studio.vercel.app/) in Chrome on HTTPS. Use the same browser profile for the whole take so the library card and checkpoint persist. For a clean opening after a rehearsal, use a fresh recording profile.
-- Have a shirt, one sheet of A4 paper and a well-lit work surface ready. Frame the sheet directly from above for the camera question. Set coach audio to spoken feedback and the reply language to **Automatic**. Rehearse mic and camera permission once.
-- Queue [DaveHax’s shirt-folding tutorial](https://www.youtube.com/watch?v=uz6rjbw0ZA0). The live importer returned four English steps titled **Fold a Shirt in Two Seconds** during rehearsal. Keep whatever the importer actually produces on film.
-- Capture both mic and system audio. In your editor, trim the model-processing waits between clicks and results. Leave one uninterrupted question-and-answer exchange and the visible adjustment in the live-camera scene. Add subtitles for the actual Hindi response using its meaning in English.
+- Have a necktie and an A4 sheet ready. Use a dark surface behind the white paper. Open [HunarSetu](https://hunarsetu-studio.vercel.app/) in the same browser profile throughout so the saved lesson and checkpoint are available after returning.
+- Queue the [Ties.com four-in-hand tutorial](https://www.youtube.com/watch?v=GkjAuVW7eds). In rehearsal, HunarSetu imported this video as **How to Tie a Necktie: The Four-in-Hand**, with eight English steps. On camera, show the title and steps produced during your take.
+- The **prerecorded Talim** clip is the recorder’s English example, titled **Border practice**. It is bundled demonstration audio. The library also has a separate six-step [First knot pattern](https://hunarsetu-studio.vercel.app/?course=knot-practice) lesson. Use **Full recording** in the recorder to capture the original calls.
+- Queue [Fold a paper dart](https://hunarsetu-studio.vercel.app/?course=paper-dart) for the voice and camera sequence. Set spoken feedback on and the reply language to **Automatic**. Record both your microphone and system audio. Add English subtitles for the actual Hindi exchange in the edit.
 
 ## Shooting script
 
-### 0:00–0:15 · Open on the interruption
+### 0:00–0:15 · The shop counter
 
-**Raw footage 0:00–0:18.** Start on the Home packing-counter image or a two-second close-up of your own hands holding a half-folded shirt. Land on the HunarSetu home screen as you ask “Do you guess, or call them back?”
+**Raw timeline 0:00–0:18.** Start on your hands holding the wide and narrow ends of a necktie. Cut to the HunarSetu home page on the question. Leave the tie loose for the next shot.
 
-**Say** “It’s your first shift at a garment shop. You’re halfway through folding an order when the owner steps away to help a customer. Do you guess, or call them back? HunarSetu gives you someone to ask, right there at the counter.”
+**Say** “It’s your first shift at a menswear shop. The owner shows you how to tie the display knot, then a customer calls them away. You’re left holding both ends. Which one goes over? Let’s ask HunarSetu.”
 
-### 0:15–0:35 · Record the owner’s lesson
+### 0:15–0:45 · Knot a necktie · YouTube import
 
-**Raw footage 0:18–0:42.** From Home, choose **Record a lesson**. Start recording and leave a clear pause between instructions. Choose **Finish recording**. Cut to the actual step review, title it *Packing a customer’s shirt*, check the wording and choose **Publish lesson**.
+**Raw timeline 0:18–0:54.** Home → **Learn from YouTube**. Paste the four-in-hand video, choose English and click **Find the steps**. Cut the wait. Under **Review your lesson**, show two of the generated steps, edit one line, then click **Save to my lessons → View my lessons**. Hold on the new card.
 
-**Say** “Here’s the owner making a lesson.” Into the recorder: “Lay the shirt face down. Fold the sleeves in. Bring the hem up to the collar.” Voice-over: “One recording becomes a set of steps. I can correct the wording and publish it with my own voice.”
+**Say** “This is the four-in-hand tutorial the owner wants me to learn. I’ll give HunarSetu the YouTube link. Here are the actions it found. The owner can change a line to match how they teach it, then save the whole thing. There it is in my lessons.”
 
-### 0:35–1:00 · Turn a YouTube video into a lesson
+### 0:45–1:05 · Knot a necktie · Everyday practice
 
-**Raw footage 0:42–1:12.** Home → **Learn from YouTube**. Paste the DaveHax shirt-folding URL, select English and choose **Find the steps**. Cut the processing wait. In **Review your lesson**, show the generated steps, edit one line, choose **Save to my lessons**, then **View my lessons**. Hold on the new card.
+**Raw timeline 0:54–1:18.** Open the necktie card you just saved and choose **Read & type**. Follow the first instruction on screen. Mark that step complete and show the next instruction appear. Let the viewer see your hands following it.
 
-**Say** “Sometimes the owner already has a video they send every new starter. I’ll paste that shirt-folding tutorial here. HunarSetu breaks it into individual actions. I can tighten the wording on one, save it, and there’s the lesson in my library.”
+**Say** “Let’s use the lesson we just made. I’m at a noisy counter, so I’ll read this one. I set the two ends the way the first instruction shows, mark that step done, and pick up the next move without scrubbing through the video.”
 
-### 1:00–1:20 · Use the saved lesson in everyday practice
+### 1:05–1:35 · Prerecorded Talim · Hear the original call
 
-**Raw footage 1:12–1:36.** Open the imported shirt lesson from the library. Point out the three choices. Choose **Read & type** and show the first written instruction. Perform it with the shirt; tap the completion control once to reveal the next step.
+**Raw timeline 1:18–1:54.** Home → **Record a lesson → Try an English sample recording**. In **Review practice steps**, show the title **Border practice**. Press play under **Full recording**. Let the first two calls play with no voice-over. Point to the separate practice steps, play a short cut with **Play step**, and choose **Publish lesson** after reviewing it.
 
-**Say** “Let’s open what we just saved. At a noisy counter I’d choose ‘Read and type’. I can work through one instruction at a time. When I’ve done what’s on screen, I mark it finished, and the next step is ready.”
+**Say** “HunarSetu began with Talim, where a carpet pattern is called out in colours and knot counts. Listen to this prerecorded example.” **Let the app play:** “First, tie two red knots. Next, take the cream yarn and tie three knots.” **Then say:** “That was one recording. Now an apprentice can replay just the call they need. The teacher can review the cuts and publish the lesson.”
 
-### 1:20–1:45 · Talk to the coach
+### 1:35–2:05 · Fold a paper plane · Voice and checkpoint
 
-**Raw footage 1:36–2:06.** In **Lessons**, open the built-in **Fold a paper dart**. Choose **Talk with the coach**, enable voice and begin practice. Keep your hands in shot as you crease and reopen the A4 sheet. Say the command only when the app is listening. Confirm if prompted and let the instruction for step two actually play.
+**Raw timeline 1:54–2:30.** Library → **Fold a paper dart → Talk with the coach**. Start voice practice. Make the centre crease, reopen the sheet, and speak when the app is listening. Confirm if asked. Let step two play but leave it unconfirmed. Leave practice, return to the same lesson and ask where you were. Hold on the reply.
 
-**Say** “Let’s try the paper plane so you can see what happens when both hands are busy. I’ve made the centre crease.” To the coach: “I’ve finished this step. What comes next?” **Pause for the real spoken instruction.**
+**Say** “For the paper plane I need both hands. I’ve made the centre crease.” **To the coach:** “I’ve finished this step. What comes next?” **Let step two play. After returning, ask:** “Where was I?” **Let the real reply play. Then:** “It remembers which fold I finished and which instruction I only heard.”
 
-### 1:45–2:05 · Recover after an interruption
+### 2:05–2:40 · Fold a paper plane · Live camera
 
-**Raw footage 2:06–2:30.** Leave practice after hearing step two. Reopen the same paper lesson in the same browser and return to voice practice. Ask the question, then hold on the written reply and play its audio. Keep step two unconfirmed.
+**Raw timeline 2:30–3:12.** **Change practice mode → Show my work → Enable camera → Enable microphone → Connect to live coach**. Wait for **Connected**. Show the sheet from above with one corner visibly short of the centre crease. Keep the paper and **Coach reply** in frame. Follow the actual feedback on camera, then choose **End live session**.
 
-**Say** “Now imagine that customer walks in. When I come back, I can ask…” To the coach: “Where was I?” **Let the real reply play.** Then: “It remembered what I finished and what I’d only heard.”
+**Say** “I can describe this fold, but it’s easier to show it. I’ll ask in Hindi.” **To the live coach:** “इन दोनों कोनों को देखिए। कौन सा बीच की लाइन तक नहीं पहुँचा?” **Wait for the actual response and adjust the paper.** Subtitle the question: “Looking at these two corners, which one hasn’t reached the centre line?”
 
-### 2:05–2:40 · Show the work to the live coach
+### 2:40–2:50 · Back at the counter
 
-**Raw footage 2:30–3:12.** Choose **Change practice mode → Show my work**. Click **Enable camera**, **Enable microphone**, then **Connect to live coach**. Wait for **Connected**. Hold the paper flat with one corner visibly short of the centre crease. Keep the paper, camera preview and **Coach reply** visible. Make the adjustment following the actual feedback, then choose **End live session**.
+**Raw timeline 3:12–3:24.** Return to the same tie from the opening. Show the finished knot, then hold the HunarSetu name and live URL for the last two seconds.
 
-**Say** “Some questions are easier to show. I’ll put the fold on camera and ask in Hindi.” To the coach: “इन दोनों कोनों को देखिए। कौन सा बीच की लाइन तक नहीं पहुँचा?” **Let the real answer play, then adjust the paper on camera.** English subtitle for the question: “Looking at these two corners, which one hasn’t reached the centre line?”
+**Say** “Back at the counter, I can finish the display. Next time a new helper asks, the owner already has a lesson for them.”
 
-### 2:40–2:50 · Return to the shop
+## Editing notes
 
-**Raw footage 3:12–3:24.** Cut back to the garment or Home’s packing counter. Hold the product name and live URL for the final two seconds, within the ten-second scene.
-
-**Say** “Back at the shop, that helper can finish the order, and the owner can finish helping the customer. That’s HunarSetu.”
-
-## If a take needs another try
-
-- If YouTube analysis is temporarily unavailable, use footage from a successful import rehearsal. If you demonstrate the transcript option instead, say “I’m importing the tutorial’s captions” and show that option on screen.
-- If the live coach asks for a closer view, move the sheet and show the follow-up. A genuine clarification makes sense on camera. Capture a successful live exchange before assembling the cut.
-- If the export overruns, shorten navigation and processing waits first. Keep the learner’s question, the coach’s real voice, and the two-second closing hold inside the final runtime. Check the encoded duration before upload.
+- Shorten loading and navigation between actions. Keep the source, review, save and library result visible in the YouTube scene. If using a caption-file import for a take, introduce it as a caption import.
+- Keep the recorded Talim calls audible. For the paper-plane checkpoint, capture step two playing before leaving the lesson. For live camera, keep one full question, the real reply and the physical adjustment together.
+- The final hold counts toward 2:50. Check the exported file duration before uploading to YouTube.
