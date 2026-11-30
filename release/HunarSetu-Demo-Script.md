@@ -1,60 +1,50 @@
-# HunarSetu demo recording script
+# HunarSetu · Founder walkthrough
 
-**Final edit: 2:50.** Assemble a **3:24** timeline including the real product replies and final title hold. Export it at **1.2×** with pitch correction. The final runtime is ten seconds under the three-minute limit.
+**Final video: 2:50.** Trim the raw timeline to **3:24** including replies and the closing hold, then export at **1.2×** with pitch correction. All five sections below include the recording and final timecodes.
 
-## Set the counter before filming
+## Before recording
 
-- Have a necktie and an A4 sheet ready. Use a dark surface behind the white paper. Open [HunarSetu](https://hunarsetu-studio.vercel.app/) in the same browser profile throughout so the saved lesson and checkpoint are available after returning.
-- Queue the [Ties.com four-in-hand tutorial](https://www.youtube.com/watch?v=GkjAuVW7eds). In rehearsal, HunarSetu imported this video as **How to Tie a Necktie: The Four-in-Hand**, with eight English steps. On camera, show the title and steps produced during your take.
-- The **prerecorded Talim** clip is the recorder’s English example, titled **Border practice**. It is bundled demonstration audio. The library also has a separate six-step [First knot pattern](https://hunarsetu-studio.vercel.app/?course=knot-practice) lesson. Use **Full recording** in the recorder to capture the original calls.
-- Queue [Fold a paper dart](https://hunarsetu-studio.vercel.app/?course=paper-dart) for the voice and camera sequence. Set spoken feedback on and the reply language to **Automatic**. Record both your microphone and system audio. Add English subtitles for the actual Hindi exchange in the edit.
+- Prepare a photo of yourself holding a half-tied necktie, the same necktie for the final shot, and an A4 sheet on a dark surface.
+- Open [HunarSetu](https://hunarsetu-studio.vercel.app/) in one browser profile so the new lessons and checkpoints persist. Queue the [four-in-hand tutorial](https://www.youtube.com/watch?v=GkjAuVW7eds). The live importer returned eight English steps during rehearsal.
+- Prepare [Fold a paper dart](https://hunarsetu-studio.vercel.app/?course=paper-dart) at step two by completing the centre crease in the same browser. Set spoken feedback on and coach reply language to **Automatic**. Check the camera angle, mic and system audio.
+- Use **Border practice**, the recorder’s bundled English Talim sample, for both playback and voice practice. If the draft needs an edit, split it into at least two calls and caption them from the audio before publishing.
 
 ## Shooting script
 
-### 0:00–0:15 · The shop counter
+### 0:00–0:20 · On camera · A warning and your image
 
-**Raw timeline 0:00–0:18.** Start on your hands holding the wide and narrow ends of a necktie. Cut to the HunarSetu home page on the question. Leave the tie loose for the next shot.
+**Raw timeline 0:00–0:24.** Appear on camera beside a photo of yourself holding the two loose ends of a necktie. Point to the wide end as you say “right here.” Leave the photo visible for a beat before revealing the HunarSetu home page.
 
-**Say** “It’s your first shift at a menswear shop. The owner shows you how to tie the display knot, then a customer calls them away. You’re left holding both ends. Which one goes over? Let’s ask HunarSetu.”
+**Say** “A quick warning before you try this knot. The moment you need to rewind is usually the moment both hands are full. That’s me, right here. I’ve lost track of which end goes over. On a first shift, with the shop owner busy, who do you ask? I’m Shubham. This is HunarSetu.”
 
-### 0:15–0:45 · Knot a necktie · YouTube import
+### 0:20–0:55 · Learn from YouTube · Tie a necktie
 
-**Raw timeline 0:18–0:54.** Home → **Learn from YouTube**. Paste the four-in-hand video, choose English and click **Find the steps**. Cut the wait. Under **Review your lesson**, show two of the generated steps, edit one line, then click **Save to my lessons → View my lessons**. Hold on the new card.
+**Raw timeline 0:24–1:06.** Cut to **Home → Learn from YouTube**. Paste the four-in-hand tutorial, choose English and click **Find the steps**. In **Review your lesson**, edit one line, then click **Save to my lessons → View my lessons**. Open the new card, choose **Read & type**, and perform the first action with the tie. Cut the processing wait.
 
-**Say** “This is the four-in-hand tutorial the owner wants me to learn. I’ll give HunarSetu the YouTube link. Here are the actions it found. The owner can change a line to match how they teach it, then save the whole thing. There it is in my lessons.”
+**Say** “Here’s the video the owner would usually send me. I paste the link and HunarSetu turns the knot into steps I can follow at the counter. The owner can change the wording before saving it. Now watch what happens when I open the lesson. I can set the ends in place, finish that step, and move on when my hands are ready.”
 
-### 0:45–1:05 · Knot a necktie · Everyday practice
+### 0:55–1:40 · Live camera · Make a paper plane
 
-**Raw timeline 0:54–1:18.** Open the necktie card you just saved and choose **Read & type**. Follow the first instruction on screen. Mark that step complete and show the next instruction appear. Let the viewer see your hands following it.
+**Raw timeline 1:06–2:00.** Open **Fold a paper dart** with the centre crease complete and step two selected. Choose **Show my work → Enable camera → Enable microphone → Connect to live coach**. When **Connected** appears, fold the top corners in view, leaving one a finger-width short of the centre crease. Keep the preview and coach’s reply visible. Adjust the fold in the same shot, then choose **End live session**.
 
-**Say** “Let’s use the lesson we just made. I’m at a noisy counter, so I’ll read this one. I set the two ends the way the first instruction shows, mark that step done, and pick up the next move without scrubbing through the video.”
+**Say** “A written instruction can tell me to fold the corners to the centre. But look at mine. They don’t meet, and it’s easier to show you than to explain it. I’ll ask the coach in Hindi.” **Ask:** “कौन सा कोना बीच की लाइन तक नहीं पहुँचा? उसे कैसे ठीक करूँ?” **Let the coach answer.** Adjust the paper using the feedback. Subtitle the question: “Which corner hasn’t reached the centre line? How do I fix it?”
 
-### 1:05–1:35 · Prerecorded Talim · Hear the original call
+### 1:40–2:30 · Voice coaching · The prerecorded Talim lesson
 
-**Raw timeline 1:18–1:54.** Home → **Record a lesson → Try an English sample recording**. In **Review practice steps**, show the title **Border practice**. Press play under **Full recording**. Let the first two calls play with no voice-over. Point to the separate practice steps, play a short cut with **Play step**, and choose **Publish lesson** after reviewing it.
+**Raw timeline 2:00–3:00.** Home → **Record a lesson → Try an English sample recording**. Under **Border practice**, press play on **Full recording**. Let the first call be heard. Review the cuts, check the first two captions, and click **Publish lesson**. Open **Lessons → Border practice → Talk with the coach**. Start voice practice, mark the first call finished and let the second call play. After a cut back to the counter, reopen the same lesson in the same browser and ask where you were. Hold the written reply on screen while the coach speaks.
 
-**Say** “HunarSetu began with Talim, where a carpet pattern is called out in colours and knot counts. Listen to this prerecorded example.” **Let the app play:** “First, tie two red knots. Next, take the cream yarn and tie three knots.” **Then say:** “That was one recording. Now an apprentice can replay just the call they need. The teacher can review the cuts and publish the lesson.”
+**Say** “Now listen to a different kind of instruction. This is our prerecorded Talim example, a carpet-weaving lesson taught in colours and knot counts.” **Let the sample say:** “First, tie two red knots.” **Continue:** “I’ll open that same lesson in voice practice. Imagine I’ve tied the red pair.” **Tell the coach:** “I’ve finished this step.” Let call two play and leave it unconfirmed. **After returning, ask:** “Where was I?” Let the real reply play. **Finish:** “That tells me where to check the yarn before I carry on.”
 
-### 1:35–2:05 · Fold a paper plane · Voice and checkpoint
+### 2:30–2:50 · Close on camera · Three lines
 
-**Raw timeline 1:54–2:30.** Library → **Fold a paper dart → Talk with the coach**. Start voice practice. Make the centre crease, reopen the sheet, and speak when the app is listening. Confirm if asked. Let step two play but leave it unconfirmed. Leave practice, return to the same lesson and ask where you were. Hold on the reply.
+**Raw timeline 3:00–3:24.** Return to the opening photo beside you. Hold up the finished tie, then show HunarSetu and the live URL for the last two seconds. Deliver these three lines with a beat between them.
 
-**Say** “For the paper plane I need both hands. I’ve made the centre crease.” **To the coach:** “I’ve finished this step. What comes next?” **Let step two play. After returning, ask:** “Where was I?” **Let the real reply play. Then:** “It remembers which fold I finished and which instruction I only heard.”
+“Remember the two loose ends in that photo? Here’s the finished knot.”
 
-### 2:05–2:40 · Fold a paper plane · Live camera
+“The video showed me the move. HunarSetu let me ask about the part I was holding.”
 
-**Raw timeline 2:30–3:12.** **Change practice mode → Show my work → Enable camera → Enable microphone → Connect to live coach**. Wait for **Connected**. Show the sheet from above with one corner visibly short of the centre crease. Keep the paper and **Coach reply** in frame. Follow the actual feedback on camera, then choose **End live session**.
+“Next time the owner steps away, the new helper still has someone to ask.”
 
-**Say** “I can describe this fold, but it’s easier to show it. I’ll ask in Hindi.” **To the live coach:** “इन दोनों कोनों को देखिए। कौन सा बीच की लाइन तक नहीं पहुँचा?” **Wait for the actual response and adjust the paper.** Subtitle the question: “Looking at these two corners, which one hasn’t reached the centre line?”
+## Edit for the three-minute limit
 
-### 2:40–2:50 · Back at the counter
-
-**Raw timeline 3:12–3:24.** Return to the same tie from the opening. Show the finished knot, then hold the HunarSetu name and live URL for the last two seconds.
-
-**Say** “Back at the counter, I can finish the display. Next time a new helper asks, the owner already has a lesson for them.”
-
-## Editing notes
-
-- Shorten loading and navigation between actions. Keep the source, review, save and library result visible in the YouTube scene. If using a caption-file import for a take, introduce it as a caption import.
-- Keep the recorded Talim calls audible. For the paper-plane checkpoint, capture step two playing before leaving the lesson. For live camera, keep one full question, the real reply and the physical adjustment together.
-- The final hold counts toward 2:50. Check the exported file duration before uploading to YouTube.
+Trim navigation, processing and reconnect waits. Keep the camera question, the coach’s actual reply and the fold adjustment together. Give the original Talim call and the checkpoint reply their own space on the soundtrack. Add English subtitles to the actual Hindi exchange and check the final encoded duration before upload.
