@@ -80,7 +80,7 @@ const sample={
     await page.waitForFunction(()=>window.tutorialResult?.lesson?.title==='My fold lesson');
     assert.equal(requests,3);
     await action('saved').waitFor();assert.match(await action('saved').innerText(),/Already in your library/);
-    await action('practice').click();await page.waitForFunction(()=>window.tutorialDestination==='practice');
+    await action('overview').click();await page.waitForFunction(()=>window.tutorialDestination==='overview');
     await open('en','https://youtu.be/uz6rjbw0ZA0',true);
     await action('saved').waitFor();assert.equal(requests,3);
     await action('library').click();

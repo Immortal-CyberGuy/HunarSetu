@@ -8,7 +8,7 @@ export class ConflictError extends Error {
   }
 }
 
-import {activeAttemptKey, writtenRevision, workspaceAPI} from './workspace-data.js';
+import {activeAttemptKey, lessonContext, writtenRevision, workspaceAPI} from './workspace-data.js';
 
 const INCLUDED = 'sample-revision';
 const LATEST = 'current-revision';
@@ -46,8 +46,8 @@ function makeAPI(run, close) {
     return validLesson(stored);
   }
   async function current(tx) { return revision(tx, await tx.get(LATEST)); }
-  async function storedAttempt(tx) {
-    const attempt = await tx.get(await activeAttemptKey(tx));
+  async function storedAttempt(tx,key) {
+    const attempt = await tx.get(key ?? await activeAttemptKey(tx));
     return attempt ? validateAttempt(attempt) : null;
   }
   let lastLoadedKey=null, lastEditorKey=null;
@@ -70,12 +70,13 @@ function makeAPI(run, close) {
     forkLesson: changesSelection(workspace.forkLesson),
     importAsNew: changesSelection(workspace.importAsNew),
     openShared: changesSelection(workspace.openShared),
-    load: () => run('readonly', async tx => {
-      lastLoadedKey=await activeAttemptKey(tx);
-      const attempt = await storedAttempt(tx);
-      const lesson = attempt ? await revision(tx, attempt.revisionId) : await current(tx);
+    load: bookId => run('readonly', async tx => {
+      const context=await lessonContext(tx,bookId);
+      if(!bookId)lastLoadedKey=context.key;
+      const attempt=await storedAttempt(tx,context.key);
+      const lesson=await revision(tx,attempt?.revisionId||context.revisionId);
       if (attempt && attempt.total !== lesson.groups.length) throw new Error('Lesson and saved attempt group counts differ.');
-      return {lesson,attempt,settings:(await tx.get(PREFS)) ?? {}};
+      return {bookId:context.id,lesson,attempt,settings:(await tx.get(PREFS)) ?? {}};
     }),
     recoverDamagedAttempt: () => run('readwrite',async tx => {
       const key=await activeAttemptKey(tx), damaged=await tx.get(key);

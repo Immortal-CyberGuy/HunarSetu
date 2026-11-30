@@ -84,7 +84,7 @@ async function main() {
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     const control = name => page.locator('#kram-live-dialog [data-live="' + name + '"]');
-    const open = () => page.locator('[data-action=open-live]').first().click();
+    const open = () => page.locator('[data-action=setup-live-mode]').first().click();
     const pressed = (key, value) => page.waitForFunction(([k, v]) =>
       document.querySelector('[data-live="' + k + '"]')?.getAttribute('aria-pressed') === String(v), [key, value]);
     const playing = () => page.waitForFunction(() => {
@@ -123,8 +123,13 @@ async function main() {
 
     console.log('Local preview and microphone level verified; closing released both tracks.');
     await open();
+    const requestsBeforeConnect=await page.evaluate(() => window.captureRequests.length);
     await control('start').click();
-    await Promise.all([playing(), sounding(), waitFor(() => ticket, 'Expected token request')]);
+    await waitFor(() => ticket, 'Expected token request');
+    assert.equal(await page.evaluate(() => window.captureRequests.length), requestsBeforeConnect, 'Connecting never opens either device.');
+    await control('camera').click();
+    await control('microphone').click();
+    await Promise.all([playing(), sounding()]);
     assert.ok(!provider, 'Local preview should work while the token is pending.');
     assert.deepEqual(await page.evaluate(() => window.captureRequests.slice(-2).map(r =>
       Number(r.camera) + Number(r.microphone))), [1, 1]);

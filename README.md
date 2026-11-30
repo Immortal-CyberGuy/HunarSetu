@@ -22,14 +22,23 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1
 
 ## Find your way around
 
+Kram Studio uses a light interface in every system theme. Home opens onto **Browse lessons** and **Learn from YouTube**. Existing progress adds a **Continue your lesson** link.
+
 | Destination | What you can do there |
 | --- | --- |
-| [Home](http://localhost:3000/#home) | Start Live coaching or choose **Learn from YouTube** to open the importer with the cursor in the link field. The selected lesson also offers voice practice and button controls. The tools section links to the recorder, Workshop and the paper-dart camera exercise. |
-| [Lessons](http://localhost:3000/#lessons) | Browse built-in lessons and lessons you saved. Filter the shelf by **All lessons**, **Saved tutorials** or **In progress**. A started lesson appears in progress from the first step. Open a card to practise at that lesson’s saved position. Start Live coaching from the selected lesson strip or import a tutorial from the library header. |
-| [Practice](http://localhost:3000/#practice) | See the original instruction, inspect your saved position, replay a step, ask for help or start a live conversation. Imported lessons include source evidence. Steps with teacher demonstrations have a video player. |
-| [Language & voice](http://localhost:3000/#settings) | Choose how the coach replies, see a written reply preview based on your current checkpoint, review Google voice consent and set your practice audio preferences. |
-| [Practice help](http://localhost:3000/#help) | Find example requests, then expand a topic for resuming practice or for language and privacy. |
-| [Teacher recorder](http://localhost:3000/#teacher) · [Workshop](http://localhost:3000/workshop.html) | Create and edit recorded lessons, manage local learners, inspect work and distribute recorded lessons. |
+| [Lessons](http://localhost:3000/#lessons) | Browse illustrated cards for built-in lessons and saved tutorials or recordings. Filter by all, saved tutorials or in-progress lessons. A card opens a silent overview with the outcome, source language, materials when known, and a step preview. |
+| [Practice](http://localhost:3000/#practice) | Pick a lesson or resume one with a checkpoint. Choose one of the three modes described below. |
+| [Language & voice](http://localhost:3000/#settings) | Choose the coach's reply language, check a written example and set speech output for voice practice. The importer separately chooses the saved lesson language. |
+| [Practice help](http://localhost:3000/#help) | Compare the three modes, learn how progress works and find privacy information. |
+| [Lesson recorder](http://localhost:3000/#teacher) · [Workshop](http://localhost:3000/workshop.html) | Record, review and publish a lesson, manage local learners and share recorded lessons. |
+
+### Choose how to practise
+
+- **Read & type** opens a silent text session. Read the instruction, type questions, and finish steps with buttons. You can opt in to send written questions to Google. Your microphone and camera stay off. An explicitly opened teacher demonstration starts muted.
+- **Talk with the coach** uses the microphone for turn-by-turn questions and spoken replies. The screen shows each reply as text. Set **Audio feedback** to text to mute output. If microphone access or the voice service is unavailable, choose **Continue by text**.
+- **Show my work** opens Live setup. Enable either device to preview it locally, then connect to send the selected inputs. You can also connect with typing. The Live screen shows its connection state and exact replies. Ending Live releases its devices and connection.
+
+All modes use the same checkpoint for a learner and lesson. Browsing, previewing and returning with Back or refreshing a mode page do not start the microphone, camera or audio. An explicit start or connection is required. Progress records which steps the learner confirmed and which regular practice instructions actually played.
 
 ### Choose a first lesson
 
@@ -46,7 +55,7 @@ The built-in lessons have step-specific 3D exhibits, including a paper fold, a k
 1. From Home or Lessons, open the tutorial importer. Paste a public link to one YouTube video. Watch, short and share links are supported. Alternatively, paste a transcript or upload a `.srt`, `.vtt` or `.txt` file. The example link lets you try the workflow.
 2. Choose the **lesson language** and request the steps. For a video, Gemini analyses narration and demonstrated actions. For a supplied transcript, the importer uses the text and any timestamps you supplied. The review distinguishes supplied captions, interpreted narration and actions shown in the video.
 3. Read the draft. Inspect the materials, each instruction, source references and any gaps the importer identified. Follow a timestamp back to the video where available. Edit the title and wording before selecting **Save to library**.
-4. From the save confirmation, open the new lesson in Lessons, enter Practice directly or import another tutorial. A saved video gets a library card with a source thumbnail where available. Reimporting the same public video in the same language reuses its saved copy. A different lesson language can have its own copy and progress.
+4. From the save confirmation, choose **View lesson** for the silent overview, return to the library or import another tutorial. A saved video gets a library card with a source thumbnail where available. Reimporting the same public video in the same language reuses its saved copy. A different lesson language can have its own copy and progress.
 
 The importer accepts up to **60,000 transcript characters**, **1,500 cues** and **2–24 actionable steps** per generated lesson. If Google cannot open a video, supply its transcript. With no key, the English extractor can keep clear action lines from supplied text. To try that path, select English and paste the following two instructions on separate lines.
 
@@ -77,9 +86,9 @@ The learner language choices cover English, Hindi, Bengali, Tamil, Telugu, Marat
 
 ### Live camera and microphone
 
-Open **Live coaching** from Home or Practice. Choose **Enable camera** to see the local preview and **Enable microphone** to see the input-level meter. Allow the browser to use each selected device. You can try both controls before connecting to Google.
+Open a lesson from the Library or Practice and choose **Show my work**. Choose **Enable camera** to see the local preview and **Enable microphone** to see the input-level meter. Allow the browser to use each selected device. You can try both controls before connecting to Google.
 
-Press **Start live coaching** to share the selected inputs. Starting directly requests both devices. The coach receives microphone audio and up to one camera frame per second when enabled. Point the camera at the work and ask “My corners look different. Which one should I adjust?” The coach can inspect the current view, read your checkpoint and act on explicit lesson commands. You can mute either device, type, interrupt a reply and replay its audio. Captions remain visible. The browser releases the devices when you end the session, close the panel or leave the page. A provider failure leaves the local device checks available.
+Choose **Connect to live coach** to share the inputs you enabled. Connecting with both devices off supports typed questions. The coach receives microphone audio and up to one camera frame per second when enabled. Point the camera at the work and ask “My corners look different. Which one should I adjust?” The coach can inspect the current view, read your checkpoint and act on explicit lesson commands. You can mute either device, type, interrupt a reply and replay its audio. Captions remain visible. The browser releases the devices when you end the session, close the panel or leave the page. A provider failure leaves the local device checks available.
 
 **Paper-dart photo check.** At the second step, **Look at mine** offers a separate still-photo workflow. Capture the fold, review it and choose **Send photo**. The server strips metadata and sends the selected image with instructor references for comparison. An obscured fold can prompt a clearer angle. The comparison gives advice while completion remains the learner’s decision. The illustrated reference examples work without a key. [Paper-dart verification](PAPER_DART_IMPLEMENTATION.md)
 

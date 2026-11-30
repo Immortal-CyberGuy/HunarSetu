@@ -26,7 +26,8 @@ test('learner navigation on home, practice and a shared lesson excludes manageme
 test('lesson names and source credits are escaped and only HTTPS sources are linked',()=>{
   const book={id:'a"<',title:'<script>',language:'hi',groups:4,description:'needle & yarn'};
   const html=libraryView([book],book.id,'en');
-  assert.match(html,/aria-pressed="true"/);
+  assert.match(html,/href="#lesson\/a%22%3C"/);
+  assert.doesNotMatch(html,/aria-pressed=/);
   assert.match(html,/&lt;script&gt;/);
   assert.doesNotMatch(html,/<script>/);
   assert.equal(sourceCredit({url:'javascript:alert(1)',label:'source'},'en'),'');

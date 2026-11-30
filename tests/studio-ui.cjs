@@ -112,7 +112,7 @@ async function main(){
   });
   page.on('pageerror',err=>errors.push(err.message));
   page.on('request',req=>{const u=new URL(req.url());if(['https:','http:'].includes(u.protocol)&&u.origin!==base.origin)external.add(u.origin);});
-  await page.goto(new URL('/?course=knot-practice',base).href,{waitUntil:'domcontentloaded'});
+  await page.goto(base.href,{waitUntil:'domcontentloaded'});
   const guide=page.locator('[data-command-guide]');
   const nav=key=>page.locator('#nav a[href="#'+key+'"]');
   const home=page.locator('.studio-directory-home');
@@ -121,13 +121,8 @@ async function main(){
   assert.ok(loadedImages.length>=2 && loadedImages.every(Boolean));
   assert.equal(await page.locator('#nav a[href="#teacher"],#nav a[href*="workshop"]').count(),0);
   await readable(page,'Desktop home');await shot(page,'desktop');await audit(page,'desktop home');
-  const homeLoom=page.locator('[data-exhibit-key="home-loom"]');
-  await homeLoom.scrollIntoViewIfNeeded();
-  await renderedScene(homeLoom);
-  assert.equal(await page.locator('[data-loom-toggle]').count(),0);
-  assert.equal(await page.getByRole('button',{name:/view in 3d|close 3d/i}).count(),0);
-  assert.ok(await homeLoom.evaluate(stage=>stage.tabIndex===0 && stage!==document.activeElement),'Automatic mounting must preserve the learner’s keyboard focus.');
-  console.log('Artwork, guide and fonts ready.');
+  assert.ok(await home.locator('a[href="#lessons"]').first().isVisible());
+  assert.equal(await home.locator('[data-action=open-live]').count(),0);
   await guide.focus();await page.keyboard.press('Enter');
   const dialog=page.getByRole('dialog');await dialog.waitFor();await audit(page,'command dialog');
   await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(n=>n.contains(document.activeElement)));
@@ -135,7 +130,7 @@ async function main(){
   await nav('settings').click();
   await page.locator('#voice-settings').waitFor();
   assert.equal(await nav('settings').getAttribute('aria-current'),'page');
-  assert.ok(await page.locator('#app').evaluate(n=>n===document.activeElement));
+  assert.ok(await page.locator('#app h1').evaluate(n=>n===document.activeElement));
   assert.ok(await page.locator('#coach-language').getAttribute('aria-describedby'));
   assert.ok(await page.locator('#coach-enabled').isDisabled());
   assert.equal(await page.locator('#commandLanguage').count(),0);
@@ -143,20 +138,27 @@ async function main(){
   await page.locator('#coach-language').selectOption('hi');await page.waitForFunction(()=>document.documentElement.lang==='hi');
   await guide.click();await dialog.waitFor();assert.match(await dialog.innerText(),/[\u0900-\u097f]/);await page.keyboard.press('Escape');
   await page.locator('#coach-language').selectOption('en');await page.waitForFunction(()=>document.documentElement.lang==='en');
-  await nav('home').click();
-  await homeLoom.scrollIntoViewIfNeeded();
-  await renderedScene(homeLoom);
-  await assertPoster(homeLoom,'/atelier-loom.webp');
-  await homeLoom.focus();await homeLoom.press('ArrowRight');await homeLoom.press('Home');
+  async function openKnotText(p){
+    await p.goto(new URL('/?course=knot-practice',base).href,{waitUntil:'domcontentloaded'});
+    await p.locator('[data-action=start-text-mode]').click();
+    await p.locator('body[data-practice-mode=text] [data-action=done]:enabled').waitFor();
+  }
+  await openKnotText(page);
+  const study=page.locator('[data-exhibit-key="practice-sample-v1"]');
+  await study.scrollIntoViewIfNeeded();
+  await renderedScene(study);
+  await assertPoster(study,'/atelier-knots-1.webp');
+  await study.focus();await study.press('ArrowRight');await study.press('Home');
 
   // Context loss and a failed lazy import should both leave a readable lesson.
-  await homeLoom.locator('canvas').evaluate(canvas=>canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
-  await assertFallback(homeLoom,'/atelier-loom.webp');
+  await study.locator('canvas').evaluate(canvas=>canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext());
+  await assertFallback(study,'/atelier-knots-1.webp');
   testingMissingScene=true;
   await page.route('**/ui-dist/loom-scene.js',route=>route.abort());
   await page.reload({waitUntil:'domcontentloaded'});
-  await homeLoom.scrollIntoViewIfNeeded();
-  await assertFallback(homeLoom,'/atelier-loom.webp');
+  await page.locator('[data-action=start-text-mode]').click();
+  await study.scrollIntoViewIfNeeded();
+  await assertFallback(study,'/atelier-knots-1.webp');
   await page.unroute('**/ui-dist/loom-scene.js');
   testingMissingScene=false;
   const noGPU=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});
@@ -169,11 +171,7 @@ async function main(){
       };
     });
     await noGPU.route('**/api/learner/coach',route=>route.fulfill({json:{available:false,provider:'gemini'}}));
-    await noGPU.goto(new URL('/?course=knot-practice',base).href,{waitUntil:'domcontentloaded'});
-    const noGPUHero=noGPU.locator('[data-exhibit-key="home-loom"]');
-    await noGPUHero.scrollIntoViewIfNeeded();
-    await assertFallback(noGPUHero,'/atelier-loom.webp');
-    await noGPU.locator('[data-action=manual-start]').click();
+    await openKnotText(noGPU);
     const fallbackStudy=noGPU.locator('.practice-exhibit [data-loom-stage]');
     await fallbackStudy.scrollIntoViewIfNeeded();
     await assertFallback(fallbackStudy,'/atelier-knots-1.webp');
@@ -199,6 +197,7 @@ async function main(){
   const knotBook=page.locator('[data-action=choose-lesson]').filter({hasText:'First knot pattern'});
   const paperBook=page.locator('[data-action=choose-lesson]').filter({hasText:'Plain weave'});
   await paperBook.click();
+  await page.locator('[data-action=start-text-mode]').click();
   await page.waitForFunction(()=>document.body.dataset.screen==='practice');
   assert.equal(await nav('practice').getAttribute('aria-current'),'page');
   const paperStage=page.locator('[data-loom-stage][data-scene="plain-weave"][data-step="1"]');
@@ -208,19 +207,12 @@ async function main(){
   await assertPoster(paperStage,'/atelier-plain-weave-1.webp');
   await nav('lessons').click();
   await paperBook.waitFor();
-  assert.equal(await paperBook.getAttribute('aria-pressed'),'true');
   await knotBook.click();
-  await page.waitForFunction(()=>document.body.dataset.screen==='practice');
-  await nav('home').click();
-  await page.locator('#lesson-name').filter({hasText:'First knot pattern'}).waitFor();
-  await page.bringToFront();
-  await page.locator('[data-action=start]').click();
-  await page.waitForFunction(()=>document.querySelector('#voice-settings')?.contains(document.activeElement));
-  assert.equal(await nav('settings').getAttribute('aria-current'),'page');
-  assert.equal(await page.locator('#coach-enabled').isChecked(),false);
-  await nav('home').click();
-  await page.locator('[data-action=manual-start]').click();
-  await page.locator('#confirmed').waitFor();
+  await page.locator('[data-action=start-voice-mode]').click();
+  await page.locator('#warning:not([hidden])').waitFor();
+  assert.equal(await page.locator('[data-action=done]').count(),0);
+  await page.locator('[data-action=start-text-mode]').click();
+  await page.locator('body[data-practice-mode=text] [data-action=done]:enabled').waitFor();
   const practicePreferences=page.locator('#practice-preferences');
   const preferencesToggle=practicePreferences.locator('summary');
   assert.equal(await practicePreferences.evaluate(el=>el.open),false);
@@ -233,11 +225,10 @@ async function main(){
     return marker.includes(number+' /') && document.querySelector('[data-action=done]')?.disabled===false;
   },number);
   await readStep(1);
-  const neverPlayed=await page.locator('#last-played').innerText();
-  assert.ok(neverPlayed.length>0 && !/^[1-9]\d*$/.test(neverPlayed));
-  assert.equal(await page.locator('#confirmed').innerText(),neverPlayed);
+  assert.equal(await page.locator('#last-played').count(),0);
+  assert.ok(!/^[1-9]\d*$/.test(await page.locator('#confirmed').innerText()));
   const knotStage=page.locator('[data-loom-stage][data-scene="knots"]');
-  const progress=()=>Promise.all(['#confirmed','#last-played','.group-index'].map(id=>page.locator(id).innerText()));
+  const progress=()=>Promise.all(['#confirmed','.group-index'].map(id=>page.locator(id).innerText()));
   const beforeModel=await progress();
   await knotStage.waitFor();
   assert.equal(await knotStage.getAttribute('data-step'),'1');
@@ -262,13 +253,13 @@ async function main(){
   assert.deepEqual(await progress(),beforeReset,'Resetting the camera must preserve learner progress.');
   assert.equal(await page.locator('[data-loom-toggle]').count(),0);
   assert.equal(await page.locator('#confirmed').innerText(),'1');
-  assert.equal(await page.locator('#last-played').innerText(),neverPlayed);
+  assert.equal(await page.locator('#last-played').count(),0);
   assert.deepEqual(await page.evaluate(()=>window.audioAttempts),{media:0,deviceVoice:0,microphone:0});
   assert.deepEqual(voiceRequests,[],'Keyless practice should use text and buttons throughout.');
   console.log('Keyless practice reads steps, saves explicit completion and never records a step as spoken.');
   await shot(page,'practice');await audit(page,'practice');
   await guide.click();await dialog.waitFor();await page.keyboard.press('Escape');
-  await page.waitForFunction(()=>document.querySelector('#mode')?.textContent==='Practice paused');
+  await page.locator('[data-action=start-text-mode]').waitFor();
   await nav('home').click();
   await home.waitFor();
   assert.ok(await originalCanvas.evaluate(canvas=>!canvas.isConnected),'Leaving practice should dispose the old exhibit.');
@@ -281,12 +272,11 @@ async function main(){
   await page.goto(new URL('/workshop.html?lesson=short',base).href,{waitUntil:'domcontentloaded'});
   await page.locator('#feedback').filter({hasText:'incomplete'}).waitFor();await audit(page,'learner link error');
   await page.setViewportSize({width:390,height:844});await page.goto(base.href,{waitUntil:'domcontentloaded'});await home.waitFor();await page.evaluate(()=>document.fonts.ready);
-  await homeLoom.scrollIntoViewIfNeeded();await renderedScene(homeLoom);
   await shot(page,'mobile');await audit(page,'mobile home');
-  for(const url of ['#teacher','/workshop.html','/?course=paper-dart#practice']){
-    assert.ok(await home.locator('[aria-labelledby="directory-tools-heading"] a[href="'+url+'"]').isVisible(),url);
+  for(const url of ['#teacher','/workshop.html']){
+    assert.ok(await home.locator('a[href="'+url+'"]').isVisible(),url);
   }
-  const responsiveRoutes=[['/#home','.studio-directory-home'],['/#lessons','.studio-directory-lessons'],['/#practice','.learner-practice'],['/#settings','#voice-settings'],['/#teacher','#take-language'],['/#help','.help-grid'],['/workshop.html','#workspace']];
+  const responsiveRoutes=[['/#home','.studio-directory-home'],['/#lessons','.studio-directory-lessons'],['/#practice','.practice-hub'],['/#settings','#voice-settings'],['/#teacher','#take-language'],['/#help','.help-grid'],['/workshop.html','#workspace']];
   for(const [route,locator] of responsiveRoutes){
     await page.goto(new URL(route,base).href,{waitUntil:'domcontentloaded'});await page.locator(locator).waitFor();
     for(const width of [320,375,768,1280]){
@@ -304,7 +294,7 @@ async function main(){
   await readable(page,'Urdu mobile lessons');
   await nav('home').click();await home.waitFor();
   await readable(page,'Urdu mobile home');
-  await page.locator('[data-action=manual-start]').click();
+  await openKnotText(page);
   const mobilePractice=page.locator('.practice-exhibit [data-loom-stage]');
   await mobilePractice.scrollIntoViewIfNeeded();await renderedScene(mobilePractice);
   await readable(page,'Urdu mobile practice');

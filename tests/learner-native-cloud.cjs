@@ -102,8 +102,10 @@ async function run() {
     const page = await context.newPage();
     page.setDefaultTimeout(75000);
     stage = 'opening the lesson and enabling the cloud coach';
-    target.hash='settings';
     await page.goto(target.href, { waitUntil: 'commit' });
+    await page.locator('#overview-title').waitFor();
+    const lessonHash=new URL(page.url()).hash;
+    await page.locator('#nav a[href="#settings"]').click();
     stage = 'finding the available Gemini coach';
     await page.locator('#coach-language').selectOption('bn');
     await page.locator('#coach-enabled').check();
@@ -115,7 +117,8 @@ async function run() {
       document.querySelector('#coach-enabled')?.checked &&
       document.querySelector('#coach-language')?.value === 'bn' &&
       document.querySelector('[data-pref=spokenFeedback]')?.value === expected, withVoice ? 'voice' : 'text');
-    await page.locator('#nav a[href="#home"]').click();
+    await page.evaluate(hash=>{location.hash=hash;},lessonHash);
+    await page.locator('#overview-title').waitFor();
     let statusAudio, instructionAudio;
     if (withVoice) {
       const isAudio = kind => res => {
@@ -132,7 +135,7 @@ async function run() {
     stage = 'receiving the native microphone turn';
     const [response] = await Promise.all([
       page.waitForResponse(r => new URL(r.url()).pathname === '/api/learner/turn' && r.request().method() === 'POST', { timeout: 105000 }),
-      page.locator('[data-action=start]').click(),
+      page.locator('[data-action=start-voice-mode]').click(),
     ]);
     const stats = await page.evaluate(() => window.captureStats);
     console.log('Native capture:', stats.frames, 'frames, peak', stats.peak, 'context', stats.context, 'track', stats.track, 'HTTP', response.status());

@@ -140,8 +140,8 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
     savedPane.innerHTML='<p class="tutorial-saved-status"><span aria-hidden="true">✓</span> '+escape(cached?c.alreadySaved:c.saved)+'</p>'+
       '<h3 dir="auto" tabindex="-1">'+escape(selection.lesson.title)+'</h3>'+
       '<p>'+selection.lesson.groups.length+' '+escape(c.steps)+' · '+escape(languages[selection.lesson.language]||selection.lesson.language)+'</p>'+
-      '<div class="tutorial-saved-actions"><button type="button" data-tutorial="library" class="tutorial-primary">'+escape(c.library)+'</button>'+
-      '<button type="button" data-tutorial="practice">'+escape(c.practice)+'</button>'+
+      '<div class="tutorial-saved-actions"><button type="button" data-tutorial="overview" class="tutorial-primary">'+escape(c.overview)+'</button>'+
+      '<button type="button" data-tutorial="library">'+escape(c.library)+'</button>'+
       '<button type="button" data-tutorial="another">'+escape(c.another)+'</button></div>';
     const heading=savedPane.querySelector('h3');
     heading.setAttribute('aria-label',(cached?c.alreadySaved:c.saved)+' · '+selection.lesson.title);
@@ -209,7 +209,7 @@ export function openTutorialImporter({database,language='en',signal,initialUrl='
     const action=e.target.closest('button')?.dataset.tutorial;
     if(action==='close'){close();return;}
     if(processing)return;
-    if(savedSelection && ['library','practice'].includes(action)){
+    if(savedSelection && ['library','overview'].includes(action)){
       close({...savedSelection,destination:action});return;
     }
     if(action==='another' && savedSelection){

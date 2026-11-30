@@ -15,39 +15,42 @@ async function main() {
     const supported = await browser.newContext();
     page = await supported.newPage();
     page.setDefaultTimeout(60000);
-    // Supply a known server-delivered voice so the playback assertion is independent of Google quota.
-    const clip = await supported.request.get(new URL('/assets/sample/1.wav',origin).href);
-    assert.equal(clip.status(),200);
-    const audio = await clip.body();
+    const sounds=[];
+    supported.on('request',req=>{
+      if(/\/api\/learner\/(?:narration|lesson-step|speech\/)|\/assets\/sample\/.*\.wav/.test(req.url()))sounds.push(req.url());
+    });
     await supported.route('**/api/learner/coach',route=>route.fulfill({json:{available:true,provider:'gemini',model:'fixture'}}));
-    await supported.route('**/api/learner/narration',route=>route.fulfill({body:audio,contentType:'audio/wav'}));
     await page.goto(origin.href);
-    await page.locator('#lesson-name').filter({hasText:'Fold a paper dart'}).waitFor();
-    assert.equal(await page.locator('.library-lesson').count(),0);
+    await page.locator('main a[href="#lessons"]').first().waitFor();
+    assert.equal(await page.locator('.catalog-resume').count(),0);
     await page.locator('#nav a[href="#lessons"]').click();
-    await page.locator('.library-lesson').first().waitFor();
-    assert.equal(await page.locator('.library-lesson').count(),3);
+    const links=page.locator('.library-lesson a.library-link');
+    await links.nth(2).waitFor();assert.equal(await links.count(),3);
     await page.locator('[data-filter=saved]').click();
     await page.locator('.directory-empty').waitFor();
-    await page.locator('#nav a[href="#settings"]').click();
-    await page.locator('#coach-enabled').check();
-    await page.locator('#nav a[href="#home"]').click();
-    await page.locator('[data-action=manual-start]').click();
-    await page.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1'
-      && !document.querySelector('[data-action=done]')?.disabled, null, {timeout:60000});
+    await page.locator('[data-filter=all]').click();
+    await links.filter({hasText:'Fold a paper dart'}).click();
+    await page.locator('[data-action=start-text-mode]').click();
     await page.locator('[data-action=done]').click();
-    const recovered = () => document.querySelector('#confirmed')?.textContent==='1'
-      && document.querySelector('#last-played')?.textContent==='2';
-    await page.waitForFunction(recovered,null,{timeout:60000});
+    await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1');
     await page.reload();
-    await page.waitForFunction(recovered,null,{timeout:60000});
+    await page.locator('[data-action=start-text-mode]').click();
+    await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1' &&
+      document.querySelector('.group-index')?.textContent.includes('2 / 6'));
+    assert.deepEqual(sounds,[],'Text practice must stay silent through a reload.');
     await page.goto(new URL('/workshop.html',origin).href);
     await page.locator('#workspace').waitFor({state:'visible'});
     await page.goto(new URL('/?course=knot-practice',origin).href);
-    await page.locator('#lesson-name').filter({hasText:'First knot pattern'}).waitFor();
+    await page.getByRole('heading',{name:'First knot pattern',exact:true}).waitFor();
     assert.equal(new URL(page.url()).searchParams.has('course'),false);
     await page.goto(origin.href);
-    await page.locator('#lesson-name').filter({hasText:'First knot pattern'}).waitFor();
+    await page.locator('main a[href="#lessons"]').first().waitFor();
+    const persistedRevision=await page.evaluate(async()=>{
+      const {openStore}=await import('/store.js'),{sampleLesson}=await import('/copy.js');
+      const store=await openStore(sampleLesson);
+      try{return (await store.load()).lesson.id;}finally{store.close();}
+    });
+    assert.equal(persistedRevision,'paper-dart-v1','Previewing a knot lesson must leave the previous practice selection intact.');
     await supported.close();
 
     const returning = await browser.newContext();
@@ -64,7 +67,7 @@ async function main() {
       try{return (await oldStore.createAttempt(null)).attempt.id;}finally{oldStore.close();}
     });
     await existingPage.goto(origin.href);
-    await existingPage.locator('#lesson-name').filter({hasText:'First knot pattern'}).waitFor();
+    await existingPage.locator('main a[href="#lessons"]').first().waitFor();
     const restoredId=await existingPage.evaluate(async()=>{
       const {openStore}=await import('/store.js');
       const {sampleLesson}=await import('/copy.js');
@@ -83,7 +86,7 @@ async function main() {
       await old.getByRole('heading',{name:'Update your browser to open Kram Studio'}).waitFor();
       assert.equal(await old.locator('script[type=module]').count(),0);
     }
-    console.log('PASS browser '+browser.version()+': fresh dart, returning selection and attempt, explicit lesson link, temporary practice, playback and reload, both shells and capability notices.');
+    console.log('PASS browser '+browser.version()+': fresh dart, returning selection and attempt, explicit lesson link, temporary practice, silent text practice and reload, both shells and capability notices.');
     await legacy.close();
   } catch (error) {
     if (page && !page.isClosed()) console.error('Visible test state:',await page.locator('main').innerText());

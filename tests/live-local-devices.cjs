@@ -51,7 +51,9 @@ async function checkDevices() {
     page.setDefaultTimeout(40000);
     await page.goto(base.href,{waitUntil:'domcontentloaded',timeout:90000});
     await page.bringToFront();
-    await page.locator('[data-action=open-live]').first().click();
+    await page.locator('#nav a[href="#lessons"]').click();
+    await page.locator('main a[data-book-id]').first().click();
+    await page.locator('[data-action=setup-live-mode]').click();
     const dialog = page.locator('#kram-live-dialog');
     const button = name => dialog.locator('[data-live="'+name+'"]');
     await dialog.waitFor();

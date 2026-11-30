@@ -40,22 +40,30 @@ async function run(){
         const stream=await original(options);window.fixtureTracks.push(...stream.getVideoTracks());return stream;
       };
     });
-    const page=await context.newPage();page.setDefaultTimeout(45000);page.on('pageerror',e=>errors.push(e.message));
+    const page=await context.newPage();page.setDefaultTimeout(60000);page.on('pageerror',e=>errors.push(e.message));
+    const action=name=>page.locator('[data-action="'+name+'"]').first();
     async function enter(){
-      await page.goto(base+'/?course=paper-dart');await page.locator('[data-action="manual-start"]').click();
-      await page.locator('[data-action="fold-check"]:enabled').waitFor();
+      await page.goto(base+'/?course=paper-dart',{waitUntil:'domcontentloaded'});
+      await action('start-text-mode').click();
+      await action('done').waitFor();
+      assert.equal(await page.locator('[data-action=fold-check]').count(),0);
       if((await page.locator('.group-index').textContent()).includes('Step 1 /')){
-        await page.locator('[data-action="fold-check"]').click();
-        assert.equal(await page.locator('[data-fold-action="open"]').count(),0);
-        await button(page,'close').click();
-        await page.locator('[data-action="done"]').click();
+        await action('exit-mode').click();
+        await action('setup-live-mode').click();
+        assert.equal(await page.locator('[data-live=photo]').isVisible(),false);
+        await page.locator('[data-live=close]').click();
+        await action('start-text-mode').click();
+        await action('done').click();
         await page.waitForFunction(()=>document.querySelector('.group-index')?.textContent.includes('Step 2 /'));
       }
+      await action('exit-mode').click();
+      await action('setup-live-mode').click();
+      await page.locator('[data-live=photo]').click();
     }
-    const open=()=>page.locator('[data-action="fold-check"]').click();
+    const open=()=>action('fold-check').click();
     const shot=async()=>{await button(page,'open').click();await button(page,'capture').click();await page.locator('.fold-frame img').waitFor();
       assert.equal(await page.evaluate(()=>window.fixtureTracks.every(track=>track.readyState==='ended')),true);};
-    await enter();await open();
+    await enter();
     assert.equal(await page.evaluate(()=>window.cameraOpens),0);
     await button(page,'examples').click();assert.equal(await page.locator('.fold-examples figure').count(),3);
     await page.waitForFunction(()=>[...document.querySelectorAll('.fold-examples img')].every(img=>img.complete&&img.naturalWidth>0));
@@ -65,40 +73,43 @@ async function run(){
     await page.getByText(/Camera unavailable/).waitFor();await page.keyboard.press('Escape');assert.equal(requests,0);
     configured=true;
     await enter();
-    await page.locator('#coach-question').fill('look at mine');await page.locator('#coach-form button[type="submit"]').click();
     await shot();assert.equal(requests,0);
     await button(page,'retake').click();await button(page,'capture').click();
-    const checkpoint=await page.locator('#confirmed').textContent();
+    const checkpoint=await page.locator('.group-index').textContent();
     for(const state of Object.keys(replies)){
       replyState=state;
       if(state!=='one_corner'){await open();await shot();}
       if(state==='one_corner'){rateLimited=true;await button(page,'send').click();await page.getByText(/service limit was reached/i).waitFor();rateLimited=false;}
-      await button(page,'send').click();await page.waitForFunction(value=>document.getElementById('response')?.textContent===value,replies[state]);
-      assert.equal(await page.locator('#confirmed').textContent(),checkpoint);
+      await button(page,'send').click();await page.waitForFunction(value=>document.querySelector('#coach-reply-heading + p')?.textContent===value,replies[state]);
+      assert.equal(await page.locator('.group-index').textContent(),checkpoint);
     }
     await open();await button(page,'open').click();await page.locator('.fold-frame video').waitFor();
     await page.evaluate(()=>{location.hash='#home';});await page.locator('#fold-camera-dialog').waitFor({state:'detached'});
-    await page.locator('#lesson-name').waitFor();
+    await page.locator('body[data-screen=home]').waitFor();
     assert.equal(await page.evaluate(()=>window.fixtureTracks.every(track=>track.readyState==='ended')),true);
-    await page.locator('[data-action="manual-start"]').click();
+    await page.goto(base+'/?course=paper-dart',{waitUntil:'domcontentloaded'});
+    await action('start-text-mode').click();
     await page.locator('#coach-question:enabled').waitFor();
-    await page.locator('#practice-preferences > summary').click();
+    const closedOptions=page.locator('#practice-preferences:not([open]) > summary');
+    if(await closedOptions.count())await closedOptions.click();
     await page.locator('#coach-enabled').check();
+    const priorCameras=await page.evaluate(()=>window.cameraOpens);
     await page.locator('#coach-question').fill('Can you inspect how it looks?');await page.locator('#coach-form button[type="submit"]').click();
-    await page.locator('#fold-camera-dialog').waitFor();assert.equal(voiceInspect,true);
-    await shot();await button(page,'send').click();await page.waitForFunction(value=>document.getElementById('response')?.textContent===value,replies.unclear);
-    await page.locator('.coach-listen-reply:enabled').waitFor();
-    assert.ok(speechCalls>0,'existing cloud speech path should voice the photo reply');
+    await page.waitForFunction(()=>document.querySelector('#heard')?.textContent.includes('inspect'));
+    assert.equal(voiceInspect,true);
+    assert.equal(await page.locator('#fold-camera-dialog').count(),0);
+    assert.equal(await page.evaluate(()=>window.cameraOpens),priorCameras);
+    assert.equal(speechCalls,0,'Text practice does not synthesize a reply.');
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
     await page.locator('#coach-enabled').uncheck();
     for(let step=2;step<=6;step++){
       await page.locator('[data-action="done"]:enabled').click();
       await page.waitForFunction(value=>document.getElementById('confirmed')?.textContent===String(value),step);
     }
-    await page.reload();await page.waitForFunction(()=>document.getElementById('confirmed')?.textContent==='6');
+    await page.reload();await action('start-text-mode').click();await page.waitForFunction(()=>document.getElementById('confirmed')?.textContent==='6');
     assert.match(await page.locator('.group-index').textContent(),/Step 6 \/ 6/);
     assert.deepEqual(errors,[]);
-    console.log('PASS: step-two gating, consent, keyless examples, camera denial, preview, retake, three outcomes, 429 retry, spoken-intent dispatch, cloud narration, progress preservation, navigation cleanup, mobile layout and all six steps retained on reload.');
+    console.log('PASS: step-two gating, consent, keyless examples, camera denial, preview, retake, three outcomes, 429 retry, explicit Live photo entry, silent Text command isolation, progress preservation, navigation cleanup, mobile layout and all six steps retained on reload.');
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;});

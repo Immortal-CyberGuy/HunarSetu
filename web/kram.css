@@ -29,8 +29,8 @@ body[data-screen="home"] .studio-main {padding-top:clamp(1.2rem,3.1vw,3.25rem);}
 .kram-source-fields {display:flex;justify-content:space-between;align-items:center;gap:.25rem .7rem;flex-wrap:wrap;margin-bottom:.35rem;}
 .kram-source-fields label {margin:0;}
 .kram-source-fields .kram-lesson-language {display:inline-flex;align-items:center;gap:.35rem;color:#dcdacb;font-size:.77rem;font-weight:540;}
-.kram-lesson-language select {appearance:auto;color-scheme:dark;width:auto;max-width:100%;margin:0;min-height:2rem;padding:.23rem .35rem;border:1px solid #838677;background:#343930;color:#fff9e9;border-radius:.4rem;font:600 .8rem/1.35 var(--sans);}
-.kram-lesson-language select option {background:#343930;color:#fff9e9;}
+.kram-lesson-language select {appearance:auto;color-scheme:only light;width:auto;max-width:100%;margin:0;min-height:2rem;padding:.23rem .35rem;border:1px solid #838677;background:#fffdf8;color:#263e32;border-radius:.4rem;font:600 .8rem/1.35 var(--sans);}
+.kram-lesson-language select option {background:#fffdf8;color:#263e32;}
 .kram-url-row {display:flex;align-items:stretch;gap:.38rem;padding:.32rem;border:1px solid #a6a595;background:#f7f4eb;border-radius:.86rem;}
 .kram-url-row input {display:block;min-width:0;flex:1;width:100%;margin:0;padding:.56rem .54rem;border:0;box-shadow:none;border-radius:.5rem;background:transparent;color:#292c25;font:500 1rem/1.35 var(--sans);}
 .kram-url-row input::placeholder {color:#66695e;opacity:1;}
@@ -155,27 +155,14 @@ body[data-screen="home"] .library-description {font-size:.83rem;line-height:1.35
 }
 .kram-live-art {overflow:hidden;}
 
-/* The live workbench has a dark surface of its own inside the light studio. */
+/* The top-layer dialog shares the studio's light surface and native control scheme. */
 dialog#kram-live-dialog {
   box-sizing:border-box; width:min(56rem,calc(100vw - 2rem)); max-width:none;
   max-height:calc(100dvh - 2rem); margin:auto; padding:0; overflow:auto;
-  color-scheme:dark; color:#fff8ec; background:#292c27; border:1px solid #646659;
-  border-radius:1.2rem; box-shadow:0 2rem 5rem #14181366;
+  color-scheme:only light; color:#253d32; background:#fffdf8; border:1px solid #abb9aa;
+  border-radius:1.2rem; box-shadow:0 1.5rem 5rem #20332638;
 }
-#kram-live-dialog::backdrop {background:#151810aa;backdrop-filter:blur(5px);}
-#kram-live-dialog header,#kram-live-dialog .klv-foot {background:#252822;border-color:#505548;}
-#kram-live-dialog h2,#kram-live-dialog h3 {color:#fff8ec;font-family:var(--sans);font-weight:650;letter-spacing:-.035em;}
-#kram-live-dialog .klv-view {background:radial-gradient(ellipse at 45% 36%,#605b47,#3b4034 58%,#242820);border-color:#777764;}
-#kram-live-dialog .klv-view::before {border-color:#d9dac23b;}
-#kram-live-dialog .klv-hud {background:#22261fee;color:#f4f0df;}
-#kram-live-dialog .klv-step,#kram-live-dialog .klv-speech {background:#31352c;border-color:#555a49;}
-#kram-live-dialog .klv-step small,#kram-live-dialog .klv-speech small {color:#ffc79d;}
-#kram-live-dialog .klv-metadata,#kram-live-dialog .klv-status,#kram-live-dialog .klv-heard {color:#e8e6d6;}
-#kram-live-dialog button {background:#383c32;border-color:#7e8170;color:#fff8eb;min-height:44px;}
-#kram-live-dialog button.klv-primary {background:#ffc08c;color:#24251d;border-color:#ffc08c;}
-#kram-live-dialog .klv-input input {background:#20241e;color:#fff8ee;border-color:#818472;}
-#kram-live-dialog input::placeholder {color:#c9ccbb;}
-#kram-live-dialog :is(button,input):focus-visible {outline:3px solid #ffd3a7;outline-offset:2px;}
+#kram-live-dialog::backdrop {background:#2638295e;backdrop-filter:blur(4px);}
 @media(max-width:650px) {dialog#kram-live-dialog {width:calc(100vw - 1rem);max-height:calc(100dvh - 1rem);border-radius:1rem;}}
 
 body[data-screen="practice"] .instruction-actions .kram-step-live {

@@ -1,12 +1,14 @@
 import {languagePicker} from './studio-language.js';
 import {liveCopy} from './live-coach-copy.js';
+import {modeCopy} from './studio-mode-copy.js';
+import {foldCopy} from './fold-copy.js';
 import {coachLanguages} from './learner-coach.js';
 import {base64Bytes, canApplyAction, closeMessage, extendCaption, liveContext, LiveSound} from './live-coach-session.js';
 
 const socketBase='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 const stopTracks=stream=>stream?.getTracks().forEach(track=>track.stop());
 const AudioOutput=()=>window.AudioContext||window.webkitAudioContext;
-const supported=()=>window.isSecureContext && navigator.mediaDevices?.getUserMedia && AudioOutput() && window.WebSocket;
+const supported=()=>window.isSecureContext && AudioOutput() && window.WebSocket;
 const languageNames=new Intl.DisplayNames(['en'],{type:'language'});
 function captionLanguage(text,preferred,fallback) {
   if(preferred!=='auto')return preferred;
@@ -19,19 +21,20 @@ function layout(c,lang,replyLanguage){
   const dialog=document.createElement('dialog');
   dialog.id='kram-live-dialog';dialog.className='kram-live-dialog';dialog.setAttribute('aria-labelledby','klv-title');
   dialog.innerHTML=`<header><h2 id="klv-title" tabindex="-1">Live coaching</h2><span class="klv-state" data-live="connection"><i></i><span>Offline</span></span><button type="button" data-live="close" aria-label="Close live coaching">×</button></header>
-  <div class="klv-launch"><div class="klv-session-buttons"><button type="button" class="klv-primary" data-live="start" aria-describedby="klv-disclosure">Start live coaching</button>
-    <button type="button" data-live="end" hidden>End live session</button></div>
-    <p class="klv-metadata" id="klv-disclosure" data-live="disclosure"></p></div>
-  <p class="klv-status" data-live="notice" role="status"></p>
-  <div class="klv-body"><div class="klv-devices"><div class="klv-view" hidden><video playsinline muted autoplay aria-label="Your work surface"></video>
+  <p class="klv-metadata" id="klv-disclosure" data-live="disclosure"></p>
+  <div class="klv-devices"><div class="klv-row"><button type="button" data-live="camera" aria-pressed="false"></button>
+    <button type="button" data-live="microphone" aria-pressed="false"></button></div>
+    <div class="klv-view" hidden><video playsinline muted autoplay aria-label="Your work surface"></video>
     <div class="klv-hud"><span data-live="view-label"></span></div></div>
-    <div class="klv-row"><button type="button" data-live="microphone" aria-pressed="false">Enable microphone</button>
-    <button type="button" data-live="camera" aria-pressed="false">Enable camera</button></div>
     <div class="klv-device-feedback">
       <label data-live="meter-wrap" hidden><span data-live="meter-label"></span> <meter data-live="mic-level" min="0" max="1" value="0"></meter></label>
       <p data-live="camera-error" role="status" hidden></p><p data-live="microphone-error" role="status" hidden></p>
-    </div>
-    </div><div class="klv-panel"><div class="klv-step"><div class="klv-lesson-context"><small data-live="step-number">Current step</small><span data-live="lesson-title" dir="auto"></span></div><p data-live="step" dir="auto"></p></div>
+    </div></div>
+  <div class="klv-launch"><button type="button" class="klv-primary" data-live="start" aria-describedby="klv-disclosure"></button>
+    <button type="button" data-live="end" hidden></button><button type="button" data-live="text" hidden></button></div>
+  <p class="klv-status" data-live="notice" role="status"></p>
+  <div class="klv-body"><div class="klv-panel"><div class="klv-step"><div class="klv-lesson-context"><small data-live="step-number"></small><span data-live="lesson-title" dir="auto"></span></div><p data-live="step" dir="auto"></p>
+    <button type="button" data-live="photo" hidden></button></div>
     <div class="klv-speech"><h3>Coach reply</h3><p data-live="answer" dir="auto" aria-live="polite"></p>
     <div class="klv-audio-controls"><button type="button" data-live="replay" disabled></button><button type="button" data-live="speaker" hidden></button></div>
     <audio data-live="native-speaker" controls hidden preload="metadata"></audio>
@@ -40,8 +43,10 @@ function layout(c,lang,replyLanguage){
     <div class="klv-preferences">${languagePicker({id:'live-reply-language',purpose:'live',locale:lang,value:replyLanguage,label:c.replyLanguage})}</div>`;
   dialog.lang=lang;dialog.dir=lang==='ur'?'rtl':'ltr';
   const select=selector=>dialog.querySelector(selector);
-  select('#klv-title').textContent=c.title;select('[data-live=close]').ariaLabel=c.close;
+  select('#klv-title').textContent=modeCopy(lang).live;select('[data-live=close]').ariaLabel=c.close;
   select('[data-live=meter-label]').textContent=c.micLevel;
+  select('[data-live=text]').textContent=modeCopy(lang).continueText;
+  select('[data-live=photo]').textContent=foldCopy(lang).check;
   select('video').ariaLabel=c.preview;select('.klv-speech h3').textContent=c.reply;
   select('[data-live=question]').placeholder=c.ask;select('[data-live=question]').ariaLabel=c.ask;
   select('[type=submit]').textContent=c.send;
@@ -65,7 +70,7 @@ function quotaDetail(status, detail, retry, c, lang) {
   return c.failure;
 }
 
-export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReplyLanguage,signal}){
+export function openLiveCoach({getContext,onStart,onCommand,onReply,onReplyAudio,onReplyLanguage,allowFoldCheck=false,signal}){
   if(signal?.aborted || document.getElementById('kram-live-dialog'))return Promise.resolve();
   const initial=getContext(), preference=initial.language;
   let replyLanguage=initial.replyLanguage||preference||'auto';
@@ -78,11 +83,12 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     microphone:{stream:null,request:0,pending:false,error:''},
     camera:{stream:null,request:0,pending:false,error:''}
   };
-  let devicesChosen=false,capture=null,source=null,processor=null,sink=null;
+  let capture=null,source=null,processor=null,sink=null;
   let cancelWarmup=null,recoverTimer=0;
   const meter=el('mic-level');
   const canvas=document.createElement('canvas');
   const openControl=document.activeElement;
+  let sessionStarted=false, providerFailed=false;
   let current=null, handle='', closed=false, automaticRetries=0, retryUntil=0, cooldownTimer=0;
   let audio=null,sound=null,lastCaption='',clipUrl='',introduced=false;
   const nativeSpeaker=el('native-speaker');nativeSpeaker.setAttribute('aria-label',c.replay);
@@ -134,6 +140,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     el('lesson-title').textContent=view.title;
     el('step-number').textContent=c.step.replace('{x}',view.selected).replace('{n}',view.steps.length);
     el('step').textContent=view.steps[view.selected-1]||'';
+    el('photo').hidden=!allowFoldCheck || view.selected!==2;
   }
   function notice(text){el('notice').textContent=text;}
   function state(label,on=false){
@@ -153,6 +160,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
       detail.textContent=message?message.replace('{device}',c[key]):'';
       detail.hidden=!message;
     }
+    el('text').hidden=!providerFailed && !inputs.camera.error && !inputs.microphone.error;
     const preview=!!inputs.camera.stream && !inputs.camera.pending;
     dialog.querySelector('.klv-view').hidden=!inputs.camera.stream;
     el('view-label').textContent=preview?(current?.ready?c.cameraLive:c.localCamera):c.camOff;
@@ -194,7 +202,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     if(!closed){el('replay').disabled=!sound?.completed;if(lastCaption)el('answer').textContent=lastCaption;}
     if(run.ws && run.ws.readyState<2){try{run.ws.close(1000,'Session ended');}catch{}}
   }
-  function end(){
+  function end(destination){
     if(closed)return;
     closed=true;clearTimeout(cooldownTimer);if(current)release(current);handle='';
     stopInput('camera');stopInput('microphone');
@@ -203,7 +211,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     if(audio){audio.onstatechange=null;if(audio.state!=='closed')audio.close().catch(()=>{});}
     if(dialog.open)dialog.close();dialog.remove();
     if(openControl?.isConnected)openControl.focus({preventScroll:true});
-    finish();
+    finish(destination==='text'||destination==='photo'?destination:undefined);
   }
   function closeText(evt){
     const text=closeMessage(evt);
@@ -213,7 +221,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   }
   function failed(run,text){
     if(current!==run)return;
-    release(run);notice(text);el('start').textContent=c.reconnect;state('Disconnected');
+    providerFailed=true;release(run);notice(text);el('start').textContent=c.reconnect;state('Disconnected');
   }
   const cameraSettings={facingMode:{ideal:'environment'},width:{ideal:960},height:{ideal:720},frameRate:{ideal:20}};
   const micSettings={echoCancellation:true,noiseSuppression:true,autoGainControl:true};
@@ -322,7 +330,6 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     }
   }
   function toggle(key){
-    devicesChosen=true;
     if(inputs[key].stream)stopInput(key);
     else enableInput(key);
   }
@@ -374,7 +381,16 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     if(current!==run)return;
     if(msg.error){failed(run,closeText({code:msg.error.code===429?1013:1008,reason:msg.error.status}));return;}
     if(msg.setupComplete){
-      clearTimeout(run.timeout);run.ready=true;state('Connected',true);notice(c.prompt);
+      if(run.ready)return;
+      clearTimeout(run.timeout);
+      if(!sessionStarted){
+        try{
+          if(await onStart?.()===false)throw Error(c.failure);
+        }catch{if(current===run)failed(run,c.failure);return;}
+        if(current!==run)return;
+        sessionStarted=true;
+      }
+      run.ready=true;state('Connected',true);refreshStep();notice(c.prompt);
       if(!introduced){
         const lessonLanguage=getContext().lessonLanguage;
         const greetingLanguage=coachLanguages.some(({code})=>code===lessonLanguage && code!=='auto')?lessonLanguage:lang;
@@ -430,11 +446,8 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
   }
   async function begin(auto=false) {
     if(closed||current||Date.now()<retryUntil)return;
-    if(!auto && !devicesChosen){
-      devicesChosen=true;
-      enableInput('camera');enableInput('microphone');
-    }
-    if(!supported()){notice(c.secure);return;}
+    if(!supported()){providerFailed=true;notice(c.secure);renderDevices();return;}
+    providerFailed=false;
     if(!auto)automaticRetries=0;
     const run={abort:new AbortController(),ready:false,newInput:true,newAnswer:true,caption:'',heard:'',heardAt:0,frameAt:0,
       chunks:[],answered:new Set(),cancelled:new Set()};
@@ -493,6 +506,7 @@ export function openLiveCoach({getContext,onCommand,onReply,onReplyAudio,onReply
     const a=b.dataset.live;
     if(a==='replay')replay();
     else if(a==='speaker'){if(sound?.completed&&audio.state!=='running')playNative();unlock();}
+    else if(a==='text'||a==='photo')end(a);
     else if(a==='close'||a==='end')end();else if(a==='start')begin();else if(a==='camera'||a==='microphone')toggle(a);
   });
   dialog.addEventListener('cancel',e=>{e.preventDefault();end();});dialog.addEventListener('close',end);

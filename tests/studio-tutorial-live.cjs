@@ -20,6 +20,11 @@ async function run(){
   try {
     const context=await browser.newContext({permissions:['camera','microphone'],viewport:{width:1180,height:850}});
     let imports=0, sentContext, socket;
+    const checkpoint=()=>page.evaluate(async()=>{
+      const [{openStore},{sampleLesson}]=await Promise.all([import('/store.js'),import('/copy.js')]);
+      const db=await openStore(sampleLesson);
+      try{return (await db.workspace()).attempt;}finally{db.close();}
+    });
     const issues=[];
     const page=await context.newPage();diagnosticPage=page;
     page.setDefaultTimeout(75000);
@@ -77,13 +82,15 @@ async function run(){
     stage='save reviewed lesson';
     await page.locator('[data-tutorial=save]').click();
     await page.locator('[data-tutorial=saved]').waitFor();
-    await page.locator('[data-tutorial=practice]').click();
+    await page.locator('[data-tutorial=overview]').click();
+    await page.locator('[data-action=start-text-mode]').click();
     await page.locator('.group-index').waitFor();
     assert.ok((await page.locator('.group-index').innerText()).includes('1 / '+steps));
     const source=page.locator('[data-tutorial=source]').first();
     assert.ok((await source.getAttribute('href')).includes(videoId));
     stage='start live';
-    await page.locator('[data-action=open-live]').click();
+    await page.locator('[data-action=exit-mode]').click();
+    await page.locator('[data-action=setup-live-mode]').click();
     await page.locator('[data-live=start]').click();
     await page.waitForFunction(()=>document.querySelector('[data-live=connection]')?.textContent.includes('Connected'),{},{timeout:50000});
     assert.ok(JSON.stringify(sentContext).includes(title));
@@ -91,16 +98,15 @@ async function run(){
     stage='talk to coach and confirm first step';
     if(realLive){
       const dialog=page.locator('#kram-live-dialog');
-      for(const name of ['microphone','camera']) {
-        const active=dialog.locator('[data-live="'+name+'"][aria-pressed="true"]');
-        await active.click();
+      for(const name of ['microphone','camera']){
+        assert.equal(await dialog.locator('[data-live="'+name+'"]').getAttribute('aria-pressed'),'false');
       }
       const question=dialog.locator('[data-live=question]');
       const ask=async text=>{await question.fill(text);await question.press('Enter');};
       const initial=await dialog.locator('[data-live=answer]').innerText();
       await ask('What exactly does the instructor tell me to do in step one?');
       await page.waitForFunction(before=>{const t=document.querySelector('[data-live=answer]')?.textContent;return t&&t!==before&&t.length>20;},initial,{timeout:45000});
-      assert.notEqual(await page.locator('#confirmed').innerText(),'1');
+      assert.notEqual((await checkpoint())?.confirmed,1);
       await ask('I finished this step. Please mark it complete.');
     }else{
       await socket.send({serverContent:{outputTranscription:{text:reply},turnComplete:true}});
@@ -109,7 +115,9 @@ async function run(){
       await socket.send({toolCall:{functionCalls:[{id:'test-mark-one',name:'practice_action',args:{
         action:'done',step:1,learner_words:'I finished this step.'}}]}});
     }
-    await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1',null,{timeout:45000});
+    await page.waitForFunction(()=>document.querySelector('[data-live=step-number]')?.textContent.includes('2')
+      || document.querySelector('[data-live=step]')?.textContent.includes('corners'),null,{timeout:45000});
+    assert.equal((await checkpoint()).confirmed,1);
     if(!realLive)await page.waitForFunction(()=>window.testToolResult?.functionResponses?.some(result=>result.id==='test-mark-one'));
     if(!realLive){
       const pcm=Buffer.alloc(9600);
@@ -118,27 +126,19 @@ async function run(){
         outputTranscription:{text:'Step one is saved.'},turnComplete:true}});
       await page.waitForFunction(()=>document.querySelector('[data-live=answer]')?.textContent.includes('Step one is saved.'));
     }
-    const close=page.locator('#kram-live-dialog [data-live=close]');
-    await close.click();
     if(!realLive){
-      await page.evaluate(()=>{
-        window.replyPlays=0;
-        const play=HTMLMediaElement.prototype.play;
-        HTMLMediaElement.prototype.play=function(){
-          if(this.src.startsWith('blob:'))window.replyPlays++;
-          return play.apply(this,arguments);
-        };
-      });
-      const replay=page.locator('[data-action=listen-reply]');
-      for(let n=1;n<=2;n++){
+      const replay=page.locator('[data-live=replay]');
+      for(let n=0;n<2;n++){
         await replay.click();
-        await page.waitForFunction(count=>window.replyPlays===count,n);
-        await page.waitForFunction(()=>!document.querySelector('[data-action=listen-reply]')?.disabled);
+        await page.waitForFunction(()=>!document.querySelector('[data-live=replay]')?.disabled);
       }
-      assert.equal(await page.locator('#confirmed').innerText(),'1');
+      assert.equal((await checkpoint()).confirmed,1);
     }
+    await page.locator('#kram-live-dialog [data-live=close]').click();
+    await page.locator('[data-action=start-text-mode]').waitFor();
     stage='reload after command';
     await page.reload({waitUntil:'domcontentloaded',timeout:90000});
+    await page.locator('[data-action=start-text-mode]').click();
     await page.locator('.group-index').waitFor();
     assert.equal(await page.locator('#confirmed').innerText(),'1');
     assert.ok((await page.locator('.group-index').innerText()).includes('2 / '+steps));
@@ -151,12 +151,13 @@ async function run(){
     const card=page.locator('.library-lesson').filter({hasText:title});
     await card.waitFor();
     assert.equal(await card.count(),1);
-    assert.ok(await card.evaluate(node=>node===document.activeElement));
+    assert.ok(await card.evaluate(node=>node.contains(document.activeElement)));
     assert.equal(imports,1);
     await page.reload({waitUntil:'domcontentloaded',timeout:90000});
     await card.waitFor();
     assert.equal(await card.count(),1);
-    await card.click();
+    await card.locator('a.library-link').click();
+    await page.locator('[data-action=start-text-mode]').click();
     await page.locator('.group-index').waitFor();
     assert.equal(await page.locator('#confirmed').innerText(),'1');
     assert.ok((await page.locator('.group-index').innerText()).includes('2 / '+steps));

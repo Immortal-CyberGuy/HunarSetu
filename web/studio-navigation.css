@@ -60,3 +60,6 @@ body[data-screen=settings] #voice-heading {
   body[data-screen] #nav .nav-short {display: inline;}
   body[data-screen] #nav .nav-full {display: none;}
 }
+
+/* Route headings announce the destination without drawing a focus ring around the page. */
+#app h1[tabindex="-1"]:focus {outline:none;}

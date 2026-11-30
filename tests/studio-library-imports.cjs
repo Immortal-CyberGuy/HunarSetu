@@ -65,12 +65,13 @@ async function run(){
     const saved=page.locator('.library-lesson').filter({hasText:title});
     await saved.waitFor();
     const shirtBook=await saved.getAttribute('data-book-id');
-    assert.equal(await saved.locator('.library-origin').textContent(),'YouTube');
+    assert.match(await saved.locator('.library-language').textContent(),/YouTube/);
     assert.equal(await saved.locator('.library-video-cover').count(),1);
     await page.reload({waitUntil:'domcontentloaded',timeout:120000});await card(shirtBook).waitFor();
     assert.equal(await page.locator('.library-lesson').filter({hasText:'Sow aubergine seeds'}).count(),1);
     assert.equal(await card(shirtBook).getAttribute('data-open-tutorial'),'true');
-    await card(shirtBook).click();
+    await card(shirtBook).locator('a.library-link').click();
+    await page.locator('[data-action=start-text-mode]').click();
     await page.locator('.group-index').waitFor();
     await page.locator('[data-action=done]').click();
     await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1');
@@ -80,7 +81,8 @@ async function run(){
     await page.locator('#nav a[href="#home"]').click();
     await importFromHome('https://www.youtube.com/watch?v='+shirt,'hi');
     await action('saved').waitFor();
-    await action('practice').click();await page.locator('.group-index').waitFor();
+    await action('overview').click();await page.locator('[data-action=start-text-mode]').click();
+    await page.locator('.group-index').waitFor();
     assert.equal(await page.locator('#confirmed').innerText(),'1');
     assert.match(await page.locator('.group-index').innerText(),/2\s*\//);
     assert.deepEqual(calls,[[garden,'en'],[shirt,'hi']]);assert.deepEqual(uncaught,[]);

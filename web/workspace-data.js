@@ -21,6 +21,13 @@ function bookAttemptKey(learnerId, bookId) {
   return 'attempt/' + learnerId + '/' + bookId;
 }
 
+export async function lessonContext(tx, requested) {
+  const state=await read(tx);
+  const book=state.books.find(item=>item.id===(requested||state.activeBook));
+  if(!book)throw new Error('This lesson is no longer available.');
+  return {id:book.id,revisionId:book.revisionId,key:bookAttemptKey(state.activeLearner,book.id)};
+}
+
 export async function activeAttemptKey(tx) {
   const state = await read(tx);
   return bookAttemptKey(state.activeLearner,state.activeBook);
@@ -30,6 +37,12 @@ function tutorialInfo(revision) {
   if(!revision.tutorial)return null;
   const {videoId,kind}=revision.tutorial;
   return {videoId:typeof videoId==='string' && /^[a-zA-Z0-9_-]{11}$/.test(videoId)?videoId:null,kind:kind==='captions'?'captions':'youtube'};
+}
+
+function shelfMetadata(revision) {
+  const firstStep = revision.groups[0]?.transcript?.trim() || '';
+  return {language:revision.language || 'und', groups:revision.groups.length, tutorial:tutorialInfo(revision),
+    firstStep:firstStep.length > 140 ? firstStep.slice(0,137).trimEnd()+'…' : firstStep, infoRevision:revision.id};
 }
 
 export async function writtenRevision(tx, lesson) {
@@ -70,10 +83,10 @@ export function workspaceAPI(run, current, validLesson) {
         changed=true;
       }
       for(const book of state.books){
-        if(book.infoRevision===book.revisionId && Object.hasOwn(book,'tutorial'))continue;
+        if(book.infoRevision===book.revisionId && Object.hasOwn(book,'firstStep') && Object.hasOwn(book,'tutorial'))continue;
         const rev=await tx.get('revision/'+book.revisionId);
         if(!rev)continue;
-        Object.assign(book,{language:rev.language||'und',groups:rev.groups.length,tutorial:tutorialInfo(rev),infoRevision:book.revisionId});
+        Object.assign(book,shelfMetadata(rev));
         changed=true;
       }
       if(changed)await tx.put(metaKey,state);
@@ -94,8 +107,7 @@ export function workspaceAPI(run, current, validLesson) {
         if(!incoming)return null;
         if(incoming.id!==revisionId || !incoming.tutorial)throw new Error('Invalid tutorial revision.');
         lesson=validLesson(incoming);
-        book={id:uniqueId(),title:lesson.title,revisionId,language:lesson.language,groups:lesson.groups.length,
-          tutorial:tutorialInfo(lesson),infoRevision:revisionId};
+        book={id:uniqueId(),title:lesson.title,revisionId,...shelfMetadata(lesson)};
         state.books.push(book);
         await tx.put('revision/'+revisionId,lesson);
       }

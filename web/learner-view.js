@@ -1,6 +1,9 @@
+import {textConsentCopy} from './practice-text-copy.js';
 import {icon} from './studio-view.js';
 import {importCopy} from './tutorial-import-copy.js';
 import {studioHomeCopy} from './studio-home-copy.js';
+import {modeCopy} from './studio-mode-copy.js';
+import {lessonPath} from './studio-routes.js';
 import {learnerLanguages} from './learner-languages.js';
 import {languagePicker} from './studio-language.js';
 import {phrases} from './learner-phrases.js';
@@ -103,43 +106,57 @@ export function sourceCredit(source, language) {
   if (link.protocol !== 'https:') return '';
   return '<p class="source-credit">'+escape(learnerText(language).lessonSource)+' · <a target="_blank" rel="noopener noreferrer" href="'+escape(link.href)+'">'+escape(source.label)+'</a></p>';
 }
-export function libraryCards(items, selectedId, language) {
-  const c=learnerText(language);
-  const importer=importCopy[language] || importCopy.en;
-  // Shelf writes are append-only for new imports; revisiting a source does not add a card.
-  const recent=items.filter(item=>item.tutorial).reverse();
-  const ordered=[...recent,...items.filter(item=>!item.tutorial)];
-  return ordered.map((item,index)=>{
-    const active=selectedId===item.id;
-    const revision=item.revisionId || item.id;
-    const material=revision==='paper-dart-v1'?'paper-dart':revision==='sample-v1'?'knots':revision==='hi-plain-weave-v1'?'plain-weave':'instrument';
-    const poster=material==='instrument'?'kram-instrument':'atelier-'+material;
-    const videoId=item.tutorial?.videoId;
-    const hasVideo=typeof videoId==='string' && /^[A-Za-z0-9_-]{11}$/.test(videoId);
-    const cover=hasVideo?'<span class="library-video-cover" style="background-image:url(https://i.ytimg.com/vi/'+videoId+'/mqdefault.jpg)"></span>':'';
-    const source=item.tutorial?'<span class="library-origin">'+icon(hasVideo?'video':'book-open')+escape(hasVideo?'YouTube':importer.captions)+'</span>':'';
-    const progress=item.progress;
-    const status=progress?'<span class="library-progress">'+icon('circle-check')+escape(c.outro)+' · '+escape(progress.confirmed)+' / '+escape(progress.total)+'</span>':'';
-    const practiceLabel=progress?.complete?c.review:progress&&(progress.confirmed>0||progress.selected>1||progress.lastPlayed>0||progress.lastPresented>0)?c.resume:importer.practice;
-    const practice='<span class="library-practise">'+escape(practiceLabel)+icon('chevron-right')+'</span>';
-    const meta=escape(languageLabel(item.language,language))+' · '+escape(item.groups)+' '+escape(c.steps);
-    return '<button type="button" class="library-lesson" data-material="'+material+'" aria-pressed="'+active+'" data-action="choose-lesson" '+(item.tutorial?'data-open-tutorial="true" ':'')+'data-book-id="'+escape(item.id)+'">'+
-      '<span class="library-art" aria-hidden="true"><img loading="'+(index<3?'eager':'lazy')+'" decoding="async" width="480" height="320" src="/assets/studio/'+poster+'.webp" alt="">'+cover+'</span>'+
-      '<span class="library-info">'+source+'<strong dir="auto">'+escape(item.title)+'</strong><span class="library-language">'+meta+'</span>'+
-      (item.description?'<span class="library-description" dir="auto">'+escape(item.description)+'</span>':'')+status+practice+'</span>'+
-      '<span class="library-check" aria-hidden="true">'+(active?icon('check'):'')+'</span></button>';
+export const lessonHref = id => '#' + lessonPath(id);
+
+export function hasPracticeProgress(progress) {
+  return Boolean(progress && (progress.complete || progress.confirmed > 0 || progress.selected > 1 || progress.lastPlayed > 0 || progress.lastPresented > 0));
+}
+
+function catalogMaterial(item) {
+  const revision = item.revisionId || item.id;
+  return ({'paper-dart-v1':'paper-dart', 'sample-v1':'knots', 'hi-plain-weave-v1':'plain-weave'})[revision] || 'instrument';
+}
+
+export function lessonArtwork(item, eager = false) {
+  const material = catalogMaterial(item);
+  const poster = material === 'instrument' ? 'kram-instrument' : 'atelier-' + material;
+  const id = item.tutorial?.videoId;
+  const cover = typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id)
+    ? '<span class="library-video-cover" style="background-image:url(https://i.ytimg.com/vi/'+id+'/mqdefault.jpg)"></span>' : '';
+  return '<span class="library-art" aria-hidden="true"><img loading="'+(eager?'eager':'lazy')+'" decoding="async" width="480" height="320" src="/assets/studio/'+poster+'.webp" alt="">'+cover+'</span>';
+}
+
+export function libraryCards(items, selectedId, language, options = {}) {
+  const c = learnerText(language), m = modeCopy(language);
+  const importer = importCopy[language] || importCopy.en;
+  const tag = options.subheadings ? 'h3' : 'h2';
+  const number = value => new Intl.NumberFormat(language).format(value);
+  const recent = items.filter(item => item.tutorial).reverse();
+  const ordered = [...recent, ...items.filter(item => !item.tutorial)];
+  return ordered.map((item,index) => {
+    const progress = item.progress;
+    const status = hasPracticeProgress(progress)
+      ? '<span class="library-progress">'+icon('circle-check')+escape(c.outro)+' · '+number(progress.confirmed)+' / '+number(progress.total)+'</span>' : '';
+    const label = item.tutorial && (item.tutorial.videoId ? 'YouTube' : importer.captions);
+    const meta = '<span class="library-language"><span class="catalog-sr">'+escape(m.sourceLanguage)+' · </span>'+escape(languageLabel(item.language,language))+' · '+number(item.groups)+' '+escape(c.steps)+(label?' · <span class="library-origin">'+escape(label)+'</span>':'')+'</span>';
+    const excerpt = item.description || (item.firstStep ? c.step+' 1 · '+item.firstStep : '');
+    return '<li><article class="library-lesson" data-book-id="'+escape(item.id)+'"'+(item.tutorial?' data-open-tutorial="true"':'')+'>'+
+      lessonArtwork(item,index<3)+'<div class="library-info"><'+tag+' class="library-title"><a class="library-link" data-action="choose-lesson" data-book-id="'+escape(item.id)+'" href="'+escape(lessonHref(item.id))+'" dir="auto">'+escape(item.title)+'</a></'+tag+'>'+
+      meta+(excerpt?'<p class="library-description" dir="auto">'+escape(excerpt)+'</p>':'')+status+'</div></article></li>';
   }).join('');
 }
 export function libraryView(items, selectedId, language, featured='') {
   return '<section class="learner-library" aria-labelledby="library-heading"><h2 id="library-heading">'+escape(studioHomeCopy(language).library)+'</h2>'+
-    featured+'<div class="library-grid">'+libraryCards(items,selectedId,language)+'</div></section>';
+    featured+'<ul class="library-grid" role="list">'+libraryCards(items,selectedId,language,{subheadings:true})+'</ul></section>';
 }
-export function coachPreferences(view, language, preview = '', feedback = '') {
-  const c=learnerText(language);
+export function coachPreferences(view, language, preview = '', feedback = '', textOnly = false) {
+  const c=learnerText(language), written=textConsentCopy(language);
+  const label=textOnly?written.label:c.cloud;
+  const details=view.available?(textOnly?written.description:c.consent):(textOnly?written.unavailable:c.cloudOff);
   const picker=languagePicker({id:'coach-language',purpose:'coach',locale:language,value:view.replyLanguage,label:c.reply,choices:view.languages.map(({code})=>code)});
   return '<div class="coach-settings">'+picker+preview+
-    '<div class="coach-opt-in"><label for="coach-enabled"><input type="checkbox" id="coach-enabled" '+(view.enabled?'checked ':'')+(view.available?'':'disabled ')+'aria-describedby="coach-privacy"><span>'+c.cloud+'</span></label><p id="coach-privacy">'+
-    (view.loading?c.checking:view.available?c.consent:c.cloudOff)+'</p></div>'+feedback+'</div>';
+    '<div class="coach-opt-in"><label for="coach-enabled"><input type="checkbox" id="coach-enabled" '+(view.enabled?'checked ':'')+(view.available?'':'disabled ')+'aria-describedby="coach-privacy"><span>'+label+'</span></label><p id="coach-privacy">'+
+    (view.loading&&!textOnly?c.checking:details)+'</p></div>'+feedback+'</div>';
 }
 // Suggest a question only when the current instruction contains the relevant detail.
 const questions={
@@ -181,8 +198,11 @@ export function coachConversation(view, language, turn, disabled, heard, reply, 
     '<div class="coach-prompts">'+'<button type="button" data-coach-example="'+escape(example)+'"'+blocked+'>'+escape(example)+'</button>'+'<button type="button" data-coach-translate'+blocked+'>'+c.translate+'</button><button type="button" data-coach-explain'+blocked+'>'+c.explain+'</button></div></section>';
 }
 export function learnerHelp(language) {
-  const c=learnerText(language);
-  return '<div class="help-grid learner-help" lang="'+escape(language)+'" dir="auto"><section class="help-reading"><h2>'+c.listeningHelp+'</h2><p>'+c.listeningInfo+'</p><ul class="phrase-list"><li>“'+c.tryOne+'”</li><li>“'+c.tryTwo+'”</li><li>“'+c.tryThree+'”</li></ul></section>'+
+  const c=learnerText(language), modes=modeCopy(language);
+  const choices=[[modes.text,modes.textHelp],[modes.voice,modes.voiceHelp],[modes.live,modes.liveHelp]];
+  return '<div class="help-grid learner-help" lang="'+escape(language)+'" dir="auto"><section class="help-reading"><h2>'+escape(modes.chooseMode)+'</h2>'+
+    '<dl class="help-modes">'+choices.map(([name,detail])=>'<div><dt>'+escape(name)+'</dt><dd>'+escape(detail)+'</dd></div>').join('')+'</dl></section>'+
+    '<details data-keep-open="help-speech"><summary>'+c.listeningHelp+'</summary><p>'+c.listeningInfo+'</p><ul class="phrase-list"><li>“'+c.tryOne+'”</li><li>“'+c.tryTwo+'”</li><li>“'+c.tryThree+'”</li></ul></details>'+
     '<details data-keep-open="help-place"><summary>'+c.findPlace+'</summary><p>'+c.placeInfo+'</p></details>'+
     '<details data-keep-open="help-language"><summary>'+c.helpLanguage+'</summary><p>'+c.helpLanguageInfo+'</p></details></div>';
 }

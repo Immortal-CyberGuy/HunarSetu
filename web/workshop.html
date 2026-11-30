@@ -2,11 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#222625"><title>Workshop tools · Kram Studio</title>
+  <meta name="color-scheme" content="only light"><meta name="theme-color" content="#f7f5ef"><title>Workshop tools · Kram Studio</title>
   <link rel="icon" href="/assets/brand.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/ui-dist/studio.css"><link rel="stylesheet" href="/styles.css">
   <link rel="stylesheet" href="/kram.css">
   <link rel="stylesheet" href="/studio-workspaces.css">
+  <link rel="stylesheet" href="/studio-light.css">
 </head>
 <body>
   <a class="skip" href="#workshop-main">Skip to content</a>
@@ -19,11 +20,11 @@
 <div class="workshop-heading"><div><h1 id="pageTitle">Workshop tools</h1><p id="intro">Prepare a lesson, record a demonstration and share it with a learner.</p><div class="workshop-shortcuts" id="workshop-shortcuts" hidden><a href="/#teacher">Record a lesson</a><a href="#share">Share a lesson</a></div></div><img src="/assets/studio/atelier-loom.webp" alt=""></div>
 <section id="receivedLesson" hidden aria-labelledby="receiveHeading">
 <h2 id="receiveHeading">Practise a shared lesson</h2>
-<p>Open your master’s saved lesson on this device. You can replay each group and keep your own place.</p>
+<p>Save the shared lesson on this device, preview its steps, and choose how to practise.</p>
 <button id="openShared" type="button" class="primary" disabled>Open lesson</button>
 </section>
 <p id="feedback" role="status" aria-live="polite"></p><div id="recovery" hidden><button id="recover" type="button">Recover a damaged practice attempt</button></div><div id="workspace" class="workshop-grid" hidden>
-<section><div class="panel-heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/ui-dist/icons.svg#play"></use></svg><h2>Practice setup</h2></div><form id="context"><label>Learner <select id="learners"></select></label><label>Find a motif <input id="filterBooks" type="search" placeholder="Search saved titles"></label><label>Motif <select id="books"></select></label><button>Use this combination</button></form><p id="progress"></p><details><summary>Selected motif revision history</summary><ol id="revisions"></ol></details><a href="/#practice">Open practice</a></section>
+<section><div class="panel-heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/ui-dist/icons.svg#play"></use></svg><h2>Practice setup</h2></div><form id="context"><label>Learner <select id="learners"></select></label><label>Find a lesson <input id="filterBooks" type="search" placeholder="Search saved titles"></label><label>Lesson <select id="books"></select></label><button>Use this combination</button></form><p id="progress"></p><details><summary>Selected lesson revision history</summary><ol id="revisions"></ol></details><a id="open-workshop-lesson" href="/#lessons">View selected lesson</a></section>
 <section id="share"><div class="panel-heading"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><use href="/ui-dist/icons.svg#book-open"></use></svg><h2>Share a saved lesson</h2></div>
 <p id="shareTitle"></p><p>Anyone with the link can save this version of the calls and demonstrations. Get permission from everyone in a recording before sharing it. Your learners’ progress and your inspection notes stay on this device.</p>
 <button id="publishLink" type="button" class="primary">Create learner link</button>

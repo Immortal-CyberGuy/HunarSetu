@@ -74,7 +74,10 @@ export async function showSharedLesson(id,openDatabase,announce) {
         const {lesson}=await unpackLesson(await response.blob());
         await database.importAsNew(lesson,null,id);
       }
-      location.assign('/#home');
+      const {books}=await database.workspace();
+      const saved=books.find(book=>book.sharedId===id);
+      if(!saved)throw new Error('This lesson is no longer on this device. Open the shared link again.');
+      location.assign('/#lesson/'+encodeURIComponent(saved.id));
     } catch (error) {
       announce(error instanceof TypeError?'Could not reach the lesson server. Check your connection and try again.':error.message || 'Could not save the lesson on this device.');
       button.disabled=false;

@@ -1,61 +1,76 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {studioDashboard,studioInstrument,studioLessons} from '../web/kram-home.js';
+import {studioDashboard,studioInstrument,studioLessons,studioPracticeHub,studioLessonOverview} from '../web/kram-home.js';
 import {libraryView} from '../web/learner-view.js';
+import {modeCopy} from '../web/studio-mode-copy.js';
+import {hindiLesson,describeLesson} from '../web/learner-lessons.js';
 
-test('the workspace exposes both entry points and keeps existing lesson controls',()=>{
-  for(const language of ['en','hi','bn','ta','te','mr','gu','kn','ml','pa','ur']){
-    const html=studioDashboard({language,lesson:{title:'<mixed>',groups:[{}],language:'en'},primary:'<button data-action="manual-start">Start</button>',items:[]});
-    for(const action of ['open-live','open-import','manual-start'])assert.ok(html.includes('data-action="'+action+'"'));
-    const hero=html.slice(html.indexOf('class="home-coach-hero"'),html.indexOf('class="home-learning-desks"'));
-    assert.match(hero, /<button[^>]+data-action="open-live"/);
-    assert.equal((html.match(/data-action="open-live"/g)||[]).length,1);
-    assert.match(hero, /<button[^>]+data-action="open-import"/);
-    assert.equal((html.match(/data-action="open-import"/g)||[]).length,1);
-    assert.match(hero, /aria-describedby="lesson-name"/);
-    assert.ok(html.includes('id="lesson-name" dir="auto">&lt;mixed&gt;'));
-    assert.ok(!html.includes('class="library-grid"'));
-    for(const target of ['#lessons','#settings','#teacher','/workshop.html','/?course=paper-dart#practice'])assert.ok(html.includes('href="'+target+'"'));
-    assert.doesNotMatch(html,/<form|data-studio-import/);
-    assert.equal((html.match(/<h1 /g)||[]).length,1);
+const locales=['en','hi','bn','ta','te','mr','gu','kn','ml','pa','ur'];
+const paper={id:'paper',revisionId:'paper-dart-v1',title:'Paper dart',groups:6,language:'en',progress:null};
+const knot={id:'knot',revisionId:'sample-v1',title:'First knot',groups:6,language:'en',progress:{total:6,selected:2,confirmed:1,lastPresented:2}};
+const weave={id:'weave',revisionId:hindiLesson.id,title:'Plain weave',groups:4,language:'hi'};
+const garden={id:'garden',title:'Garden',groups:4,language:'en',tutorial:{kind:'caption'},progress:{total:4,confirmed:4,selected:4,complete:true}};
+
+test('Home and Practice browse genuine lessons; resume appears only for an unfinished checkpoint',()=>{
+  for(const language of locales){
+    const fresh=studioDashboard({language,items:[paper,weave]});
+    for(const href of ['#lessons','#teacher','/workshop.html','#lesson/paper','#lesson/weave'])assert.ok(fresh.includes('href="'+href+'"'));
+    assert.match(fresh,/data-action="open-import"/);
+    assert.doesNotMatch(fresh,/open-live|manual-start|restart|catalog-resume|data-loom-stage/);
+    const active=studioDashboard({language,items:[paper,knot]});
+    assert.match(active,/catalog-resume/);
+    const hub=studioPracticeHub({language,items:[paper,knot,weave,garden],selectedId:'garden'});
+    assert.equal((hub.match(/class="library-lesson"/g)||[]).length,3);
+    assert.equal((hub.match(/href="#lesson\/knot"/g)||[]).length,1);
+    assert.match(hub,/class="catalog-inline-link" href="#lesson\/knot"/);
+    assert.doesNotMatch(hub,/data-action="(?:start|open-live|manual-start)"/);
+    assert.ok(!fresh.includes('undefined'));
+  }
+});
+
+test('the catalog leads with its full collection, native title links, meaningful counts and relevant filters',()=>{
+  const startedAtFirst={...paper,progress:{total:6,selected:1,confirmed:0,lastPresented:1}};
+  for(const language of locales){
+    const opts={language,items:[startedAtFirst,garden,weave]};
+    const html=studioLessons(opts);
+    assert.equal((html.match(/class="library-lesson"/g)||[]).length,3);
+    assert.match(html,/<h2 class="library-title"><a [^>]+href="#lesson\/weave"/);
+    assert.doesNotMatch(html,/shelf-live|open-live/);
+    assert.match(html,/class="catalog-count"/);
+    const saved=studioLessons({...opts,filter:'saved'});
+    assert.match(saved,/href="#lesson\/garden"/);assert.doesNotMatch(saved,/href="#lesson\/paper"/);
+    const progress=studioLessons({...opts,filter:'progress'});
+    assert.match(progress,/href="#lesson\/paper"/);assert.doesNotMatch(progress,/href="#lesson\/(?:garden|weave)"/);
+    assert.match(studioLessons({language,filter:'saved'}),/class="directory-empty"/);
+  }
+});
+
+test('a silent multilingual overview exposes all three independent starts, a real outline and relevant materials',()=>{
+  for(const language of locales){
+    const html=studioLessonOverview({language,item:describeLesson(weave,language),lesson:hindiLesson});
+    const m=modeCopy(language);
+    for(const [i,label] of [['start-text-mode',m.text],['start-voice-mode',m.voice],['setup-live-mode',m.live]]){
+      assert.ok(html.includes('data-action="'+i+'"'));assert.ok(html.includes(label.replace('&','&amp;')));
+    }
+    assert.ok(html.includes(m.weaveMaterials));
+    assert.match(html,/class="overview-outline"/);assert.match(html,/<ol><li><p/);
+    assert.doesNotMatch(html,/<(?:audio|video) |data-action="(?:done|repeat|manual-start)"/);
     assert.ok(!html.includes('undefined'));
-    assert.ok(!html.includes('Talim'));
   }
-});
-test('the separate lesson directory filters saved sources and unfinished practice',()=>{
-  const paper={id:'paper',title:'Paper',groups:4,language:'en',progress:{total:4,selected:1,confirmed:0,lastPresented:1}};
-  const garden={id:'garden',title:'Garden',groups:4,language:'en',tutorial:{kind:'caption'},progress:{total:4,confirmed:4,selected:4,complete:true}};
-  const unused={id:'unused',title:'New',groups:4,language:'en',progress:{total:4,selected:1,confirmed:0}};
-  for(const locale of ['en','hi','bn','ta','te','mr','gu','kn','ml','pa','ur']){
-    const render=filter=>studioLessons({language:locale,items:[paper,garden,unused],selectedId:'paper',filter});
-    const all=render('all');
-    assert.equal((all.match(/class="library-lesson"/g)||[]).length,3);
-    assert.match(all,/<h1 id="library-heading">/);
-    assert.match(render('saved'),/data-book-id="garden"/);assert.doesNotMatch(render('saved'),/data-book-id="paper"/);
-    assert.match(render('progress'),/data-book-id="paper"/);assert.doesNotMatch(render('progress'),/data-book-id="(?:garden|unused)"/);
-    assert.match(studioLessons({language:locale,filter:'saved'}),/class="directory-empty"/);
-    assert.ok(!all.includes('undefined'));
-  }
+  const custom={id:'custom',title:'<maker>',language:'hi',tutorial:{materials:['<needle>']},groups:[{transcript:'<step>'},{}]};
+  const preview=studioLessonOverview({language:'en',item:{id:'book'},lesson:custom});
+  for(const text of ['&lt;maker&gt;','&lt;needle&gt;','&lt;step&gt;','Recorded instruction'])assert.ok(preview.includes(text));
 });
 
-test('a custom lesson uses the studio instrument with its own keyboard-accessible 3D renderer and poster',()=>{
-  const book={id:'session',revisionId:'custom-1',title:'Fold a sleeve',language:'en',groups:4};
-  const html=libraryView([book],book.id,'en');
-  assert.ok(html.includes('/assets/studio/kram-instrument.webp'));
-  assert.ok(!html.includes('atelier-loom'));
-  assert.match(studioInstrument('hi','custom-"course'),/data-scene="instrument" data-exhibit-key="custom-&quot;course"/);
-});
-test('saved tutorials lead the visual library with trusted source artwork and learner progress',()=>{
-  const builtin={id:'known',title:'Paper dart',revisionId:'paper-dart-v1',groups:6,language:'en'};
+test('the library safely labels saved media and custom lessons and retains visible progress',()=>{
   const old={id:'saved-b',title:'Garden',revisionId:'tutorial-b',groups:5,language:'hi',tutorial:{videoId:'xkM2CJf9hiM',kind:'youtube'},progress:{confirmed:2,total:5}};
   const newest={...old,id:'saved-a',title:'Second lesson',tutorial:{videoId:'https://untrusted.test',kind:'caption'}};
-  const html=libraryView([builtin,old,newest],old.id,'en');
+  const html=libraryView([paper,old,newest],old.id,'en');
   assert.ok(html.indexOf('data-book-id="saved-a"')<html.indexOf('data-book-id="saved-b"'));
-  assert.ok(html.indexOf('data-book-id="saved-b"')<html.indexOf('data-book-id="known"'));
+  assert.ok(html.indexOf('data-book-id="saved-b"')<html.indexOf('data-book-id="paper"'));
   assert.ok(html.includes('https://i.ytimg.com/vi/xkM2CJf9hiM/mqdefault.jpg'));
-  assert.ok(html.includes('/assets/studio/kram-instrument.webp'));
-  assert.ok(html.includes('2 / 5'));
+  assert.ok(html.includes('/assets/studio/kram-instrument.webp'));assert.ok(html.includes('2 / 5'));
   assert.equal((html.match(/data-open-tutorial/g)||[]).length,2);
-  assert.ok(html.includes('class="library-practise"'));
   assert.ok(!html.includes('untrusted.test'));
+  assert.match(studioInstrument('hi','custom-"course'),/data-scene="instrument" data-exhibit-key="custom-&quot;course"/);
 });

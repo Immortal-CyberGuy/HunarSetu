@@ -99,16 +99,14 @@ async function main(){
     const page=await context.newPage();diagnosticPage=page;page.setDefaultTimeout(55000);
     if(process.env.KRAM_LIVE_MODULE_TEST==='1'){
       await context.route('**/__kram_hindi_test',r=>r.fulfill({contentType:'text/html',body:
-        '<button id="open" data-action="open-live">Open</button><script type="module">import {openLiveCoach} from "/live-coach.js";document.querySelector("button").onclick=()=>openLiveCoach({getContext:()=>({lessonId:"dart",title:"Fold a paper dart",steps:["Fold the sheet in half, then open it."],selected:1,confirmed:0,replyLanguage:"auto",language:"en"})});window.ready=true;</script>'}));
+        '<button id="open" data-action="setup-live-mode">Open</button><script type="module">import {openLiveCoach} from "/live-coach.js";document.querySelector("button").onclick=()=>openLiveCoach({getContext:()=>({lessonId:"dart",title:"Fold a paper dart",steps:["Fold the sheet in half, then open it."],selected:1,confirmed:0,replyLanguage:"auto",language:"en"})});window.ready=true;</script>'}));
       await page.goto(new URL('/__kram_hindi_test',base).href);await page.waitForFunction(()=>window.ready);
     }else await page.goto(new URL('/?course=paper-dart',base).href);
     const control=k=>page.locator('#kram-live-dialog [data-live="'+k+'"]');
-    await page.locator('[data-action=open-live]').first().click();
+    await page.locator('[data-action=setup-live-mode]').first().click();
     await control('language').selectOption(lang);
     // Explicitly choose no local inputs during the welcome. The Hindi mic recording must start at the question.
-    await control('camera').click();
-    await page.waitForFunction(()=>document.querySelector('[data-live=camera]').getAttribute('aria-pressed')==='true');
-    await control('camera').click();
+    assert.equal(await control('camera').getAttribute('aria-pressed'),'false');
     assert.equal(await control('microphone').getAttribute('aria-pressed'),'false');
     stage='hear spoken welcome';await control('start').click();
     await page.waitForFunction(()=>!document.querySelector('[data-live=replay]').disabled && window.audioEvidence.peak>.002,null,{timeout:65000});

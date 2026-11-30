@@ -62,25 +62,26 @@ async function main(){
         return document.querySelector('[data-action=done]')?.disabled===false&&count('confirmed')===confirmed&&selected===index&&count('last-played')===heard;
       },[confirmed,index,heard],{timeout:65000});
     };
-    await click('manual-start');await check(page,0,1);
+    await page.goto(base+'/?course=paper-dart');await click('start-text-mode');await check(page,0,1);
     for(let i=1;i<=4;i++){await click('done');await check(page,i,i+1);}
     const status=require('../web/assets/learner-progress.json').en;
     const expected=status.status_completed.replace('{step}','4')+' '+status.status_none_played;
     for(let cycle=1;cycle<=cycles;cycle++){
       await page.close();page=await context.newPage();observe(page);await page.goto(base+'/#practice');
-      await click('manual-start');await check(page,4,5);await click('status');await ready(page);
+      await page.locator('main a[data-book-id]').first().click();await click('start-text-mode');await check(page,4,5);await click('status');await ready(page);
       assert.equal(await page.locator('#response').innerText(),expected);
     }
-    await click('repeat');await check(page,4,5);await click('undo');await check(page,3,4);
+    await page.locator('#coach-question').fill('Repeat this step');await page.locator('#coach-question').press('Enter');await check(page,4,5);await click('undo');await check(page,3,4);
     assert.deepEqual(offlineMedia,[]);
     console.log('PASS '+cycles+' close/reopen cycles, four confirmed and fifth step presented, with zero audio, read-only replay, and undo.');
-    await click('pause');
+    await click('exit-mode');
+    await page.waitForURL(/#lesson\/[^/]+$/);
     await page.goto(base+'/#teacher');await page.locator('.legacy-editor>summary').click();await click('record-0');
     await page.waitForSelector('[data-action=stop-rec]');await page.waitForFunction(()=>window.fixtureAudioBytes>256);
     await click('stop-rec');await click('use-take');await click('publish');
     await page.waitForFunction(()=>document.querySelector('#warning')?.textContent==='Lesson published.');
     await page.locator('nav a[href="#home"]').click();
-    assert.match(await page.locator('.lesson-meta').innerText(),/3\s*\/\s*6/);
+    await page.locator('.catalog-resume a').click();await click('start-text-mode');await check(page,3,4);
     await click('restart');await page.locator('#dialog-yes').click();await check(page,0,1);
     assert((await page.locator('.call').innerText()).length>0);
     await click('done');await check(page,0,1);
@@ -123,8 +124,12 @@ async function main(){
     await manualPage.locator('#coach-enabled').check();
     await manualPage.locator('[data-pref=spokenFeedback]').selectOption('text');
     await manualPage.locator('#nav a[href="#home"]').click();
-    await manualPage.locator('[data-action=start]').click();await check(manualPage,0,1);
-    assert((await manualPage.locator('#warning').innerText()).length>0);
+    await manualPage.locator('#nav a[href="#lessons"]').click();
+    await manualPage.locator('main a[data-book-id]').filter({hasText:'Fold a paper dart'}).first().click();
+    await manualPage.locator('[data-action=start-voice-mode]').click();
+    await manualPage.locator('#warning:not([hidden])').waitFor();
+    assert.equal(await manualPage.locator('[data-action=done]').count(),0);
+    await manualPage.locator('[data-action=start-text-mode]').click();await check(manualPage,0,1);
     await manualPage.locator('[data-action=done]').click();await check(manualPage,1,2);
     await manualPage.evaluate(()=>{
       const put=IDBObjectStore.prototype.put;
@@ -136,7 +141,7 @@ async function main(){
     await manualPage.locator('[data-action=done]').click();
     await manualPage.locator('[data-action=temporary-continue]').click();await check(manualPage,1,2);
     await manualPage.locator('[data-action=done]').click();await check(manualPage,2,3);
-    await manualPage.reload();await manualPage.locator('[data-action=manual-start]').click();await check(manualPage,1,2);
+    await manualPage.reload();await manualPage.locator('[data-action=start-text-mode]').click();await check(manualPage,1,2);
     console.log('PASS mid-session write failure offers temporary practice and reload returns to the last durable checkpoint.');
     await denied.close();console.log('PASS: denied microphone displays a warning and manual practice remains usable.');
     const ephemeral=await browser.newContext();ephemeral.setDefaultTimeout(20000);
@@ -148,7 +153,7 @@ async function main(){
     await ephemeral.close();console.log('PASS: unavailable storage requires explicit temporary-session choice.');
     
     // A real Web Lock held by another same-origin tab should keep this tab read-only.
-    const competing=await browser.newContext();competing.setDefaultTimeout(65000);
+    const competing=await browser.newContext({permissions:['microphone']});competing.setDefaultTimeout(65000);
     const wav=await fs.readFile(path.join(web,'assets','sample','1.wav'));
     let failNext=true;
     const requested=[];
@@ -164,11 +169,11 @@ async function main(){
     const reader=await competing.newPage();await reader.goto(base);observe(reader);
     await reader.locator('#nav a[href="#settings"]').click();
     await reader.locator('#coach-enabled').check();
-    await reader.locator('#nav a[href="#home"]').click();
-    await reader.locator('[data-action=manual-start]').click();
+    await reader.locator('#nav a[href="#lessons"]').click();await reader.locator('main a[data-book-id]').filter({hasText:'Fold a paper dart'}).first().click();
+    await reader.locator('[data-action=start-voice-mode]').click();
     await reader.waitForFunction(()=>document.querySelector('#warning')?.textContent.includes('Another tab'));
     await holder.evaluate(()=>window.release());await holder.close();
-    await reader.locator('[data-action=manual-start]').click();await check(reader,0,1,1);
+    await reader.locator('[data-action=start-voice-mode]').click();await check(reader,0,1,1);
     await reader.locator('[data-action=done]').click();await check(reader,1,2,1);
     assert((await reader.locator('#warning').innerText()).length>0);
     await reader.locator('[data-action=repeat]').click();await check(reader,1,2,2);
@@ -180,7 +185,7 @@ async function main(){
     await reader.addStyleTag({content:'html {zoom:2;}'});
     assert.equal(await noOverflow(),true,'200% zoom practice viewport overflow');
     await reader.locator('[data-action=pause]').focus();await reader.keyboard.press('Enter');
-    await reader.locator('[data-action=continue]').waitFor();
+    await reader.locator('[data-action=start-voice-mode]').waitFor();
     await reader.locator('nav a[href="#help"]').focus();await reader.keyboard.press('Enter');
     await reader.locator('.learner-help').waitFor();
     await competing.close();console.log('PASS: 375px layout at 100% and CSS 200% zoom; keyboard pause and navigation.');

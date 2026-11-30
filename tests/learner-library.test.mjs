@@ -19,6 +19,10 @@ test('installing a learner catalog preserves an older attempt and each lesson re
   assert.deepEqual(await db.learnerShelf(catalog),shelf);
   assert.equal((await db.load()).attempt.id,attempt.id);
   const hi=shelf.books.find(book=>book.revisionId===hindiLesson.id);
+  const preview=await db.load(hi.id);
+  assert.equal(preview.lesson.id,hindiLesson.id);
+  assert.equal(preview.attempt,null);
+  assert.equal((await db.load()).attempt.id,attempt.id,'A preview must not move the active writer.');
   await db.selectLearnerBook(hi.id);
   assert.equal((await db.load()).attempt,null);
   const newOne=await db.createAttempt(null);

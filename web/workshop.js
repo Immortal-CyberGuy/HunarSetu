@@ -58,7 +58,7 @@ async function refresh() {
   options($('learners'),workspace.learners,workspace.activeLearner,x=>x.name);
   options($('books'),workspace.books,workspace.activeBook,x=>formatName(x,workspace.books));
   const a=workspace.attempt;
-  $('progress').textContent=a ? 'Learner marked complete: '+a.confirmed+' of '+a.total+'. Last call played: '+(a.lastPlayed ?? 'none')+'.' : 'No practice attempt yet for this learner and motif.';
+  $('progress').textContent=a ? 'Learner marked complete: '+a.confirmed+' of '+a.total+'. Last call played: '+(a.lastPlayed ?? 'none')+'.' : 'This learner has not started this lesson.';
   $('inspection').querySelector('button').disabled=!a;
   $('includeProgress').disabled=!a;
   if(!a) $('includeProgress').checked=false;
@@ -67,6 +67,8 @@ async function refresh() {
     addLine($('notes'),new Date(item.at).toLocaleString()+' · '+item.result+' · '+item.confirmed+' confirmed at inspection'+(item.note?' · '+item.note:''));
   }
   const activeBook=workspace.books.find(book=>book.id===workspace.activeBook);
+  const selectedLink=$('open-workshop-lesson');
+  selectedLink.href=activeBook?'/#lesson/'+encodeURIComponent(activeBook.id):'/#lessons';
   updateShareSelection(activeBook);
   $('revisions').replaceChildren();
   for (const revision of await database.revisionHistory(workspace.activeBook)) {
@@ -92,7 +94,7 @@ function form(id,work) {
 }
 form('context',async()=>{
   await database.selectWorkspace($('learners').value,$('books').value);
-  msg('Selected. Open practice to resume this learner and motif.');
+  msg('Selection saved. View the lesson to choose a practice mode.');
 });
 form('profile',async(f,formEl)=>{await database.addLearner(f.get('name'));formEl.reset();msg('Learner added and selected.');});
 form('motif',async(f,formEl)=>{await database.forkLesson(f.get('name'),Number(f.get('count')),f.get('language'));formEl.reset();msg('New motif selected. Its teacher can now replace the copied calls.');});

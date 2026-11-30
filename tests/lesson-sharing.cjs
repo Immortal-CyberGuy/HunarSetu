@@ -93,11 +93,13 @@ async function main() {
     await learner.goto(link,{waitUntil:'commit'});
     await learner.locator('#openShared').click();
     await learner.getByRole('heading',{name:'Apprentice border lesson'}).waitFor();
+    const lessonUrl=learner.url();
     await learner.locator('#nav a[href="#settings"]').click();
     await learner.locator('#coach-language').selectOption('hi');
     await learner.locator('#coach-enabled').check();
-    await learner.locator('#nav a[href="#home"]').click();
-    await click(learner,'manual-start');
+    await learner.goBack();
+    await learner.waitForURL(lessonUrl);
+    await click(learner,'start-voice-mode');
     await learner.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1');
     assert.equal(narratedSteps[0].language,'hi');
     assert.ok(narratedSteps[0].audio || narratedSteps[0].instruction);
@@ -122,7 +124,7 @@ async function main() {
     await learner.goto(link,{waitUntil:'commit'});
     await learner.locator('#openShared').click();
     await learner.getByRole('heading',{name:'Apprentice border lesson'}).waitFor();
-    await click(learner,'manual-start');
+    await click(learner,'start-text-mode');
     assert.equal(await learner.locator('#confirmed').innerText(),'1');
     await learner.goto(origin+'/workshop.html',{waitUntil:'commit'});
     await learner.locator('#workspace').waitFor();

@@ -93,8 +93,8 @@ async function run(){
   });
   await page.goto(root+'/?course=hi-plain-weave#settings',{waitUntil:'domcontentloaded'});
   await page.locator('#coach-language').selectOption('hi');
-  await page.locator('#nav a[href="#home"]').click();
-  await page.locator('[data-action=manual-start]').click();
+  await page.goto(root+'/?course=hi-plain-weave',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-action=start-text-mode]').click();
   const replyPanel=page.locator('[aria-labelledby="coach-reply-heading"]');
   const transcript=replyPanel.locator('#response');
   async function assertReply(expected){
@@ -107,29 +107,27 @@ async function run(){
   }
   await assertReply(catalog['hi-plain-weave-v1'].hi[0]);
   await page.waitForFunction(()=>document.querySelector('[data-action=done]')?.disabled===false);
-  assert.notEqual(await page.locator('#last-played').innerText(),'1');
+  assert.equal(await page.locator('#last-played').count(),0);
   await page.locator('[data-action=done]').click();
   await page.waitForFunction(()=>document.querySelector('#confirmed')?.textContent==='1');
-  assert.notEqual(await page.locator('#last-played').innerText(),'2');
+  assert.equal(await page.locator('#last-played').count(),0);
   assert.equal(narrations.length,0);assert.equal(turns.length,0);
   configured=true;
-  await page.goto(root+'/?course=knot-practice#practice',{waitUntil:'domcontentloaded'});
-  await page.locator('#practice-preferences > summary').click();
-  await page.locator('#coach-enabled').waitFor();console.log('Learner controls loaded.');
-  // Voice practice probes availability again after a startup timeout or a previously keyless session.
-  if(await page.locator('#coach-enabled').isDisabled()){
-   await page.locator('[data-action=start]').click();
-  }
+  await page.goto(root+'/?course=knot-practice#settings',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>document.querySelector('#coach-enabled')?.disabled===false);
   assert.equal(await page.locator('#coach-enabled').isChecked(),false);
-  await page.locator('#coach-language').selectOption('en');await page.locator('#coach-enabled').check();
-  await page.locator('[data-action=start]').click();
+  await page.locator('#coach-language').selectOption('en');
+  await page.goto(root+'/?course=knot-practice',{waitUntil:'domcontentloaded'});
+  await page.locator('[data-action=start-voice-mode]').click();
+  await page.locator('#dialog-yes').click();
   const ready=()=>page.waitForFunction(()=>document.querySelector('[data-action=done]')?.disabled===false&&document.querySelector('#confirmed'));
   await page.waitForFunction(()=>document.querySelector('#last-played')?.textContent==='1');await ready();
   assert(narrations.some(x=>x.language==='en'&&x.kind==='instruction'&&x.selected===1));
   const firstInstruction=narrations.find(x=>x.kind==='instruction'&&x.selected===1);
   await assertReply(catalog[firstInstruction.lessonId].en[0]);
   assert.ok(await page.evaluate(()=>window.playedOnPrimedPlayer));
+  const voiceOptions=page.locator('#practice-preferences:not([open]) > summary');
+  if(await voiceOptions.count())await voiceOptions.click();
   for(const language of ['hi','ta']){
     const count=narrations.length;
     await page.locator('#coach-language').selectOption(language);
@@ -214,7 +212,7 @@ async function run(){
   const spokenCount=narrations.length;
   await page.locator('[data-pref=spokenFeedback]').evaluate(el=>{const d=el.closest('details');if(d)d.open=true;});
   await page.locator('[data-pref=spokenFeedback]').selectOption('text');
-  await page.locator('[data-action=continue]').click();await ready();
+  await page.locator('[data-action=start-voice-mode]').click();await ready();
   await page.locator('[data-action=repeat]').click();await ready();
   assert.equal(narrations.length,spokenCount,'Text feedback must not request synthesis.');
   assert.equal((await ask('शायद अब पूरा हुआ','checkNext')).awaitingConfirmation,false);
@@ -235,10 +233,12 @@ async function run(){
   await page.locator('#coach-enabled').check();
   await page.locator('[data-pref=spokenFeedback]').evaluate(el=>{const d=el.closest('details');if(d)d.open=true;});
   await page.locator('[data-pref=spokenFeedback]').selectOption('voice');
-  await page.locator('#nav a[href="#home"]').click();
+  // Navigating the studio keeps the consent given in Settings for this tab.
+  await page.locator('#nav a[href="#lessons"]').click();
+  await page.locator('article:has(img[src*="plain-weave"]) a[data-book-id]').first().click();
   failSpeech=true;
   const failedAudio=page.waitForResponse(resp=>resp.url().endsWith('/api/learner/narration')&&resp.status()===503);
-  await page.locator('[data-action=manual-start]').click();
+  await page.locator('[data-action=start-voice-mode]').click();
   await failedAudio;
   await ready();
   assert.equal(await page.locator('#confirmed').innerText(),'1');

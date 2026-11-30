@@ -42,53 +42,33 @@ async function run() {
           await page.waitForFunction(code=>document.documentElement.lang===code,language);
         }
         const positions=[];
-        for(const screen of ['home','lessons','practice']){
+        for(const screen of ['lessons','practice']){
           await page.goto(new URL('/#'+screen,base).href,{waitUntil:'domcontentloaded'});
-          await page.locator('body[data-screen="'+screen+'"] main h1').waitFor();
-          await page.evaluate(async()=>{await document.fonts.ready;window.scrollTo(0,0);});
-          const entries=page.locator('main [data-action=open-live]');
-          await entries.first().waitFor();
-          // Measure before clicking. Playwright would otherwise scroll a misplaced CTA into view.
-          const entryIndex=await entries.evaluateAll(elements=>elements.findIndex(el=>{
-            const r=el.getBoundingClientRect();
-            if(el.disabled || r.width<1 || r.height<1 || r.top<0 || r.bottom>innerHeight || r.left<0 || r.right>innerWidth)return false;
-            return el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2));
-          }));
-          assert.ok(entryIndex>=0,screen+' must offer an unobstructed Live entry in the first viewport at '+width+'px ('+language+').');
-          const entry=entries.nth(entryIndex);
-          positions.push([screen,Math.round((await entry.boundingBox()).y)]);
-          await entry.focus();
-          await page.keyboard.press('Enter');
+          await page.locator('body[data-screen="'+screen+'"] main a[data-book-id]').first().waitFor();
+          assert.equal(await page.locator('[data-action=open-live]').count(),0);
+          const card=page.locator('main a[data-book-id]').nth(1);
+          await card.focus();await page.keyboard.press('Enter');
+          await page.locator('#overview-title').waitFor();
+          const entry=page.locator('[data-action=setup-live-mode]');
+          await entry.focus();await page.keyboard.press('Enter');
           const dialog=page.locator('#kram-live-dialog:modal');
           await dialog.waitFor();
           assert.ok(await dialog.locator('[data-live=step]').textContent());
-          for(const key of ['camera','microphone']){
-            assert.equal(await dialog.locator('[data-live='+key+']').getAttribute('aria-pressed'),'false');
-          }
+          for(const key of ['camera','microphone'])assert.equal(await dialog.locator('[data-live='+key+']').getAttribute('aria-pressed'),'false');
           assert.equal(await page.evaluate(()=>window.mediaOpenCount),0);
-          if(screen==='home' && language==='en' && width===390){
+          const box=await dialog.boundingBox();
+          assert.ok(box.x>=0 && box.x+box.width<=width+1);
+          positions.push([screen,Math.round(box.y)]);
+          if(screen==='lessons' && language==='en' && width===390){
             await page.addScriptTag({path:process.env.TALIM_AXE || require.resolve('axe-core/axe.min.js')});
             const violations=await page.evaluate(async()=>{
-              const result=await axe.run(document.querySelector('#kram-live-dialog'),{
-                runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}
-              });
+              const result=await axe.run(document.querySelector('#kram-live-dialog'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});
               return result.violations.map(rule=>[rule.id,rule.nodes.map(node=>node.target)]);
             });
             assert.deepEqual(violations,[],'The open Live coach must pass the automated accessibility checks.');
           }
-          await page.keyboard.press('Escape');
-          await dialog.waitFor({state:'detached'});
-        }
-        if(language==='ur'){
-          for(const screen of ['settings','help']){
-            await page.locator('#nav a[href="#'+screen+'"]').click();
-            await page.locator('body[data-screen="'+screen+'"] main [data-action=open-live]').click();
-            const dialog=page.locator('#kram-live-dialog:modal');
-            await dialog.waitFor();
-            assert.equal(await page.evaluate(()=>window.mediaOpenCount),0);
-            await page.keyboard.press('Escape');
-            await dialog.waitFor({state:'detached'});
-          }
+          await page.keyboard.press('Escape');await dialog.waitFor({state:'detached'});
+          await page.locator('#overview-title').waitFor();
         }
         assert.equal(mediaRequests,0,'Opening the coach must not contact a media provider.');
         assert.deepEqual(errors,[]);

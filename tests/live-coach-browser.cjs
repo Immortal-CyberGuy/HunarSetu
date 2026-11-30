@@ -87,6 +87,9 @@ function serve() {
     for(const name of ['microphone','camera']) assert.equal(await control(name).getAttribute('aria-pressed'),'false');
     assert.equal(await page.evaluate(()=>window.deviceTracks.length),0);
     await control('start').click();await page.getByText(/needs a Gemini API key/).waitFor();
+    assert.equal(await page.evaluate(()=>window.deviceTracks.length),0,'Connecting by text must not request devices.');
+    assert.equal(await control('text').isVisible(),true);
+    await control('microphone').click();await control('camera').click();
     await page.waitForFunction(()=>document.querySelector('video').videoWidth>0 &&
       ['microphone','camera'].every(name=>document.querySelector('[data-live='+name+']').getAttribute('aria-pressed')==='true'));
     assert.equal(packets.length,0,'Local preview must never transmit before a provider is ready.');
@@ -144,6 +147,7 @@ function serve() {
     assert.ok(await control('start').isDisabled());await control('close').click();
     quota=false;await page.evaluate(()=>{window.noCamera=true;});await open();
     const oldAudio=packets.filter(p=>p.realtimeInput?.audio).length;
+    await control('camera').click();await control('microphone').click();
     await control('start').click();
     await until(()=>packets.filter(p=>p.realtimeInput?.audio).length>oldAudio);
     assert.equal(await control('camera').getAttribute('aria-pressed'),'false');

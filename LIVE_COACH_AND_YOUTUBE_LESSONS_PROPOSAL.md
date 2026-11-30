@@ -1,12 +1,26 @@
 # Kram Studio · Live visual coaching and YouTube lessons
 
-## Current interface
+## Library and dedicated coaching modes
+
+Approved direction: use a permanent light theme. Home offers the library and tutorial import. Lessons and Practice show the full collection. Opening a card previews the lesson in silence. Read & type, Talk with the coach and Show my work have separate entry points, permissions and cleanup, and share the learner's saved checkpoint.
+
+| Phase | Status |
+| --- | --- |
+| Audit | Complete. At 390 × 844 only the paper dart was visible on initial Library entry. Selecting any card started regular practice. |
+| Catalog, overview and labels | Implemented. The three bundled lessons and saved items use linked cards. Home offers resume when a learner has made progress. |
+| Routing and sessions | Implemented. Mode-specific URLs and controllers share a checkpoint. The photo check belongs to the eligible Live step. |
+| Light surfaces and accessibility | Implemented. Native controls, dialogs and Workshop follow the light theme. Saved or shared lessons open their overview. |
+| Verification | Production build and all 65 unit tests pass. Chrome tested 28 screen/viewport combinations and eleven automated accessibility scans. At 390 × 844 all three starter titles fit. Controlled tests covered text silence, previously enabled spoken feedback, read-only previews, explicit device permissions, Live transport and cleanup, saved imports, and keyboard Back. |
+
+The visual review used the [unslop skill by Damir Sokolovsky](https://github.com/heydamir/unslop). Rich lesson artwork identifies each activity. A light canvas, visible keyboard focus and text labels carry throughout the app. Testing included a dark OS preference, Hindi and right-to-left Urdu. Manual macOS VoiceOver evaluation is outstanding.
+
+## Previous interface
 
 Home offers two immediate actions. Start Live uses the selected lesson. The YouTube action opens the same importer available from Lessons and puts the cursor in the URL field. The current lesson and tools follow below. On Language & voice the learner chooses a language before reading the sample reply. Help opens with example requests, and Workshop keeps publishing and practice setup visible while secondary tools expand individually.
 
 Chrome checks at 1440 × 900 and 390 × 844 counted the visible controls in Home’s main content before and after the change. Desktop went from nine to five. Mobile went from five to three. In the same paper-dart lesson, active mobile Practice went from 2,817 to 1,914 pixels tall. The exact coach reply is available on demand when it repeats the written instruction in manual practice. Eleven automated accessibility scans reported zero violations. Keyboard checks covered YouTube dialog focus, filters and disclosures. Device integration used simulated media.
 
-## Live-first learner experience
+## Earlier Live-first learner experience
 
 Home introduces the coach and shows what it can see, say and remember. Start live coaching opens the selected lesson’s device panel directly from Home, Lessons or Practice. Learners can check their devices locally before connecting. Language & voice previews a checkpoint reply in the selected language. The tutorial importer shows Source, Review and Saved as learners move through the workflow.
 

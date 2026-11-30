@@ -1,0 +1,22 @@
+/* Keep browser controls and the page canvas in the same scheme on every platform. */
+:root {color-scheme:only light; background:#f7f5ef;}
+body {background:#f7f5ef; color:#25372d;}
+:is(dialog, input, select, textarea, audio, meter) {color-scheme:only light;}
+#workshop-main .workshop-heading {color:#213d32;background:#eaf0e4;}
+#workshop-main .workshop-heading h1 {color:#203c30;}
+#workshop-main .workshop-heading #intro {color:#3a5346;}
+#workshop-main .workshop-shortcuts a {color:#284d3c;}
+#workshop-main .workshop-shortcuts a:first-child {color:#fff;background:#294c3c;}
+#workshop-main .workshop-shortcuts a:hover {color:#173c2d;}
+#workshop-main .workshop-shortcuts a:first-child:hover {color:#fff;background:#183c2e;}
+#workshop-main .workshop-heading img {opacity:.9;}
+body[data-screen=help] .help-modes {margin:1.2rem 0 2.1rem;}
+.help-modes > div {padding:.85rem 0; border-block-end:1px solid #d6dcd2;}
+.help-modes dt {color:#234535;font-weight:650;}
+.help-modes dd {max-width:56ch;line-height:1.6;margin:.25rem 0 0;color:#46584c;}
+dialog:not([data-slot])::backdrop,.studio-guide-overlay {background:rgb(36 48 40 / 38%);}
+.fold-dialog .fold-frame,.fold-dialog .fold-wait {background:#e8ede4;color:#294536;}
+:where(main, dialog) :is(button, a, input, select, textarea, summary):focus-visible {outline-offset:3px;}
+@media(forced-colors:active){
+  :where(main, dialog, nav) :focus-visible {outline:2px solid Highlight;}
+}
