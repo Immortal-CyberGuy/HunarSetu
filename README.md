@@ -1,6 +1,6 @@
 # Kram Studio
 
-Kram Studio turns a hands-on lesson into a conversation you can follow while you work. A learner can bring a YouTube tutorial, practise one instruction at a time and show the coach their work through the camera. The studio remembers which step the learner last heard and which step they actually marked complete. A teacher can also turn their own recorded explanation into a lesson for someone else.
+Kram Studio helps a small shop or workshop teach a new teammate a hands-on task. An owner can record how they do the job, review the suggested steps and share a lesson link. A learner can bring a YouTube tutorial, practise one instruction at a time and show the coach their work through the camera. The studio remembers which step the learner last heard and which step they actually marked complete.
 
 ## Run the app
 
@@ -22,7 +22,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1
 
 ## Find your way around
 
-Kram Studio uses a light interface in every system theme. Home opens onto **Browse lessons** and **Learn from YouTube**. Existing progress adds a **Continue your lesson** link.
+Kram Studio uses a light interface in every system theme. On Home, **Record a lesson** opens the recorder and **Browse lessons** opens the library. A packing-counter example shows how a worker can resume after helping a customer. **Learn from YouTube** opens the tutorial importer, and the practice shelf links to lessons already available in the library. Existing progress adds a **Continue your lesson** link.
 
 | Destination | What you can do there |
 | --- | --- |

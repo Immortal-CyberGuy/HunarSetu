@@ -3,6 +3,7 @@ import {hasPracticeProgress,languageLabel,learnerText,lessonArtwork,lessonHref,l
 import {describeLesson,lessonCaption} from './learner-lessons.js';
 import {exhibitText} from './exhibit-view.js';
 import {studioHomeCopy} from './studio-home-copy.js';
+import {homeWorkshopCopy} from './home-workshop-copy.js';
 import {modeCopy} from './studio-mode-copy.js';
 import {importCopy} from './tutorial-import-copy.js';
 
@@ -27,22 +28,47 @@ function resumeLesson(item, language) {
 }
 
 export function studioDashboard({language='en', items=[], selectedId}) {
-  const copy = studioHomeCopy(language), m = modeCopy(language);
-  // Present real available lessons. A device with a custom-only library still has a useful Home.
-  const guides = items.filter(item => ['paper-dart-v1','sample-v1','hi-plain-weave-v1'].includes(item.revisionId));
-  const featured = [...guides, ...items.filter(item => !guides.includes(item))].slice(0,3);
-  const samples = featured.map(item =>
-    '<li><a href="'+escape(lessonHref(item.id))+'" data-action="choose-lesson" data-book-id="'+escape(item.id)+'">'+
-    lessonArtwork(item,true)+'<span dir="auto">'+escape(item.title)+'</span></a></li>').join('');
-  return '<div class="studio-directory-home"><section class="home-coach-hero" aria-labelledby="kram-studio-title">'+
-    '<div class="home-coach-intro"><h1 id="kram-studio-title">'+escape(copy.heroTitle)+' <em>'+escape(copy.heroEmphasis)+'</em></h1>'+
-    '<p>'+escape(copy.heroHelp)+'</p><div class="home-coach-actions">'+
-    '<a class="home-browse" href="#lessons">'+icon('library')+escape(copy.browse)+'</a>'+
-    '<button type="button" class="home-video-jump" data-action="open-import">'+escape(copy.importTitle)+icon('chevron-right')+'</button></div></div>'+
-    (featured.length?'<ul class="home-examples" aria-label="'+escape(copy.library)+'" role="list">'+samples+'</ul>':'')+'</section>'+
-    resumeLesson(currentPractice(items,selectedId),language)+
-    '<section class="home-tools"><h2>'+escape(m.creatorTools)+'</h2><div class="home-tools-list">'+
-    '<a href="#teacher">'+escape(copy.recorder)+icon('chevron-right')+'</a><a href="/workshop.html">'+escape(copy.workshop)+icon('chevron-right')+'</a></div></section></div>';
+  const copy = studioHomeCopy(language);
+  const story = homeWorkshopCopy(language);
+  const builtIn = ['sample-v1', 'hi-plain-weave-v1', 'paper-dart-v1'];
+  const starters = builtIn.map(id => items.find(item => item.revisionId === id)).filter(Boolean);
+  const featured = [...starters, ...items.filter(item => !starters.includes(item))].slice(0,3);
+  const introduction = escape(story.lead).replace(/\[\[(.*?)\]\]/, '<a href="/workshop.html">$1</a>');
+
+  return `<div class="studio-directory-home">
+    <section class="home-coach-hero" aria-labelledby="kram-studio-title">
+      <div class="home-coach-intro">
+        <h1 id="kram-studio-title">${escape(story.title)}</h1>
+        <p>${introduction}</p>
+        <div class="home-coach-actions">
+          <a class="home-primary" href="#teacher">${icon('mic')}${escape(copy.recorder)}</a>
+          <a class="home-secondary" href="#lessons">${escape(copy.browse)}${icon('chevron-right')}</a>
+        </div>
+      </div>
+      <figure class="home-counter-example">
+        <img src="/assets/studio/packing-counter.webp" width="1110" height="740" fetchpriority="high" alt="">
+        <figcaption>
+          <h2>${escape(story.example)}</h2>
+          <dl>
+            <div><dt>${escape(story.learner)}</dt><dd>${escape(story.question)}</dd></div>
+            <div><dt>${escape(story.coach)}</dt><dd>${escape(story.reply)}</dd></div>
+          </dl>
+        </figcaption>
+      </figure>
+    </section>
+    ${resumeLesson(currentPractice(items,selectedId),language)}
+    <section class="home-video" aria-labelledby="home-video-title">
+      <div>
+        <h2 id="home-video-title">${escape(story.video)}</h2>
+        <p>${escape(copy.importHelp)}</p>
+      </div>
+      <button type="button" class="home-import-action" data-action="open-import">${icon('video')}${escape(copy.importTitle)}</button>
+    </section>
+    <section class="home-starters catalog-surface" aria-labelledby="home-starters-title">
+      <h2 id="home-starters-title">${escape(story.starters)}</h2>
+      ${featured.length ? '<p>'+escape(story.modes)+'</p>'+collection(featured,language,true) : '<p>'+escape(copy.noLessons)+'</p>'}
+    </section>
+  </div>`;
 }
 
 function collection(items, language, subheadings = false) {

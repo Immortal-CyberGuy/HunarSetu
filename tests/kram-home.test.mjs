@@ -28,6 +28,34 @@ test('Home and Practice browse genuine lessons; resume appears only for an unfin
   }
 });
 
+test('Home explains shop training in every language and keeps the counter example separate from real lessons',()=>{
+  const scripts={hi:/\p{Script=Devanagari}/u,bn:/\p{Script=Bengali}/u,ta:/\p{Script=Tamil}/u,
+    te:/\p{Script=Telugu}/u,mr:/\p{Script=Devanagari}/u,gu:/\p{Script=Gujarati}/u,
+    kn:/\p{Script=Kannada}/u,ml:/\p{Script=Malayalam}/u,pa:/\p{Script=Gurmukhi}/u,ur:/\p{Script=Arabic}/u};
+  for(const language of locales){
+    const html=studioDashboard({language,items:[garden]});
+    const hero=html.slice(html.indexOf('<h1')).split('</section>')[0];
+    const heading=hero.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/)[1].replace(/<[^>]*>/g,'').replace(/\s+/g,' ').trim();
+    assert.match(hero,/href="#teacher"/,language+' recorder in hero');
+    assert.match(hero,/href="#lessons"/,language+' library in hero');
+    const example=html.match(/<([a-z]+)\b[^>]*\bclass="[^"]*\bhome-counter-example\b[^"]*"[^>]*>([\s\S]*?)<\/\1>/);
+    assert.ok(example,language+' counter example');
+    assert.doesNotMatch(example[0],/<(?:a|audio|video|button|input|form)\b|data-action=/);
+    if(language==='en')assert.equal(heading,'Teach a new teammate how your shop works.');
+    else {
+      assert.match(heading,scripts[language],language+' shop headline');
+      assert.match(example[2].replace(/<[^>]*>/g,''),scripts[language],language+' counter example');
+    }
+    assert.match(html,/href="#lesson\/garden"/);
+    const lessonLinks=[...html.matchAll(/href="#lesson\/([^"]+)"/g)].map(match=>match[1]);
+    assert.deepEqual([...new Set(lessonLinks)],['garden']);
+    const empty=studioDashboard({language,items:[]});
+    assert.doesNotMatch(empty,/href="#lesson\/|catalog-resume/);
+    assert.match(empty,/data-action="open-import"/);
+    assert.match(empty,/href="\/workshop\.html"/);
+  }
+});
+
 test('the catalog leads with its full collection, native title links, meaningful counts and relevant filters',()=>{
   const startedAtFirst={...paper,progress:{total:6,selected:1,confirmed:0,lastPresented:1}};
   for(const language of locales){

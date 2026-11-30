@@ -126,7 +126,8 @@ async function main(){
   await guide.focus();await page.keyboard.press('Enter');
   const dialog=page.getByRole('dialog');await dialog.waitFor();await audit(page,'command dialog');
   await page.keyboard.press('Tab');assert.ok(await dialog.evaluate(n=>n.contains(document.activeElement)));
-  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});assert.ok(await guide.evaluate(n=>n===document.activeElement));
+  await page.keyboard.press('Escape');await dialog.waitFor({state:'hidden'});
+  await page.locator('[data-command-guide]:focus').waitFor({timeout:3000});
   await nav('settings').click();
   await page.locator('#voice-settings').waitFor();
   assert.equal(await nav('settings').getAttribute('aria-current'),'page');

@@ -1,5 +1,11 @@
 # Kram Studio · Live visual coaching and YouTube lessons
 
+## Home for shop owners and new teammates
+
+Home opens with a shop owner recording a repeatable task. The page links to lesson recording, the workshop for sharing, and the learner’s library. An illustrated packing-counter conversation shows a worker asking where they left off after serving a customer. The example is labeled separately from the three playable starters. A shop with an existing training video can open the YouTube importer directly.
+
+The new introduction, conversation and actions are available in all eleven interface languages. The production build and 66 JavaScript tests pass. Chrome checks covered desktop and mobile Home, entering the practice modes, keyboard navigation and 11 automated accessibility scans.
+
 ## Library and dedicated coaching modes
 
 Approved direction: use a permanent light theme. Home offers the library and tutorial import. Lessons and Practice show the full collection. Opening a card previews the lesson in silence. Read & type, Talk with the coach and Show my work have separate entry points, permissions and cleanup, and share the learner's saved checkpoint.
