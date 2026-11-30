@@ -1,14 +1,14 @@
-# Kram Studio · Project handoff
+# HunarSetu · Project handoff
 
-Kram Studio is a voice-first workspace for learning a hands-on procedure. A learner can turn a public tutorial into a saved lesson, talk with a live visual coach, and resume at their last confirmed step. Existing device data and earlier shared lesson links use the original project identifiers.
+HunarSetu is a voice-first workspace for learning a hands-on procedure. A learner can turn a public tutorial into a saved lesson, talk with a live visual coach, and resume at their last confirmed step. Existing device data and earlier shared lesson links use the original project identifiers.
 
 ## Start the app
 
 Install Docker with the Compose plugin and Git. From a terminal, run the following commands. A fresh checkout starts with the bundled lessons and button controls. No `.env` file or API key is required.
 
 ```sh
-git clone https://github.com/Immortal-CyberGuy/talim_sathi.git
-cd talim_sathi
+git clone https://github.com/Immortal-CyberGuy/HunarSetu.git
+cd HunarSetu
 docker compose up --build
 ```
 
@@ -28,7 +28,7 @@ The header opens Home, Lessons, Practice, Language & voice and Help. Home also l
 
 **When regular speech reaches its limit.** The server can read the same written reply using Google's separately available native-audio model on the configured project. It checks the returned transcript against the requested words and checks that the waveform contains speech before serving the recording. The original written reply and checkpoint stay available if both services are unavailable. Replaying audio already received by this browser uses the same clip.
 
-**Credentials and service limits.** Set the server-side `GEMINI_API_KEY` for both features. `KRAM_GEMINI_LIVE_MODEL` selects a supported Live model (default `gemini-3.8-live`); `TALIM_GEMINI_MODEL` selects the existing interpretation and video-analysis model. Check `/api/learner/live` and `/api/tutorials/status` for local configuration. Configuration alone does not verify account entitlement or available quota. A limit on the earlier speech endpoint may differ from Live or tutorial analysis. Respect a provider retry time and keep using saved lessons and manual controls.
+**Credentials and service limits.** Set the server-side `GEMINI_API_KEY` for both features. `HUNARSETU_GEMINI_LIVE_MODEL` selects a supported Live model (default `gemini-3.8-live`); `HUNARSETU_GEMINI_MODEL` selects the existing interpretation and video-analysis model. Check `/api/learner/live` and `/api/tutorials/status` for local configuration. Configuration alone does not verify account entitlement or available quota. A limit on the earlier speech endpoint may differ from Live or tutorial analysis. Respect a provider retry time and keep using saved lessons and manual controls.
 
 For phased implementation status, limitations, and verification evidence see the [delivery record](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md).
 
@@ -53,7 +53,7 @@ Create `.env` beside `docker-compose.yml` by copying `.env.example` on a fresh c
 | --- | --- |
 | `GEMINI_API_KEY` | Primary Google Gemini key for learner speech interpretation, spoken replies and the optional paper-dart photo check. `GOOGLE_API_KEY` is an accepted alternative. |
 | `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` | Optional additional keys. The server cycles through up to three distinct credentials. Google applies quotas per project, so keys from the same project share their allowance. |
-| `TALIM_GEMINI_MODEL` | Optional preferred model for understanding the learner’s request. Keep the shipped default unless the deployment requires a different available model. |
+| `HUNARSETU_GEMINI_MODEL` | Optional preferred model for understanding the learner’s request. Keep the shipped default unless the deployment requires a different available model. |
 
 After editing `.env`, run `docker compose up -d --force-recreate app`. For a native run, press Ctrl+C and restart the launcher. Environment variables already set in the native shell take precedence over the project file. Learner listening and speaking require internet access, consent and service availability. Depending on the request, the backend sends Google the learner’s utterance, lesson context, checkpoint and reply language. The consent flow and data details are described in the [learner coach guide](docs/learner-coach.md).
 
@@ -61,7 +61,7 @@ After editing `.env`, run `docker compose up -d --force-recreate app`. For a nat
 
 The [teacher studio](http://localhost:3000/#teacher) accepts a continuous recording or audio upload of up to three minutes. The teacher reviews the draft steps, edits captions and boundaries, and publishes a revision. A step can also include a short MP4 or WebM demonstration up to 8 MiB. To give another learner access, open the saved lesson and choose **Create learner link**. Test that link from a second browser. Anyone who has the link can open the shared lesson and its media.
 
-Browser storage holds learner checkpoints, local drafts and media for that browser profile and origin. Clearing site data can remove them. [The workshop](http://localhost:3000/workshop.html) provides lesson export and import. Docker’s `shared-lessons` volume stores shared revisions and the reusable public lesson narration cache. For native deployments, shared data defaults to `.shared-lessons` and the server accepts a `TALIM_LESSON_DIR` override. Back up this server data separately from browser exports. For phone testing, use a reachable HTTPS deployment so shared links resolve on the phone and the browser can grant microphone access.
+Browser storage holds learner checkpoints, local drafts and media for that browser profile and origin. Clearing site data can remove them. [The workshop](http://localhost:3000/workshop.html) provides lesson export and import. Docker’s `shared-lessons` volume stores shared revisions and the reusable public lesson narration cache. For native deployments, shared data defaults to `.shared-lessons` and the server accepts a `HUNARSETU_LESSON_DIR` override. Back up this server data separately from browser exports. For phone testing, use a reachable HTTPS deployment so shared links resolve on the phone and the browser can grant microphone access.
 
 ## Maintain and verify
 
@@ -82,16 +82,16 @@ Install Node.js and npm for frontend development. Run `npm ci`, `npm run build`,
 
 ## Release handoff
 
-The [submission tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md) records remaining owner actions. The repository includes an [earlier demo cut](release/Talim-Saathi-Demo.mp4) and [pitch PDF](release/Talim-Saathi-Pitch.pdf). Review both against the current learner-first experience before submission. The Round 2 hand-in calls for the public GitHub repository, a public or unlisted YouTube demo of up to three minutes, and a text-readable PDF up to 10 MB. A hosted live URL is optional. Verify a fresh clone, remote media links and the final deck before using the portal’s single submission.
+The [submission tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md) records remaining owner actions. The current [narrated demo](release/HunarSetu-Demo.mp4) and [submission PDF](release/HunarSetu-Pitch.pdf) use the paper-plane practice example. The Round 2 hand-in calls for the public GitHub repository, a public or unlisted YouTube demo of up to three minutes, and a text-readable PDF up to 10 MB. A hosted live URL is optional. Verify a fresh clone, remote media links and the final deck before using the portal’s single submission.
 
 ## Reproduce the new end-to-end checks
 
-Run `npm test` and `python -m unittest discover -s tests -p "backend*test.py"` in the project environment. Start the application before running the combined browser test. Use a local Playwright installation with Chromium. Existing installations can be selected with `TALIM_PLAYWRIGHT_MODULE` and `TALIM_CHROMIUM`.
+Run `npm test` and `python -m unittest discover -s tests -p "backend*test.py"` in the project environment. Start the application before running the combined browser test. Use a local Playwright installation with Chromium. Existing installations can be selected with `HUNARSETU_PLAYWRIGHT_MODULE` and `HUNARSETU_CHROMIUM`.
 
-- `node tests/studio-tutorial-live.cjs` exercises the production learner UI with controlled provider responses, including source references, a Live tool call, a durable checkpoint and cached re-import. The default base URL is `http://127.0.0.1:3000`. Override it with `TALIM_STUDIO_URL`.
-- Set `KRAM_REAL_VIDEO=1` or `KRAM_REAL_LIVE=1` to exercise the respective Google service with this test. Enabling both uses the public tutorial and the configured project's quota.
+- `node tests/studio-tutorial-live.cjs` exercises the production learner UI with controlled provider responses, including source references, a Live tool call, a durable checkpoint and cached re-import. The default base URL is `http://127.0.0.1:3000`. Override it with `HUNARSETU_STUDIO_URL`.
+- Set `HUNARSETU_REAL_VIDEO=1` or `HUNARSETU_REAL_LIVE=1` to exercise the respective Google service with this test. Enabling both uses the public tutorial and the configured project's quota.
 - `node tests/tutorial-import-browser.cjs` covers the import dialog, supplied captions and editing. `node tests/live-coach-browser.cjs` exercises media, transcripts, permission and quota handling with controlled responses.
 
-With a configured server, run the optional browser rehearsals using `KRAM_REAL_LIBRARY=1` with `node tests/studio-library-imports.cjs`, or `KRAM_REAL_NARRATION=1` with `node tests/studio-spoken-practice.cjs`. The first imports a public shirt-folding tutorial in Hindi and checks its saved card. The second checks Google speech and two replays from the same audio clip. The opt-in `node tests/live-coach-hindi-cloud.cjs` uses a synthetic Hindi microphone recording with the real Google Live service, checks the answer script, and measures audio played in Chrome.
+With a configured server, run the optional browser rehearsals using `HUNARSETU_REAL_LIBRARY=1` with `node tests/studio-library-imports.cjs`, or `HUNARSETU_REAL_NARRATION=1` with `node tests/studio-spoken-practice.cjs`. The first imports a public shirt-folding tutorial in Hindi and checks its saved card. The second checks Google speech and two replays from the same audio clip. The opt-in `node tests/live-coach-hindi-cloud.cjs` uses a synthetic Hindi microphone recording with the real Google Live service, checks the answer script, and measures audio played in Chrome.
 
-The previous Talim Saathi video and pitch artifacts describe an earlier release. Record the submission demo and export the pitch against the Kram Studio build.
+Use the HunarSetu files in release/ for the current submission.

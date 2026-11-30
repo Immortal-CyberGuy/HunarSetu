@@ -168,7 +168,7 @@ async def run(args):
             since=time.monotonic()
             recorder=asyncio.create_task(capture()) if args.video else None
             try:
-                await title(pg,'Talim Saathi  |  Illustrative lesson • synthesized microphone commands • live local speech recognition')
+                await title(pg,'HunarSetu  |  Illustrative lesson • synthesized microphone commands • live local speech recognition')
                 await asyncio.sleep(2)
                 await pg.locator('[data-action=start]').click(); print('Started practice',flush=True)
                 for n in range(1,5):

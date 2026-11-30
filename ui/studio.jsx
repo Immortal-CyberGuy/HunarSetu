@@ -32,7 +32,7 @@ function CommandReference() {
   const title = label;
   const closeLabel = copy.closeGuide;
   const whenOpened = open => {
-    if (open) window.dispatchEvent(new Event('talim:command-guide-open'));
+    if (open) window.dispatchEvent(new Event('hunarsetu:command-guide-open'));
   };
 
   return (

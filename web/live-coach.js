@@ -19,7 +19,7 @@ function captionLanguage(text,preferred,fallback) {
 
 function layout(c,lang,replyLanguage){
   const dialog=document.createElement('dialog');
-  dialog.id='kram-live-dialog';dialog.className='kram-live-dialog';dialog.setAttribute('aria-labelledby','klv-title');
+  dialog.id='hunarsetu-live-dialog';dialog.className='hunarsetu-live-dialog';dialog.setAttribute('aria-labelledby','klv-title');
   dialog.innerHTML=`<header><h2 id="klv-title" tabindex="-1">Live coaching</h2><span class="klv-state" data-live="connection"><i></i><span>Offline</span></span><button type="button" data-live="close" aria-label="Close live coaching">×</button></header>
   <p class="klv-metadata" id="klv-disclosure" data-live="disclosure"></p>
   <div class="klv-devices"><div class="klv-row"><button type="button" data-live="camera" aria-pressed="false"></button>
@@ -71,7 +71,7 @@ function quotaDetail(status, detail, retry, c, lang) {
 }
 
 export function openLiveCoach({getContext,onStart,onCommand,onReply,onReplyAudio,onReplyLanguage,allowFoldCheck=false,signal}){
-  if(signal?.aborted || document.getElementById('kram-live-dialog'))return Promise.resolve();
+  if(signal?.aborted || document.getElementById('hunarsetu-live-dialog'))return Promise.resolve();
   const initial=getContext(), preference=initial.language;
   let replyLanguage=initial.replyLanguage||preference||'auto';
   const docLang=(document.documentElement.lang||'en').split('-')[0];
@@ -255,7 +255,7 @@ export function openLiveCoach({getContext,onStart,onCommand,onReply,onReplyAudio
     await ctx.audioWorklet.addModule('/worklet.js');
     if(closed || inputs.microphone.request!==request)return;
     source=ctx.createMediaStreamSource(stream);
-    processor=new AudioWorkletNode(ctx,'talim-pcm');
+    processor=new AudioWorkletNode(ctx,'hunarsetu-pcm');
     sink=ctx.createGain();sink.gain.value=0;
     let markReady;
     const firstBlock=new Promise(resolve=>{markReady=resolve;});

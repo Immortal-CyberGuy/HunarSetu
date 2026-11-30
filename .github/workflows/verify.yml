@@ -15,10 +15,10 @@ jobs:
       - name: Check the studio, recognition readiness and bundled audio
         run: |
           curl -fsS --retry 15 --retry-all-errors --retry-delay 2 http://localhost:3000/readyz
-          curl -fsS http://localhost:3000/ | grep -F 'Kram Studio'
-          curl -fsS http://localhost:3000/assets/lesson-example.wav -o /tmp/talim-teacher.wav
-          curl -fsS http://localhost:3000/assets/sample/5.wav -o /tmp/talim-five.wav
-          python -c "import wave; assert all(wave.open(p).getnframes() > 1000 for p in ['/tmp/talim-five.wav','/tmp/talim-teacher.wav'])"
+          curl -fsS http://localhost:3000/ | grep -F 'HunarSetu'
+          curl -fsS http://localhost:3000/assets/lesson-example.wav -o /tmp/hunarsetu-teacher.wav
+          curl -fsS http://localhost:3000/assets/sample/5.wav -o /tmp/hunarsetu-five.wav
+          python -c "import wave; assert all(wave.open(p).getnframes() > 1000 for p in ['/tmp/hunarsetu-five.wav','/tmp/hunarsetu-teacher.wav'])"
       - name: Verify the paper dart lesson and photo references
         run: |
           python - <<'PY'

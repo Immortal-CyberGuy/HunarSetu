@@ -25,7 +25,7 @@ const en = {
   begin:'I’ll read you one step at a time. If you lose your place, ask me where you left off.', step:'Step', steps:'steps',
   selectedLesson:'Selected', choose:'Select', settings:'Language & voice', display:'Interface language', listening:"Listening",
   output:'Audio feedback', prefs:'Playback preferences', ask:'Ask the coach', original:'Original instruction', translated:'Translation', askPlaceholder:'Ask about this step…',
-  send:'Ask', translate:'Translate this step', explain:'Explain this step', coachLabel:'Kram Studio', question:'Your question',
+  send:'Ask', translate:'Translate this step', explain:'Explain this step', coachLabel:'HunarSetu', question:'Your question',
   reply:'Coach reply language', cloud:'Multilingual voice with Google Gemini', consent:"Google Gemini processes your speech, reads instructions and speaks replies. Enabling it sends your questions, the current instruction and your practice position to Google. If the step has no written instruction, its recording may also be sent for transcription.",
   cloudOff:"The Google voice service is unavailable. You can read the step, type a request or use the practice buttons.",
   checking:"Checking Google voice…",
@@ -66,7 +66,7 @@ const hi = {
   begin:'मैं एक बार में एक निर्देश सुनाऊँगी। जगह भूल जाएँ तो मुझसे पूछें कि आप कहाँ रुके थे।', step:'चरण', steps:'चरण',
   selectedLesson:'चुना हुआ', choose:'चुनें', settings:'भाषा और आवाज़', display:'स्क्रीन की भाषा', listening:"आपकी बात सुन रही हूँ",
   output:'बोले गए जवाब', prefs:'प्लेबैक सेटिंग', ask:'कोच से पूछें', original:'मूल निर्देश', translated:'अनुवाद', askPlaceholder:'इस चरण के बारे में पूछें…',
-  send:'पूछें', translate:'इस चरण का अनुवाद', explain:'इस चरण को समझाएँ', coachLabel:'क्रम स्टूडियो', question:'आपका सवाल',
+  send:'पूछें', translate:'इस चरण का अनुवाद', explain:'इस चरण को समझाएँ', coachLabel:'HunarSetu', question:'आपका सवाल',
   reply:'साथी के जवाब की भाषा', cloud:'Google Gemini से बहुभाषी आवाज़', consent:"Google Gemini आपकी बात समझता है और निर्देश व जवाब बोलकर सुनाता है। इसे चालू करने पर आपका सवाल, मौजूदा निर्देश और अभ्यास की स्थिति Google को भेजी जाती है। लिखित निर्देश न होने पर उस चरण की रिकॉर्डिंग भी लिखने के लिए भेजी जा सकती है।",
   cloudOff:"Google की आवाज़ सेवा उपलब्ध नहीं है। निर्देश पढ़ें, सवाल लिखें या अभ्यास के बटन इस्तेमाल करें।",
   checking:"Google की आवाज़ सेवा जाँची जा रही है…",
@@ -119,7 +119,7 @@ function catalogMaterial(item) {
 
 export function lessonArtwork(item, eager = false) {
   const material = catalogMaterial(item);
-  const poster = material === 'instrument' ? 'kram-instrument' : 'atelier-' + material;
+  const poster = material === 'instrument' ? 'hunarsetu-instrument' : 'atelier-' + material;
   const id = item.tutorial?.videoId;
   const cover = typeof id === 'string' && /^[A-Za-z0-9_-]{11}$/.test(id)
     ? '<span class="library-video-cover" style="background-image:url(https://i.ytimg.com/vi/'+id+'/mqdefault.jpg)"></span>' : '';

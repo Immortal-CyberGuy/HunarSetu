@@ -1,10 +1,11 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Exercise typed natural conversation against the same cloud transport as spoken turns.
 const assert=require('node:assert/strict');
-const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE||'playwright');
-const root=process.env.TALIM_STUDIO_URL||'http://127.0.0.1:3000';
+const {chromium}=require(developerSetting('PLAYWRIGHT_MODULE')||'playwright');
+const root=developerSetting('STUDIO_URL')||'http://127.0.0.1:3000';
 const statusCopy=require('../web/assets/learner-progress.json');
 async function run(){
-  const browser=await chromium.launch({headless:true,...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+  const browser=await chromium.launch({headless:true,...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{})});
   try{
     const context=await browser.newContext({locale:'hi-IN'});
     const errors=[],unexpected=[],turns=[];

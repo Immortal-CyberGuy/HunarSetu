@@ -1,9 +1,10 @@
+const {developerSetting} = require('./developer-settings.cjs');
 // Render the learner's Three.js scenes as static WebP previews.
 // An optional directory argument sends the files elsewhere for comparison.
 const http = require('node:http');
 const path = require('node:path');
 const fs = require('node:fs/promises');
-const { chromium } = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const { chromium } = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
 const web = path.resolve(__dirname, '..', 'web');
 const output = process.argv[2] ? path.resolve(process.argv[2]) : path.join(web, 'assets', 'studio');
@@ -81,7 +82,7 @@ async function main() {
   let browser;
   try {
     browser = await chromium.launch({
-      executablePath: process.env.TALIM_CHROMIUM || undefined,
+      executablePath: developerSetting('CHROMIUM') || undefined,
       args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--enable-webgl'],
     });
     const page = await browser.newPage({
@@ -93,7 +94,7 @@ async function main() {
 
     for (const exhibit of exhibits.filter(item => !process.argv[3] || item.variant === process.argv[3])) {
       const images = await page.evaluate(renderExhibit, exhibit);
-      const base = exhibit.variant === 'instrument' ? 'kram-instrument' : 'atelier-' + exhibit.variant;
+      const base = exhibit.variant === 'instrument' ? 'hunarsetu-instrument' : 'atelier-' + exhibit.variant;
       for (const [index, encoded] of images.entries()) {
         const step = index + 1;
         const filename = exhibit.steps === 1 ? base : base + '-' + step;

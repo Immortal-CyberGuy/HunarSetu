@@ -1,5 +1,5 @@
 """Opt-in live Google smoke. The selected local photo/audio are sent through your configured project.
-Example: python scripts/check_kram_live.py --image paper.jpg --wav question.wav
+Example: python scripts/check_hunarsetu_live.py --image paper.jpg --wav question.wav
 With no files, the service receives only a short test question. The studio must already be running.
 """
 import argparse
@@ -92,7 +92,7 @@ def main():
     base=args.url.rstrip("/")
     url=urlsplit(base)
     if url.hostname not in {"127.0.0.1","localhost","::1"} or url.scheme not in {"http","https"} or url.path:
-        parser.error("Use the root URL of your local Kram Studio app.")
+        parser.error("Use the root URL of your local HunarSetu app.")
     picture=voice=None
     if args.image:
         raw=args.image.read_bytes()

@@ -16,7 +16,7 @@ from .learner_coach import configured_keys, problem, provider_failure, read_voic
 DEFAULT_MODEL = "gemini-3.8-live"
 TOKEN_URL = "https://generativelanguage.googleapis.com/v1beta/auth_tokens"
 LIVE_SOCKET = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained"
-SYSTEM = """You are Kram, a multilingual, voice-first coach guiding one hands-on practice lesson.
+SYSTEM = """You are HunarSetu, a multilingual, voice-first coach guiding one hands-on practice lesson.
 Stay quiet until addressed. Use one concrete sentence or a short answer at a time. Respond in the
 learner's chosen language, switching immediately when asked. They can interrupt you. The camera is
 sampled once per second. For a visual question call view_status before answering; only use a fresh,
@@ -80,14 +80,15 @@ class SessionRequest(BaseModel):
 
 
 def selected_model(root):
-    name = "KRAM_GEMINI_LIVE_MODEL"
-    value = os.environ.get(name)
+    names = ("HUNARSETU_GEMINI_LIVE_MODEL", "KRAM_GEMINI_LIVE_MODEL")
+    value = os.getenv(names[0]) or os.getenv(names[1])
     if not value and (root / ".env").is_file():
+        options = {}
         for line in (root / ".env").read_text(encoding="utf-8-sig").splitlines():
             key, separator, item = line.partition("=")
-            if separator and key.strip() == name:
-                value = item.strip().strip("'\x22")
-                break
+            if separator and key.strip() in names:
+                options[key.strip()] = item.strip().strip("'\x22")
+        value = options.get(names[0]) or options.get(names[1])
     return value if value and re.fullmatch(r"gemini-[A-Za-z0-9.-]{2,80}", value) else DEFAULT_MODEL
 
 

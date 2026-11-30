@@ -1,4 +1,4 @@
-# Talim Saathi — Product Requirements Document
+# HunarSetu — Product Requirements Document
 
 | Document control | Value |
 |---|---|

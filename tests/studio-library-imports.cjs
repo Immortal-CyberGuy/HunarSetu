@@ -1,9 +1,10 @@
-// With KRAM_REAL_LIBRARY=1 the second import calls Google for a public shirt-folding tutorial in Hindi.
+const {developerSetting} = require('../scripts/developer-settings.cjs');
+// With HUNARSETU_REAL_LIBRARY=1 the second import calls Google for a public shirt-folding tutorial in Hindi.
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
-const base = process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000';
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
+const base = developerSetting('STUDIO_URL') || 'http://127.0.0.1:3000';
 const shirt = 'uz6rjbw0ZA0', garden = 'xkM2CJf9hiM';
-const real = process.env.KRAM_REAL_LIBRARY === '1';
+const real = developerSetting('REAL_LIBRARY') === '1';
 
 function fixture(videoId){
   const hindi=videoId===shirt;
@@ -18,7 +19,7 @@ function fixture(videoId){
 }
 
 async function run(){
-  const browser=await chromium.launch({headless:true,...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),
+  const browser=await chromium.launch({headless:true,...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{}),
     args:['--disable-webgl','--disable-gpu','--autoplay-policy=no-user-gesture-required']});
   let page,phase='home';
   try{

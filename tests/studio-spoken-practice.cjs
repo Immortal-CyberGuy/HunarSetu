@@ -1,14 +1,15 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Opt-in regular Google narration and user-gesture playback test against a running studio.
 const assert = require('node:assert/strict');
-const { chromium } = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const { chromium } = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
 async function run() {
-  const base = process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000';
-  const course=process.env.KRAM_NARRATION_COURSE || 'knot-practice';
+  const base = developerSetting('STUDIO_URL') || 'http://127.0.0.1:3000';
+  const course=developerSetting('NARRATION_COURSE') || 'knot-practice';
   assert.ok(['knot-practice','paper-dart','hi-plain-weave'].includes(course));
   const browser = await chromium.launch({
     headless:true,
-    ...(process.env.TALIM_CHROMIUM ? {executablePath:process.env.TALIM_CHROMIUM} : {}),
+    ...(developerSetting('CHROMIUM') ? {executablePath:developerSetting('CHROMIUM')} : {}),
     args:['--disable-webgl','--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream']
   });
   try {
@@ -68,5 +69,5 @@ async function run() {
     console.log('PASS: real Hindi '+course+' audio, '+samples+' PCM samples, RMS '+Math.round(rms)+', three Chrome playbacks from a single API request.');
   } finally {await browser.close();}
 }
-if(process.env.KRAM_REAL_NARRATION==='1')run().catch(e=>{console.error(e.message);process.exitCode=1;});
-else console.log('Set KRAM_REAL_NARRATION=1 to test the configured Google speech service.');
+if(developerSetting('REAL_NARRATION')==='1')run().catch(e=>{console.error(e.message);process.exitCode=1;});
+else console.log('Set HUNARSETU_REAL_NARRATION=1 to test the configured Google speech service.');

@@ -46,7 +46,7 @@ const hindiWords = {
   'pichhla':'pichla','pichhle':'pichle','pichhli':'pichli','pura':'pura','poora':'pura','poori':'puri','gya':'gaya','gyi':'gayi',
   'kaha':'kahan','kahaan':'kahan','mai':'main','mene':'maine','nahin':'nahi','nhi':'nahi','vaapas':'wapas','toh':'to',
 };
-const prefix = /^(?:(?:hey|okay|ok|alright|um|uh|please|kindly|just|actually|zara|kripya|bhai|acha|achha|accha|hey kram|kram studio|क्रम स्टूडियो|hey talim|talim saathi|तालीम साथी|could you|can you|would you|will you|can u|could u) )+/;
+const prefix = /^(?:(?:hey|okay|ok|alright|um|uh|please|kindly|just|actually|zara|kripya|bhai|acha|achha|accha|hunarsetu|hunar setu|हुनरसेतु|हुनर सेतु|hey kram|kram studio|क्रम स्टूडियो|hey talim|talim saathi|तालीम साथी|could you|can you|would you|will you|can u|could u) )+/;
 const suffix = /(?: (?:please|thanks|thank you|for me|zara))*$/;
 function spokenPhrase(text) {
   const canonical = text.split(' ').map(word => hindiWords[word] ?? word).join(' ');

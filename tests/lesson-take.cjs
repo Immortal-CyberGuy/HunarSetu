@@ -1,15 +1,16 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Browser integration of the teacher editor with a deterministic server response.
 // Against a running app: node tests/lesson-take.cjs
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
 async function run() {
-  const base = process.env.TALIM_TEST_URL || 'http://127.0.0.1:3000';
+  const base = developerSetting('TEST_URL') || 'http://127.0.0.1:3000';
   const browser = await chromium.launch({headless:true,
-    ...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),
+    ...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{}),
     args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
   const profile = await browser.newContext({permissions:['microphone']});
   const page = await profile.newPage();

@@ -165,7 +165,7 @@ export class VoiceInput {
       this.context = context;
       await context.audioWorklet.addModule('/worklet.js');
       if (generation !== this.epoch) throw new Error('cancelled');
-      const node = new AudioWorkletNode(context,'talim-pcm');
+      const node = new AudioWorkletNode(context,'hunarsetu-pcm');
       this.worklet = node;
       const silence = context.createGain(); silence.gain.value = 0;
       const source = context.createMediaStreamSource(stream);

@@ -1,11 +1,12 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Opt-in. Uses the configured Google project and a synthetic Hindi microphone recording.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const os=require('node:os');
-const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE||'playwright');
-const base=new URL(process.env.TALIM_STUDIO_URL||'http://127.0.0.1:3000');
-const lang=process.env.KRAM_TEST_REPLY_LANGUAGE||'hi';
+const {chromium}=require(developerSetting('PLAYWRIGHT_MODULE')||'playwright');
+const base=new URL(developerSetting('STUDIO_URL')||'http://127.0.0.1:3000');
+const lang=developerSetting('TEST_REPLY_LANGUAGE')||'hi';
 const question=fs.readFileSync(path.join(__dirname,'fixtures','conversation','hi-status.wav'));
 // Chrome starts this virtual mic on demand after the welcome. Pad the clip to allow natural VAD turn-end.
 function microphoneWav(){
@@ -22,10 +23,10 @@ function microphoneWav(){
 
 async function main(){
   assert.ok(['127.0.0.1','localhost','[::1]'].includes(base.hostname));
-  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'kram-hindi-mic-'));
+  const temp=fs.mkdtempSync(path.join(os.tmpdir(),'hunarsetu-hindi-mic-'));
   const micFile=path.join(temp,'question.wav');fs.writeFileSync(micFile,microphoneWav());
   const browser=await chromium.launch({headless:true,
-    ...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),
+    ...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{}),
     args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+micFile,'--disable-background-timer-throttling','--disable-renderer-backgrounding','--disable-webgl']});
   let diagnosticPage,stage='opening studio';
   try{
@@ -65,7 +66,7 @@ async function main(){
         return result;
       };
     });
-    if(process.env.KRAM_TEST_CHART==='1'){
+    if(developerSetting('TEST_CHART')==='1'){
       await context.addInitScript(()=>{
         // The browser also runs with Chrome's fake-device flag. No hardware input is used.
         const acquire=navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
@@ -97,12 +98,12 @@ async function main(){
       });
     }
     const page=await context.newPage();diagnosticPage=page;page.setDefaultTimeout(55000);
-    if(process.env.KRAM_LIVE_MODULE_TEST==='1'){
+    if(developerSetting('LIVE_MODULE_TEST')==='1'){
       await context.route('**/__kram_hindi_test',r=>r.fulfill({contentType:'text/html',body:
         '<button id="open" data-action="setup-live-mode">Open</button><script type="module">import {openLiveCoach} from "/live-coach.js";document.querySelector("button").onclick=()=>openLiveCoach({getContext:()=>({lessonId:"dart",title:"Fold a paper dart",steps:["Fold the sheet in half, then open it."],selected:1,confirmed:0,replyLanguage:"auto",language:"en"})});window.ready=true;</script>'}));
       await page.goto(new URL('/__kram_hindi_test',base).href);await page.waitForFunction(()=>window.ready);
     }else await page.goto(new URL('/?course=paper-dart',base).href);
-    const control=k=>page.locator('#kram-live-dialog [data-live="'+k+'"]');
+    const control=k=>page.locator('#hunarsetu-live-dialog [data-live="'+k+'"]');
     await page.locator('[data-action=setup-live-mode]').first().click();
     await control('language').selectOption(lang);
     // Explicitly choose no local inputs during the welcome. The Hindi mic recording must start at the question.
@@ -142,7 +143,7 @@ async function main(){
       assert.ok(Math.abs((after.energy-snapshot.energy)-(native.energy-before.energy))<.01);
     }
     console.log(JSON.stringify({mode:lang,heard,answer,currentStep:status.currentStep,confirmedCount:status.confirmedCount,nativeSeconds:+(chunks/24000).toFixed(2),speakerPeak:+native.peak.toFixed(3),identicalReplays:2}));
-    if(process.env.KRAM_TEST_CHART==='1'){
+    if(developerSetting('TEST_CHART')==='1'){
       stage='show synthetic camera chart and ask about the live view';
       await control('camera').click();
       await page.waitForFunction(()=>window.liveChartFrames>=3,null,{timeout:20000});
@@ -160,7 +161,7 @@ async function main(){
     }
     await control('end').click();
   }catch(error){
-    const info=await diagnosticPage?.evaluate(()=>({dialog:document.querySelector('#kram-live-dialog')?.innerText?.slice(-1100),evidence:window.audioEvidence,audio:window.testAudioContexts?.map(c=>[c.state,c.currentTime,c.sampleRate])})).catch(()=>null);
+    const info=await diagnosticPage?.evaluate(()=>({dialog:document.querySelector('#hunarsetu-live-dialog')?.innerText?.slice(-1100),evidence:window.audioEvidence,audio:window.testAudioContexts?.map(c=>[c.state,c.currentTime,c.sampleRate])})).catch(()=>null);
     throw Error(stage+' / '+error.message+' / '+JSON.stringify(info));
   }finally{await browser.close();fs.rmSync(micFile,{force:true});fs.rmdirSync(temp);}
 }

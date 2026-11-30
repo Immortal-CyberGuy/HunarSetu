@@ -1,11 +1,12 @@
-// Run against a started Kram Studio. Opt into Google with KRAM_REAL_VIDEO=1 and/or KRAM_REAL_LIVE=1.
+const {developerSetting} = require('../scripts/developer-settings.cjs');
+// Run against a started HunarSetu. Opt into Google with HUNARSETU_REAL_VIDEO=1 and/or HUNARSETU_REAL_LIVE=1.
 const assert = require('node:assert/strict');
-const { chromium } = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
-const root = process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000';
-const videoId = process.env.KRAM_TEST_VIDEO_ID || 'xkM2CJf9hiM';
+const { chromium } = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
+const root = developerSetting('STUDIO_URL') || 'http://127.0.0.1:3000';
+const videoId = developerSetting('TEST_VIDEO_ID') || 'xkM2CJf9hiM';
 const url = 'https://www.youtube.com/watch?v=' + videoId;
-const realVideo = process.env.KRAM_REAL_VIDEO === '1';
-const realLive = process.env.KRAM_REAL_LIVE === '1';
+const realVideo = developerSetting('REAL_VIDEO') === '1';
+const realLive = developerSetting('REAL_LIVE') === '1';
 const reply = 'Place your prepared sheet on the table, then follow the selected fold.';
 const groups = [
   ['Fold the sheet lengthwise.',0,6], ['Press the two top corners toward the crease.',6,16],
@@ -14,7 +15,7 @@ const groups = [
 
 async function run(){
   const browser = await chromium.launch({headless:true,
-    ...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),
+    ...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{}),
     args:['--disable-webgl','--disable-gpu','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required']});
   let diagnosticPage,stage='home';
   try {
@@ -97,7 +98,7 @@ async function run(){
     assert.ok(JSON.stringify(sentContext).includes('visualCue'));
     stage='talk to coach and confirm first step';
     if(realLive){
-      const dialog=page.locator('#kram-live-dialog');
+      const dialog=page.locator('#hunarsetu-live-dialog');
       for(const name of ['microphone','camera']){
         assert.equal(await dialog.locator('[data-live="'+name+'"]').getAttribute('aria-pressed'),'false');
       }
@@ -134,7 +135,7 @@ async function run(){
       }
       assert.equal((await checkpoint()).confirmed,1);
     }
-    await page.locator('#kram-live-dialog [data-live=close]').click();
+    await page.locator('#hunarsetu-live-dialog [data-live=close]').click();
     await page.locator('[data-action=start-text-mode]').waitFor();
     stage='reload after command';
     await page.reload({waitUntil:'domcontentloaded',timeout:90000});

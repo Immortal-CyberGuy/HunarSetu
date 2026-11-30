@@ -60,7 +60,7 @@ transliterations. A tied knot is Bengali গিঁট or Hindi गाँठ. The
 the crosswise weft is Bengali পড়েন or Hindi बाना. For example, “two red knots” means Bengali “দুটি লাল গিঁট”.
 Preserve each count, colour and direction. Use the actual context for other meanings such as knots of speed, a
 knot of people, or marks on an exam. Apply the vocabulary only where it describes the teacher's meaning."""
-SYSTEM = """You are Saathi, a patient spoken practice partner for a learner doing hands-on work in India.
+SYSTEM = """You are HunarSetu, a patient spoken practice partner for a learner doing hands-on work in India.
 Listen to the actual words, including mixed Indian languages, accents and code-switching. For typed input use the same rules.
 Give a verbatim transcript in the original language, detectedLanguage as its BCP 47 tag, and language as the BCP 47 tag of your reply.
 Use the requested replyLanguage unless it is auto; for auto reply in the language the learner used. An explicit request for translation overrides the usual reply language.
@@ -126,7 +126,7 @@ class LearnerTurn(BaseModel):
 def configured_keys(directory):
     primary_names = ("GEMINI_API_KEY", "GOOGLE_API_KEY")
     extra_names = ("GEMINI_API_KEY_2", "GEMINI_API_KEY_3")
-    allowed = (*primary_names, *extra_names, "TALIM_GEMINI_MODEL")
+    allowed = (*primary_names, *extra_names, "HUNARSETU_GEMINI_MODEL", "TALIM_GEMINI_MODEL")
     values = {}
     path = Path(directory) / ".env"
     if path.is_file():
@@ -141,7 +141,8 @@ def configured_keys(directory):
                     values[name] = value
     key = next((os.getenv(k, "").strip() for k in primary_names if os.getenv(k, "").strip()), "")
     key = key or values.get("GEMINI_API_KEY") or values.get("GOOGLE_API_KEY", "")
-    model = os.getenv("TALIM_GEMINI_MODEL") or values.get("TALIM_GEMINI_MODEL") or DEFAULT_MODEL
+    model = (os.getenv("HUNARSETU_GEMINI_MODEL") or os.getenv("TALIM_GEMINI_MODEL")
+             or values.get("HUNARSETU_GEMINI_MODEL") or values.get("TALIM_GEMINI_MODEL") or DEFAULT_MODEL)
     if not re.fullmatch(r"gemini-[a-zA-Z0-9.\-]{1,70}", model):
         model = DEFAULT_MODEL
     candidates = [key, *(os.getenv(name, "").strip() or values.get(name, "") for name in extra_names)]
@@ -659,7 +660,7 @@ def learner_router(directory, provider=None, speech_provider=None, *, live_reade
         return speech_provider(script, key, language)
 
     assets = Path(directory) / "web/assets"
-    data_dir = Path(os.getenv("TALIM_LESSON_DIR") or Path(directory) / ".shared-lessons")
+    data_dir = Path(os.getenv("HUNARSETU_LESSON_DIR") or os.getenv("TALIM_LESSON_DIR") or Path(directory) / ".shared-lessons")
     recordings = PublicInstructionCache(data_dir / "public-voice", SPEECH_MODELS[0])
 
     def voice_ticket(script, language):

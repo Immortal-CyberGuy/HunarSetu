@@ -10,8 +10,8 @@ import {importCopy} from './tutorial-import-copy.js';
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 
 export function studioInstrument(language='en',key='studio-instrument'){
-  return '<div class="hero-art practice-exhibit kram-instrument"><div data-loom-stage data-scene="instrument" data-exhibit-key="'+escape(key)+'" data-step="1">'+
-    '<img src="/assets/studio/kram-instrument.webp" width="720" height="480" alt="'+escape(exhibitText(language).instrument)+'"></div></div>';
+  return '<div class="hero-art practice-exhibit hunarsetu-instrument"><div data-loom-stage data-scene="instrument" data-exhibit-key="'+escape(key)+'" data-step="1">'+
+    '<img src="/assets/studio/hunarsetu-instrument.webp" width="720" height="480" alt="'+escape(exhibitText(language).instrument)+'"></div></div>';
 }
 
 function currentPractice(items, selectedId) {
@@ -36,9 +36,9 @@ export function studioDashboard({language='en', items=[], selectedId}) {
   const introduction = escape(story.lead).replace(/\[\[(.*?)\]\]/, '<a href="/workshop.html">$1</a>');
 
   return `<div class="studio-directory-home">
-    <section class="home-coach-hero" aria-labelledby="kram-studio-title">
+    <section class="home-coach-hero" aria-labelledby="hunarsetu-studio-title">
       <div class="home-coach-intro">
-        <h1 id="kram-studio-title">${escape(story.title)}</h1>
+        <h1 id="hunarsetu-studio-title">${escape(story.title)}</h1>
         <p>${introduction}</p>
         <div class="home-coach-actions">
           <a class="home-primary" href="#teacher">${icon('mic')}${escape(copy.recorder)}</a>

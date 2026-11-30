@@ -122,8 +122,8 @@ def read_control(raw: str) -> dict:
 
 def create_app(registry: ModelRegistry | None = None, lesson_directory: Path | None = None) -> FastAPI:
     registry = registry or ModelRegistry(ROOT / "models")
-    app = FastAPI(title="Kram Studio", docs_url=None, redoc_url=None, openapi_url=None)
-    shared_dir = lesson_directory or Path(os.environ.get("TALIM_LESSON_DIR") or ROOT / ".shared-lessons")
+    app = FastAPI(title="HunarSetu", docs_url=None, redoc_url=None, openapi_url=None)
+    shared_dir = lesson_directory or Path(os.getenv("HUNARSETU_LESSON_DIR") or os.getenv("TALIM_LESSON_DIR") or ROOT / ".shared-lessons")
     app.include_router(learner_router(ROOT))
     app.include_router(live_router(ROOT))
     app.include_router(tutorial_router(ROOT))

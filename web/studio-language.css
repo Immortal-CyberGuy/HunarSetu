@@ -55,7 +55,7 @@
 }
 .studio-language :is(select, select:focus),
 #tutorial-import-dialog .studio-language select,
-#kram-live-dialog .studio-language select {
+#hunarsetu-live-dialog .studio-language select {
   box-sizing: border-box;
   display: block;
   width: 100%;
@@ -96,14 +96,14 @@
 .studio-language-compact { gap: .22rem; }
 .studio-language-compact .studio-language-title { font-size: .78rem; }
 .studio-language-compact .studio-language-hint { font-size: .77rem; }
-.kram-import-space .studio-language {
+.hunarsetu-import-space .studio-language {
   --lang-ink: #faf5e7; --lang-field: #343b34; --lang-edge:#878e7e;
   --lang-chip: #d8e3c9; --lang-chip-ink: #374734; --lang-hint: #dddccd;
 }
-#kram-live-dialog > .studio-language { margin: 0 22px 14px; }
+#hunarsetu-live-dialog > .studio-language { margin: 0 22px 14px; }
 #tutorial-import-dialog .studio-language { margin-block: .72rem; }
 @media (max-width: 650px) {
-  #kram-live-dialog > .studio-language { margin-inline: 12px; }
+  #hunarsetu-live-dialog > .studio-language { margin-inline: 12px; }
 }
 @media (forced-colors: active) {
   .studio-language-mark { border: 1px solid CanvasText; }

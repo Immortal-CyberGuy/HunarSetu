@@ -1,5 +1,5 @@
 // A 20 ms PCM packet gives the recognizer steady input without retaining raw audio.
-class TalimPCM extends AudioWorkletProcessor {
+class HunarSetuPCM extends AudioWorkletProcessor {
   constructor() {
     super();
     this.packet = new Int16Array(320);
@@ -28,4 +28,4 @@ class TalimPCM extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('talim-pcm', TalimPCM);
+registerProcessor('hunarsetu-pcm', HunarSetuPCM);

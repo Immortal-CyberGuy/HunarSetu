@@ -1,1 +1,1 @@
-"""Kram Studio speech, visual coaching and lesson service."""
+"""HunarSetu speech, visual coaching and lesson service."""

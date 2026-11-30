@@ -1,10 +1,11 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 const assert=require('node:assert/strict');
-const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE||'playwright');
+const {chromium}=require(developerSetting('PLAYWRIGHT_MODULE')||'playwright');
 const catalog = require('../web/assets/lessons/catalog.json');
 const progress = require('../web/assets/learner-progress.json');
-const root=process.env.TALIM_STUDIO_URL||'http://127.0.0.1:3000';
+const root=developerSetting('STUDIO_URL')||'http://127.0.0.1:3000';
 async function run(){
- const browser=await chromium.launch({headless:true,...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),
+ const browser=await chromium.launch({headless:true,...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{}),
    args:['--autoplay-policy=user-gesture-required','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  let debugPage;
  try{

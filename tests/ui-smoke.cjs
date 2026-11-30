@@ -1,11 +1,12 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Install Playwright then run node tests/ui-smoke.cjs. The keyless flow is real. The API voice recovery case uses a deterministic response.
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
-const cycles=Number(process.env.TALIM_SMOKE_CYCLES||10);
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
+const cycles=Number(developerSetting('SMOKE_CYCLES')||10);
 if(!Number.isInteger(cycles)||cycles<1||cycles>50)throw new Error('Invalid recovery cycle count.');
 const web = path.join(__dirname,'..','web');
 const types={'.html':'text/html','.js':'application/javascript','.css':'text/css','.wav':'audio/wav'};
@@ -34,7 +35,7 @@ async function main(){
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
   let browser;
   try{
-    browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'],...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+    browser=await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'],...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{})});
     const base='http://127.0.0.1:'+server.address().port;
     const context=await browser.newContext({permissions:['microphone']});context.setDefaultTimeout(65000);
     const errors=[],offlineMedia=[];

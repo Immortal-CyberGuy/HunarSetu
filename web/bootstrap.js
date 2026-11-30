@@ -13,7 +13,7 @@
   }
   // Command matching uses Object.hasOwn and temporary lesson storage uses structuredClone.
   if (typeof Object.hasOwn !== 'function' || typeof window.structuredClone !== 'function') {
-    notice('Update your browser to open Kram Studio',
+    notice('Update your browser to open HunarSetu',
       'Open this page in a current version of Firefox, Chrome, Edge or Safari to record lessons and save your place.');
     return;
   }

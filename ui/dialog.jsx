@@ -1,4 +1,4 @@
-// Talim Saathi adaptation of shadcn/ui's New York Dialog (MIT).
+// HunarSetu adaptation of shadcn/ui's New York Dialog (MIT).
 // https://ui.shadcn.com/r/styles/new-york-v4/dialog.json
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { Icon } from './icon.jsx';

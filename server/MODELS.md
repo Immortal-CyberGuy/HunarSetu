@@ -1,6 +1,6 @@
 # Speech dependencies
 
-Talim Saathi uses Vosk's offline recognizer with the small Indian English and Hindi model packs published by Alpha Cephei. Transcription runs in the application container. Each model runs with its full vocabulary, so negated phrases can reach the command interpreter for rejection. Choosing a language selects one acoustic model for that command session. The teacher's clip is played directly and may be in a different language.
+HunarSetu uses Vosk's offline recognizer with the small Indian English and Hindi model packs published by Alpha Cephei. Transcription runs in the application container. Each model runs with its full vocabulary, so negated phrases can reach the command interpreter for rejection. Choosing a language selects one acoustic model for that command session. The teacher's clip is played directly and may be in a different language.
 
 | Pack | Download bytes | SHA-256 of the official ZIP | License |
 | --- | ---: | --- | --- |

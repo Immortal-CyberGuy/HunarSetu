@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {studioDashboard,studioInstrument,studioLessons,studioPracticeHub,studioLessonOverview} from '../web/kram-home.js';
+import {studioDashboard,studioInstrument,studioLessons,studioPracticeHub,studioLessonOverview} from '../web/hunarsetu-home.js';
 import {libraryView} from '../web/learner-view.js';
 import {modeCopy} from '../web/studio-mode-copy.js';
 import {hindiLesson,describeLesson} from '../web/learner-lessons.js';
@@ -97,7 +97,7 @@ test('the library safely labels saved media and custom lessons and retains visib
   assert.ok(html.indexOf('data-book-id="saved-a"')<html.indexOf('data-book-id="saved-b"'));
   assert.ok(html.indexOf('data-book-id="saved-b"')<html.indexOf('data-book-id="paper"'));
   assert.ok(html.includes('https://i.ytimg.com/vi/xkM2CJf9hiM/mqdefault.jpg'));
-  assert.ok(html.includes('/assets/studio/kram-instrument.webp'));assert.ok(html.includes('2 / 5'));
+  assert.ok(html.includes('/assets/studio/hunarsetu-instrument.webp'));assert.ok(html.includes('2 / 5'));
   assert.equal((html.match(/data-open-tutorial/g)||[]).length,2);
   assert.ok(!html.includes('untrusted.test'));
   assert.match(studioInstrument('hi','custom-"course'),/data-scene="instrument" data-exhibit-key="custom-&quot;course"/);

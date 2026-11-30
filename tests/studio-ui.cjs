@@ -1,15 +1,16 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
-const axe=process.env.TALIM_AXE || require.resolve('axe-core/axe.min.js');
+const {chromium}=require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
+const axe=developerSetting('AXE') || require.resolve('axe-core/axe.min.js');
 const http=require('node:http');
 const web=path.resolve(__dirname,'..','web');
 const types={'.js':'application/javascript','.css':'text/css','.html':'text/html','.svg':'image/svg+xml','.webp':'image/webp','.woff2':'font/woff2','.wav':'audio/wav'};
 async function localSite(){
-  if(process.env.TALIM_STUDIO_URL){
-    const base=new URL(process.env.TALIM_STUDIO_URL);
+  if(developerSetting('STUDIO_URL')){
+    const base=new URL(developerSetting('STUDIO_URL'));
     if(!['127.0.0.1','localhost','[::1]'].includes(base.hostname)) throw new Error('Use a local test server.');
     return {base,close:()=>{}};
   }
@@ -31,7 +32,7 @@ async function localSite(){
   await new Promise((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',resolve);});
   return {base:new URL('http://127.0.0.1:'+server.address().port),close:()=>new Promise(resolve=>server.close(resolve))};
 }
-const shots=process.env.TALIM_SCREENSHOTS;
+const shots=developerSetting('SCREENSHOTS');
 const issues=[];
 let audits=0;
 async function audit(page,name){
@@ -80,7 +81,7 @@ async function assertFallback(stage,suffix) {
 async function main(){
  const {base,close}=await localSite();
  let browser;
- try{browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'],...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+ try{browser=await chromium.launch({headless:true,args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--autoplay-policy=no-user-gesture-required'],...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{})});
   const context=await browser.newContext({viewport:{width:1440,height:1000},reducedMotion:'reduce'});
   context.setDefaultTimeout(30000);context.setDefaultNavigationTimeout(90000);
   const page=await context.newPage(),errors=[],external=new Set();

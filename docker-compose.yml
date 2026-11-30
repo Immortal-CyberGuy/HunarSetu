@@ -6,10 +6,10 @@ services:
       GEMINI_API_KEY_2: ${GEMINI_API_KEY_2:-}
       GEMINI_API_KEY_3: ${GEMINI_API_KEY_3:-}
       GOOGLE_API_KEY: ${GOOGLE_API_KEY:-}
-      TALIM_GEMINI_MODEL: ${TALIM_GEMINI_MODEL:-gemini-3.5-flash-lite}
-      KRAM_GEMINI_LIVE_MODEL: ${KRAM_GEMINI_LIVE_MODEL:-gemini-3.8-live}
+      HUNARSETU_GEMINI_MODEL: ${HUNARSETU_GEMINI_MODEL:-${TALIM_GEMINI_MODEL:-gemini-3.5-flash-lite}}
+      HUNARSETU_GEMINI_LIVE_MODEL: ${HUNARSETU_GEMINI_LIVE_MODEL:-${KRAM_GEMINI_LIVE_MODEL:-gemini-3.8-live}}
     volumes:
-      - shared-lessons:/opt/talim/.shared-lessons
+      - shared-lessons:/opt/hunarsetu/.shared-lessons
     ports:
       - "3000:8000"
     healthcheck:

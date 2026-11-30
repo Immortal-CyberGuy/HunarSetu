@@ -1,5 +1,5 @@
 import {replyPreviewLabel} from './studio-workspace-copy.js';
-import {studioDashboard,studioInstrument,studioLessons,studioPracticeHub,studioLessonOverview} from './kram-home.js';
+import {studioDashboard,studioInstrument,studioLessons,studioPracticeHub,studioLessonOverview} from './hunarsetu-home.js';
 import {modeCopy} from './studio-mode-copy.js';
 import {lessonPath,studioRoute} from './studio-routes.js';
 import {openLiveCoach} from './live-coach.js';
@@ -73,7 +73,7 @@ function chrome(){
   document.body.dataset.view=screen;
   if(activePracticeMode)document.body.dataset.practiceMode=activePracticeMode;
   else delete document.body.dataset.practiceMode;
-  document.title=({home:studioDestinations(code).home,lessons:studioDestinations(code).lessons,settings:learnerText(code).settings,teacher:studioText(L()).record,lesson:title(lesson),practice:activePracticeMode?title(lesson):studioDestinations(code).practice,help:learnerText(code).help}[screen] || t().home)+' · Kram Studio';
+  document.title=({home:studioDestinations(code).home,lessons:studioDestinations(code).lessons,settings:learnerText(code).settings,teacher:studioText(L()).record,lesson:title(lesson),practice:activePracticeMode?title(lesson):studioDestinations(code).practice,help:learnerText(code).help}[screen] || t().home)+' · HunarSetu';
   const activeNav=navPage+'-'+code;
   if(nav.dataset.state!==activeNav){nav.innerHTML=navigation(code,navPage,false,learnerText(code));nav.dataset.state=activeNav;}
 }
@@ -131,7 +131,7 @@ function voicePreferences(standalone=false){
     const replyText=learnerText(replyLocale);
     preview='<aside class="voice-preview" aria-labelledby="preview-heading"><div class="voice-preview-title">'+icon('audio-lines')+
       '<h2 id="preview-heading">'+esc(replyPreviewLabel(language))+'</h2></div><div class="preview-turns" lang="'+esc(replyLocale)+'" dir="auto">'+
-      '<p class="preview-learner">'+esc(replyText.where||t().where)+'</p><p class="preview-coach"><strong>Kram</strong>'+
+      '<p class="preview-learner">'+esc(replyText.where||t().where)+'</p><p class="preview-coach"><strong>HunarSetu</strong>'+
       esc(statusReply(replyLocale,attempt?lastMarkedStep(attempt):0,attempt?.lastPlayed))+'</p></div>'+
       '<a class="help-lessons" href="#lessons">'+esc(studioHomeCopy(language).browse)+'</a></aside>';
   }
@@ -158,7 +158,7 @@ function practiceExhibit(language){
 function render(){
   chrome();
   if(storageIssue){
-    keepFocus('<h1>Kram Studio</h1><section><p>'+esc(t().storageStart)+'</p><div class="actions">'+button('reload',t().reload)+(db?.recoverDamagedAttempt?button('recover-attempt',t().recover):'')+button('memory',t().sessionOnly,'primary')+'</div></section>');return;
+    keepFocus('<h1>HunarSetu</h1><section><p>'+esc(t().storageStart)+'</p><div class="actions">'+button('reload',t().reload)+(db?.recoverDamagedAttempt?button('recover-attempt',t().recover):'')+button('memory',t().sessionOnly,'primary')+'</div></section>');return;
   }
   if(screen==='teacher'){renderEditor();return;}
   if(screen==='practice'&&activePracticeMode){renderPractice();return;}
@@ -245,7 +245,7 @@ function renderEditor(){
       }
     });
   }
-  keepFocus('<header class="recorder-intro">'+heading(esc(studioText(L()).recordTitle),'')+'<img src="/assets/studio/kram-instrument.webp" width="720" height="480" alt=""></header>'+warningBox()+'<div id="take-mount"></div>'+
+  keepFocus('<header class="recorder-intro">'+heading(esc(studioText(L()).recordTitle),'')+'<img src="/assets/studio/hunarsetu-instrument.webp" width="720" height="480" alt=""></header>'+warningBox()+'<div id="take-mount"></div>'+
    '<details class="legacy-editor" '+(legacyOpen?'open':'')+'><summary>'+esc(L()==='hi'?'मौजूदा पाठ के चरण संपादित करें':'Edit an existing lesson')+'</summary>'+
    '<section class="editor-sheet"><label class="form-grid title-field">'+esc(c.title)+'<input id="lesson-title" maxlength="80" value="'+esc(editor.title)+'"></label>'+
    editor.groups.map((clip,i)=>'<div class="row"><div class="row-info"><span class="group-glyph" aria-hidden="true">'+icon(clip.source==='teacher'?'mic':'headphones')+'</span><div><strong>'+esc(c.group)+' '+(i+1)+'</strong><p class="muted">'+esc(clip.source==='teacher'?c.teacherAudio:c.sample)+(clip.transcript?' · '+esc(clip.transcript):'')+'</p></div></div><div class="actions">'+
@@ -278,7 +278,7 @@ async function ask(title,msg,acceptLabel=t().yes,onAccept){
   },{once:true}));
 }
 function pauseSession(){
-  document.querySelector('.kram-source-dialog')?.close();
+  document.querySelector('.hunarsetu-source-dialog')?.close();
   studioDialog?.abort();studioDialog=null;
   stopCoachTurn();
   failedInstruction='';textSession=false;
@@ -725,9 +725,9 @@ async function importTutorial(){
 
 function sourceMoment(active){
   const evidence=tutorialSourceMarkup(lesson,attempt.selected-1,learnerLocale());
-  if(!evidence||document.querySelector('.kram-source-dialog'))return false;
+  if(!evidence||document.querySelector('.hunarsetu-source-dialog'))return false;
   const panel=document.createElement('dialog');
-  panel.className='kram-source-dialog';
+  panel.className='hunarsetu-source-dialog';
   panel.setAttribute('aria-label',sourceButtonLabel(learnerLocale()));
   const close=document.createElement('button');
   close.type='button';close.autofocus=true;close.textContent=closeSourceLabel(learnerLocale());
@@ -881,7 +881,7 @@ async function handle(action){
       break;
   }
 }
-window.addEventListener('talim:command-guide-open',()=>{
+window.addEventListener('hunarsetu:command-guide-open',()=>{
   if(session){pauseSession();render();}
   if(rec)rec.stop();
   composer?.finishCapture();

@@ -1,14 +1,15 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Explicitly opt in to switch on this computer's real camera and microphone.
 // All remote requests and WebSockets are blocked. The test retains device counters only.
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
 async function checkDevices() {
-  const base = new URL(process.env.TALIM_STUDIO_URL || 'http://localhost:3000');
+  const base = new URL(developerSetting('STUDIO_URL') || 'http://localhost:3000');
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname));
   const browser = await chromium.launch({
     headless:true,
-    ...(process.env.TALIM_CHROMIUM ? {executablePath:process.env.TALIM_CHROMIUM} : {}),
+    ...(developerSetting('CHROMIUM') ? {executablePath:developerSetting('CHROMIUM')} : {}),
     args:['--disable-webgl', '--disable-background-networking']
   });
   try {
@@ -54,14 +55,14 @@ async function checkDevices() {
     await page.locator('#nav a[href="#lessons"]').click();
     await page.locator('main a[data-book-id]').first().click();
     await page.locator('[data-action=setup-live-mode]').click();
-    const dialog = page.locator('#kram-live-dialog');
+    const dialog = page.locator('#hunarsetu-live-dialog');
     const button = name => dialog.locator('[data-live="'+name+'"]');
     await dialog.waitFor();
     await button('camera').click();
     await button('microphone').click();
     const checked = await Promise.allSettled([
       page.waitForFunction(() => {
-        const video=document.querySelector('#kram-live-dialog video');
+        const video=document.querySelector('#hunarsetu-live-dialog video');
         return video?.videoWidth>0 && video.readyState>=2 && video.currentTime>0.1 &&
           video.srcObject?.getVideoTracks().some(t=>t.readyState==='live' && t.enabled);
       },null,{timeout:25000}),
@@ -69,7 +70,7 @@ async function checkDevices() {
         window.localDeviceCheck.tracks.some(t=>t.kind==='audio' && t.readyState==='live' && t.enabled),null,{timeout:25000})
     ]);
     const snapshot = await page.evaluate(() => {
-      const video=document.querySelector('#kram-live-dialog video');
+      const video=document.querySelector('#hunarsetu-live-dialog video');
       return {width:video.videoWidth,height:video.videoHeight,videoAdvanced:video.currentTime>0.1,
         audioBlocks:window.localDeviceCheck.blocks,samples:window.localDeviceCheck.samples,
         cameraError:document.querySelector('[data-live=camera-error]')?.textContent.trim(),
@@ -89,5 +90,5 @@ async function checkDevices() {
     assert.ok(checked.every(r=>r.status==='fulfilled'),'At least one physical input did not deliver media. See the device result above.');
   } finally {await browser.close();}
 }
-if(process.env.KRAM_LOCAL_DEVICES==='1')checkDevices().catch(error=>{console.error(error.message);process.exitCode=1;});
-else console.log('Set KRAM_LOCAL_DEVICES=1 to test the local camera and microphone.');
+if(developerSetting('LOCAL_DEVICES')==='1')checkDevices().catch(error=>{console.error(error.message);process.exitCode=1;});
+else console.log('Set HUNARSETU_LOCAL_DEVICES=1 to test the local camera and microphone.');

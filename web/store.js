@@ -171,7 +171,7 @@ export async function openStore(sampleLesson, initialLesson = sampleLesson) {
     req.onerror = () => reject(req.error ?? new Error('Cannot open browser storage.'));
     req.onblocked = () => {
       blocked = true;
-      reject(new Error('Close older Kram Studio tabs and retry to update device storage.'));
+      reject(new Error('Close older HunarSetu tabs and retry to update device storage.'));
     };
   });
   db.onversionchange = () => db.close();

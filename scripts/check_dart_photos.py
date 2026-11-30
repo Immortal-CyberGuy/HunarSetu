@@ -1,8 +1,8 @@
-"""Check the live Talim fold classifier with six deliberately selected JPEGs.
+"""Check the live HunarSetu fold classifier with six deliberately selected JPEGs.
 
 Place one_corner_1.jpg, one_corner_2.jpg, both_corners_1.jpg,
 both_corners_2.jpg, unclear_1.jpg and unclear_2.jpg in a local directory.
-This opt-in check sends those photos to the configured Gemini service via Talim.
+This opt-in check sends those photos to the configured Gemini service via HunarSetu.
 Use work-surface photos that you have permission to share.
 """
 import argparse
@@ -28,7 +28,7 @@ def main():
     host = args.url.rstrip("/")
     address = urlsplit(host)
     if address.scheme not in {"http", "https"} or address.hostname not in {"localhost", "127.0.0.1", "::1"} or address.path or address.query or address.fragment or address.username:
-        parser.error("Use the root URL of your local Talim server.")
+        parser.error("Use the root URL of your local HunarSetu server.")
     photos = []
     for state in STATES:
         for take in (1, 2):

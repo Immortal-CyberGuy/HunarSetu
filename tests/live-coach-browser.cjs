@@ -1,9 +1,10 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Exercise the actual browser media pipeline with synthetic devices and a controlled Google WebSocket.
 const assert=require('node:assert/strict');
 const http=require('node:http');
 const fs=require('node:fs');
 const path=require('node:path');
-const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE||'playwright');
+const {chromium}=require(developerSetting('PLAYWRIGHT_MODULE')||'playwright');
 const web=path.resolve(__dirname,'../web');
 const lesson={lessonId:'practice',title:'Fold the sleeve',steps:['Place the card','Fold the sleeve'],selected:1,confirmed:0,language:'en'};
 const shell='<!doctype html><html><head><link rel="stylesheet" href="/live-coach.css"></head><body><button id="open">Live coaching</button><script type="module">import {openLiveCoach} from "/live-coach.js";window.state='+JSON.stringify(lesson)+';window.commands=[];window.replies=[];window.clips=[];document.querySelector("#open").onclick=()=>openLiveCoach({getContext:()=>window.state,onReply:t=>window.replies.push(t),onReplyAudio:(blob,text,lang)=>window.clips.push({blob,text,lang}),onCommand:(a,s)=>{window.commands.push(a);if(a==="done" && s===window.state.selected){window.state.confirmed=s;window.state.selected=2;}return true;}});window.ready=true;</script></body></html>';
@@ -22,7 +23,7 @@ function serve() {
   const server=await serve(), base='http://127.0.0.1:'+server.address().port;
   let browser;
   try{
-    browser=await chromium.launch({headless:true,...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),
+    browser=await chromium.launch({headless:true,...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{}),
       args:['--use-fake-ui-for-media-stream','--use-fake-device-for-media-stream','--autoplay-policy=no-user-gesture-required','--disable-renderer-backgrounding','--disable-background-timer-throttling']});
     const ctx=await browser.newContext({permissions:['camera','microphone'],viewport:{width:390,height:820}});
     let keyless=true, quota=false, socket;
@@ -80,7 +81,7 @@ function serve() {
     socket={send:data=>page.evaluate(body=>window.mockProvider.receive(body),data),close:opts=>page.evaluate(({code,reason})=>window.mockProvider.close(code,reason),opts)};
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     const control=k=>page.locator('[data-live="'+k+'"]');
-    const open=async()=>{await page.locator('#open').click();await page.locator('#kram-live-dialog').waitFor();};
+    const open=async()=>{await page.locator('#open').click();await page.locator('#hunarsetu-live-dialog').waitFor();};
     const until=async check=>{for(const deadline=Date.now()+35000;Date.now()<deadline;){if(check())return;await new Promise(res=>setTimeout(res,80));}throw Error('Timed out waiting for protocol message: '+JSON.stringify({tickets:tickets.length,packets:packets.slice(-3).map(p=>Object.keys(p.realtimeInput||p)),notice:await control('notice').textContent(),state:await control('connection').textContent(),tracks:await page.evaluate(()=>window.deviceTracks.map(t=>[t.kind,t.readyState,t.muted])),audio:await page.evaluate(()=>window.testAudioContexts.map(c=>[c.state,c.currentTime,c.sampleRate])),errors}));};
     await page.goto(base);await page.waitForFunction(()=>window.ready);
     await open();
@@ -141,7 +142,7 @@ function serve() {
     await page.locator('.klv-state[data-on="true"]').waitFor();
     assert.equal(packets.filter(p=>p.realtimeInput?.text?.includes('Start our session')).length,1);
     await control('end').click();
-    await page.waitForFunction(()=>!document.querySelector('#kram-live-dialog') && window.deviceTracks.every(t=>t.readyState==='ended'));
+    await page.waitForFunction(()=>!document.querySelector('#hunarsetu-live-dialog') && window.deviceTracks.every(t=>t.readyState==='ended'));
     quota=true;await open();await control('start').click();
     await page.getByText(/Google Live has reached its service limit/).waitFor();
     assert.ok(await control('start').isDisabled());await control('close').click();

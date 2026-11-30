@@ -1,0 +1,30 @@
+'use strict';
+
+// The command-line test and rendering tools still accept existing shell configuration.
+const legacyNames = {
+  AXE: 'TALIM_AXE',
+  CHROMIUM: 'TALIM_CHROMIUM',
+  LIVE_MODULE_TEST: 'KRAM_LIVE_MODULE_TEST',
+  LOCAL_DEVICES: 'KRAM_LOCAL_DEVICES',
+  NARRATION_COURSE: 'KRAM_NARRATION_COURSE',
+  PLAYWRIGHT_MODULE: 'TALIM_PLAYWRIGHT_MODULE',
+  REAL_LIBRARY: 'KRAM_REAL_LIBRARY',
+  REAL_LIVE: 'KRAM_REAL_LIVE',
+  REAL_NARRATION: 'KRAM_REAL_NARRATION',
+  REAL_VIDEO: 'KRAM_REAL_VIDEO',
+  SCREENSHOTS: 'TALIM_SCREENSHOTS',
+  SMOKE_CYCLES: 'TALIM_SMOKE_CYCLES',
+  STUDIO_URL: 'TALIM_STUDIO_URL',
+  TEST_CHART: 'KRAM_TEST_CHART',
+  TEST_PYTHON: 'TALIM_TEST_PYTHON',
+  TEST_REPLY_LANGUAGE: 'KRAM_TEST_REPLY_LANGUAGE',
+  TEST_URL: 'TALIM_TEST_URL',
+  TEST_VIDEO: 'TALIM_TEST_VIDEO',
+  TEST_VIDEO_ID: 'KRAM_TEST_VIDEO_ID',
+};
+
+function developerSetting(name) {
+  return process.env['HUNARSETU_' + name] ?? process.env[legacyNames[name]];
+}
+
+module.exports = {developerSetting};

@@ -1,4 +1,5 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Run against a fresh, private server and two isolated browser profiles.
 const assert = require('node:assert/strict');
 const fs = require('node:fs/promises');
@@ -6,13 +7,13 @@ const os = require('node:os');
 const path = require('node:path');
 const {spawn} = require('node:child_process');
 const {once} = require('node:events');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 const root = path.resolve(__dirname,'..');
 const click = (page,action) => page.locator('[data-action="'+action+'"]').first().click();
 
 async function main() {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(),'talim-share-test-'));
-  const python = process.env.TALIM_TEST_PYTHON || (process.platform==='win32'?path.join(root,'.venv/Scripts/python.exe'):'python');
+  const python = developerSetting('TEST_PYTHON') || (process.platform==='win32'?path.join(root,'.venv/Scripts/python.exe'):'python');
   const launch = [
     'import os,socket,uvicorn,threading,time',
     'from pathlib import Path',
@@ -21,21 +22,21 @@ async function main() {
     'print(s.getsockname()[1],flush=True)',
     'server=uvicorn.Server(uvicorn.Config(app,log_level="warning"))',
     'def stop():',
-    '    marker=Path(os.environ["TALIM_LESSON_DIR"])/"stop"',
+    '    marker=Path(os.environ["HUNARSETU_LESSON_DIR"])/"stop"',
     '    deadline=time.monotonic()+600',
     '    while not marker.exists() and time.monotonic()<deadline: time.sleep(0.1)',
     '    server.should_exit=True',
     'threading.Thread(target=stop,daemon=True).start()',
     'server.run(sockets=[s])'
   ].join('\n');
-  const service = spawn(python,['-B','-c',launch],{cwd:root,env:{...process.env,TALIM_LESSON_DIR:dir},windowsHide:true,stdio:['ignore','pipe','inherit']});
+  const service = spawn(python,['-B','-c',launch],{cwd:root,env:{...process.env,HUNARSETU_LESSON_DIR:dir},windowsHide:true,stdio:['ignore','pipe','inherit']});
   const exited = once(service,'exit');
   let browser;
   try {
     const port = await Promise.race([once(service.stdout,'data').then(([chunk])=>Number(chunk.toString().trim())),exited.then(()=>{throw new Error('Lesson server exited during startup.');})]);
     assert.ok(Number.isInteger(port) && port>0);
     const origin = 'http://127.0.0.1:'+port;
-    browser = await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'],...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+    browser = await chromium.launch({headless:true,args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'],...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{})});
     const master = await browser.newContext({permissions:['microphone','camera']});
     const pupil = await browser.newContext();
     const teacher = await master.newPage(), learner = await pupil.newPage();
@@ -60,8 +61,8 @@ async function main() {
     };
     await recordTake('record-0');
     await teacher.locator('.video-author summary').first().click();
-    if(process.env.TALIM_TEST_VIDEO){
-      await teacher.locator('#video-file-0').setInputFiles(process.env.TALIM_TEST_VIDEO);
+    if(developerSetting('TEST_VIDEO')){
+      await teacher.locator('#video-file-0').setInputFiles(developerSetting('TEST_VIDEO'));
       await click(teacher,'use-take');
     }else{
       await recordTake('camera-0');

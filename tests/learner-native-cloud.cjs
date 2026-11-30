@@ -1,3 +1,4 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Manual live smoke. A configured local server sends the bundled synthetic English
 // question to Gemini. The browser only receives Chrome's file-backed microphone.
 const assert = require('node:assert/strict');
@@ -76,8 +77,8 @@ async function run() {
     console.log('Skipped. To send the synthetic microphone fixture to Gemini, run node tests/learner-native-cloud.cjs --live');
     return;
   }
-  const { chromium } = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
-  const target = new URL('/?course=knot-practice', process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000');
+  const { chromium } = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
+  const target = new URL('/?course=knot-practice', developerSetting('STUDIO_URL') || 'http://127.0.0.1:3000');
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(target.hostname), 'Use a local test server.');
   const source = await fs.readFile(path.join(__dirname, 'fixtures', 'conversation', 'en-status.wav'));
   const fixtureDir = await fs.mkdtemp(path.join(os.tmpdir(), 'talim-native-cloud-'));
@@ -89,7 +90,7 @@ async function run() {
     await fs.writeFile(fixture, paddedFixture(source, withVoice ? 25 : 1));
     stage = 'launching Chrome';
     browser = await chromium.launch({
-      ...(process.env.TALIM_CHROMIUM ? { executablePath: process.env.TALIM_CHROMIUM } : { channel: 'chrome' }),
+      ...(developerSetting('CHROMIUM') ? { executablePath: developerSetting('CHROMIUM') } : { channel: 'chrome' }),
       args: [
         '--autoplay-policy=no-user-gesture-required',
         '--use-fake-device-for-media-stream',

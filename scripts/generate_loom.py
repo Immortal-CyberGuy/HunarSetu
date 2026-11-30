@@ -1,4 +1,4 @@
-"""Generate the original Talim studio textile. Art-tool dependencies: Pillow and NumPy."""
+"""Generate the original HunarSetu studio textile. Art-tool dependencies: Pillow and NumPy."""
 import argparse
 import math
 import random

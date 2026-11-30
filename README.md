@@ -1,24 +1,24 @@
-# Kram Studio
+# HunarSetu
 
-Kram Studio helps a small shop or workshop teach a new teammate a hands-on task. An owner can record how they do the job, review the suggested steps and share a lesson link. A learner can bring a YouTube tutorial, practise one instruction at a time and show the coach their work through the camera. The studio remembers which step the learner last heard and which step they actually marked complete.
+HunarSetu helps a small shop or workshop teach a new teammate a hands-on task. An owner can record how they do the job, review the suggested steps and share a lesson link. A learner can bring a YouTube tutorial, practise one instruction at a time and show the coach their work through the camera. The studio remembers which step the learner last heard and which step they actually marked complete.
 
 ## Round 2 submission
 
-[Try the public demo](https://kram-studio.vercel.app/) · [Pitch deck for submission (PDF)](release/Kram-Studio-Pitch.pdf) · [Editable PowerPoint](release/Kram-Studio-Pitch.pptx) · [Demo video for YouTube (MP4)](release/Kram-Studio-Demo.mp4)
+[Try the public demo](https://hunarsetu-studio.vercel.app/) · [Pitch deck for submission (PDF)](release/HunarSetu-Pitch.pdf) · [Editable PowerPoint](release/HunarSetu-Pitch.pptx) · [Demo video for YouTube (MP4)](release/HunarSetu-Demo.mp4)
 
-To try the public link without an account, open **Browse lessons → First knot pattern → Read & type**, mark a few steps complete, and return in the same browser. To create a lesson, open **Learn from YouTube**, choose the transcript option, paste a few English instructions, review the steps and save. The [reviewer guide](docs/reviewer.md) also covers the full Docker build.
+To try the public link without an account, open **Browse lessons → Fold a paper dart → Read & type**. Fold an A4 sheet lengthways, reopen it and mark the first step complete. Return in the same browser to pick up with the two top corners. To create a lesson, open **Learn from YouTube**, choose the transcript option, paste a few English instructions, review the steps and save. The [reviewer guide](docs/reviewer.md) also covers the full Docker build.
 
 ## Run the app
 
 Install Git and Docker with the Compose plugin. Run these commands in a terminal.
 
 ```sh
-git clone https://github.com/Immortal-CyberGuy/talim_sathi.git
-cd talim_sathi
+git clone https://github.com/Immortal-CyberGuy/HunarSetu.git
+cd HunarSetu
 docker compose up --build
 ```
 
-Open **[Kram Studio on localhost](http://localhost:3000/)**. No account, API key or `.env` file is required to open the app, browse lessons and practise with buttons. The first build needs internet for Python packages, the base image and approximately 272 MB of checked speech-model downloads. Subsequent starts can reuse the image. `docker compose down` stops the service and keeps the lesson volume. Host port 3000 maps to port 8000 in the container.
+Open **[HunarSetu on localhost](http://localhost:3000/)**. No account, API key or `.env` file is required to open the app, browse lessons and practise with buttons. The first build needs internet for Python packages, the base image and approximately 272 MB of checked speech-model downloads. Subsequent starts can reuse the image. `docker compose down` stops the service and keeps the lesson volume. Host port 3000 maps to port 8000 in the container.
 
 **Windows without Docker.** Install Python 3.11 with the Windows `py` launcher, then run the command below from the checkout. It prepares a project-local environment, downloads the same models and serves the app on this computer. Append `-Port 3001` if 3000 is occupied.
 
@@ -28,7 +28,7 @@ powershell -ExecutionPolicy Bypass -File .\scripts\start-local.ps1
 
 ## Find your way around
 
-Kram Studio uses a light interface in every system theme. On Home, **Record a lesson** opens the recorder and **Browse lessons** opens the library. A packing-counter example shows how a worker can resume after helping a customer. **Learn from YouTube** opens the tutorial importer, and the practice shelf links to lessons already available in the library. Existing progress adds a **Continue your lesson** link.
+HunarSetu uses a light interface in every system theme. On Home, **Record a lesson** opens the recorder and **Browse lessons** opens the library. A packing-counter example shows how a worker can resume after helping a customer. **Learn from YouTube** opens the tutorial importer, and the practice shelf links to lessons already available in the library. Existing progress adds a **Continue your lesson** link.
 
 | Destination | What you can do there |
 | --- | --- |
@@ -115,9 +115,9 @@ To enable Google features, copy `.env.example` to `.env` in the repository root 
 | --- | --- |
 | `GEMINI_API_KEY` | Primary server credential for Gemini. `GOOGLE_API_KEY` is also accepted. |
 | `GEMINI_API_KEY_2`, `GEMINI_API_KEY_3` | Optional additional credentials. Keys on the same Google project share its quotas. The server respects upstream retry windows. |
-| `TALIM_GEMINI_MODEL` | Interpretation, translation and video-analysis model. The repository default is `gemini-3.5-flash-lite`. |
-| `KRAM_GEMINI_LIVE_MODEL` | Model for bidirectional voice and vision. The repository default is `gemini-3.8-live`. The Google project must have access to the selected model. |
-| `TALIM_LESSON_DIR` | Native-server directory for published lesson revisions and public narration cache. The default is `.shared-lessons/`. Compose mounts the `shared-lessons` volume. |
+| `HUNARSETU_GEMINI_MODEL` | Interpretation, translation and video-analysis model. The repository default is `gemini-3.5-flash-lite`. |
+| `HUNARSETU_GEMINI_LIVE_MODEL` | Model for bidirectional voice and vision. The repository default is `gemini-3.8-live`. The Google project must have access to the selected model. |
+| `HUNARSETU_LESSON_DIR` | Native-server directory for published lesson revisions and public narration cache. The default is `.shared-lessons/`. Compose mounts the `shared-lessons` volume. |
 
 | Data | Where it goes |
 | --- | --- |
@@ -132,12 +132,12 @@ For a phone or another computer, serve the app from a reachable HTTPS origin. A 
 
 The public deployment runs the same learner interface and a lightweight FastAPI backend. It supports saved practice checkpoints, English transcript import, and recorded lesson drafting from pauses. On this host, recording is limited to two minutes. Review and caption the draft before saving. To hand a recorded lesson to another device, use the Workshop file download and import controls. The Docker build adds bundled English and Hindi transcription models, three-minute recordings and published learner links backed by a persistent volume.
 
-The public demo starts without Google credentials. Configured Google features rely on the host's model access and remaining quota. To deploy the public profile again, install the Vercel CLI and use the following from a Git checkout. The staging command copies only the app sources and public assets into a new or empty directory.
+The public deployment has a server-side Gemini credential for voice, live camera coaching and public-video analysis. These features depend on the host’s model access and available quota. A fresh Docker checkout starts without credentials. To deploy the public profile again, install the Vercel CLI and use the following from a Git checkout. The staging command copies only the app sources and public assets into a new or empty directory.
 
 ```sh
-python scripts/prepare_vercel.py ../kram-vercel-stage
-vercel link --cwd ../kram-vercel-stage --project kram-studio
-vercel deploy --cwd ../kram-vercel-stage --prod
+python scripts/prepare_vercel.py ../hunarsetu-vercel-stage
+vercel link --cwd ../hunarsetu-vercel-stage --project hunarsetu
+vercel deploy --cwd ../hunarsetu-vercel-stage --prod
 ```
 
 ## Development and verification
@@ -146,7 +146,7 @@ The frontend uses browser JavaScript, React-powered studio components, Three.js 
 
 | Area | Files |
 | --- | --- |
-| Learner screens, navigation, lessons and progress | `web/app.js`, `web/kram-home.js`, `web/core.js`, `web/store.js`, `web/learner-*` |
+| Learner screens, navigation, lessons and progress | `web/app.js`, `web/hunarsetu-home.js`, `web/core.js`, `web/store.js`, `web/learner-*` |
 | Live audio, camera, photo checks and tutorial review | `web/live-coach*.js`, `web/worklet.js`, `web/fold-camera.js`, `web/tutorial-import.js` |
 | Coach, media processing and source analysis | `server/learner_coach.py`, `server/live_coach.py`, `server/read_aloud.py`, `server/fold_check.py`, `server/tutorial_import.py` |
 | Teacher authoring and transfer | `web/take-composer.js`, `web/workshop.js`, `web/transfer.js`, `server/lesson_drafting.py`, `server/lesson_sharing.py` |
@@ -161,7 +161,7 @@ npm test
 docker compose exec -T app python -m unittest discover -s tests -p "backend*test.py"
 ```
 
-With the app running and Playwright plus Chromium installed, run the browser checks below. Set `TALIM_PLAYWRIGHT_MODULE` or `TALIM_CHROMIUM` to use an existing installation. The studio tests use loopback by default. `TALIM_STUDIO_URL` selects the local address.
+With the app running and Playwright plus Chromium installed, run the browser checks below. Set `HUNARSETU_PLAYWRIGHT_MODULE` or `HUNARSETU_CHROMIUM` to use an existing installation. The studio tests use loopback by default. `HUNARSETU_STUDIO_URL` selects the local address.
 
 ```sh
 node tests/studio-ui.cjs
@@ -170,7 +170,7 @@ node tests/studio-library-imports.cjs
 node tests/live-devices-browser.cjs
 ```
 
-The default browser rehearsals use controlled provider responses. For an explicit hardware check, set `KRAM_LOCAL_DEVICES=1` and run `node tests/live-local-devices.cjs`. It briefly opens the real camera and microphone locally, blocks external transmission and checks track cleanup. For a real Google rehearsal with synthetic inputs, run `node tests/live-coach-hindi-cloud.cjs` against a configured server. Set `KRAM_TEST_CHART=1` to include a generated visual target. Provider-backed tests consume the configured project’s quota. [Clean-checkout CI](.github/workflows/verify.yml) · [Test and browser evidence](docs/validation.md)
+The default browser rehearsals use controlled provider responses. For an explicit hardware check, set `HUNARSETU_LOCAL_DEVICES=1` and run `node tests/live-local-devices.cjs`. It briefly opens the real camera and microphone locally, blocks external transmission and checks track cleanup. For a real Google rehearsal with synthetic inputs, run `node tests/live-coach-hindi-cloud.cjs` against a configured server. Set `HUNARSETU_TEST_CHART=1` to include a generated visual target. Provider-backed tests consume the configured project’s quota. [Clean-checkout CI](.github/workflows/verify.yml) · [Test and browser evidence](docs/validation.md)
 
 ### Troubleshooting
 
@@ -184,6 +184,6 @@ The default browser rehearsals use controlled provider responses. For an explici
 
 ## Project handoff and submission materials
 
-The [project handoff](PROJECT_HANDOFF.md) has setup and reviewer walkthroughs. The [Kram Studio delivery record](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md) covers the live coach and tutorial importer. See also the [reviewer exercise](docs/reviewer.md), [studio UI checks](docs/studio-qa.md) and [media credits](CREDITS.md).
+The [project handoff](PROJECT_HANDOFF.md) has setup and reviewer walkthroughs. The [HunarSetu delivery record](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md) covers the live coach and tutorial importer. See also the [reviewer exercise](docs/reviewer.md), [studio UI checks](docs/studio-qa.md) and [media credits](CREDITS.md).
 
-Use the Kram Studio deck and demo linked above for Round 2. The [submission tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md) records the deliverables, checks and remaining portal actions. The older Talim Saathi files document the original weaving-focused prototype.
+Use the HunarSetu deck and demo linked above for Round 2. The [submission tracker](02%20-%20Product%20Specification%20and%20Submission%20Checklist.md) records the deliverables, checks and remaining portal actions.

@@ -4,7 +4,7 @@ import {parseCommand,validateAlias} from '../web/core.js';
 
 test('whole conversational sentences support teaching requests in English, Hindi and mixed transcripts', () => {
   const cases = {
-    repeat:['Hey, could you please play that again for me?','I didn’t catch that.','I could not hear the last part','Can you repeat this step please?','मुझे यह फिर से सुनाओ','मुझे समझ नहीं आया','इस step को फिर से सुनाओ','Ek baar dobara boliye','Please repeat karo','How many knots did you say?','कितनी गाँठें लगानी हैं?','Wait, what did you say?','Can you run that by me again?','did you play that part again for me please'],
+    repeat:['Hey HunarSetu, can you repeat this step?','हुनर सेतु, फिर से बोलो','Hey, could you please play that again for me?','I didn’t catch that.','I could not hear the last part','Can you repeat this step please?','मुझे यह फिर से सुनाओ','मुझे समझ नहीं आया','इस step को फिर से सुनाओ','Ek baar dobara boliye','Please repeat karo','How many knots did you say?','कितनी गाँठें लगानी हैं?','Wait, what did you say?','Can you run that by me again?','did you play that part again for me please'],
     status:['Where did I leave off?','Remind me where I stopped last time','Which step am I on?','मैं कहाँ तक पहुँचा था','abhi main kis step pe tha','can you remind me why i left off'],
     done:['I’ve finished this step','I am done with this one','I finished tying the knots','I tied these knots','mark this step as done','मैंने ये कर लिया','मेरा step पूरा हो गया है','Maine ye kar liya'],
     back:['Can you go back one step?','Play the previous instruction','पिछला स्टेप सुनाओ'],

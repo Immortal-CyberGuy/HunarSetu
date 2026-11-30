@@ -2,7 +2,7 @@
 
 ## Outcome and scope
 
-Build a complete learner-led A4 paper-dart lesson in the existing Talim Saathi app. At the top-corner checkpoint a learner can say “look at mine” or use a button, explicitly allow a still photo, and ask what to do next. The coach uses visible evidence. One corner folded, both folded, and an obscured or unsupported view need distinct responses. A photo never marks a step complete. Keep the current English and Hindi lessons, button-only review, language preference, exact written reply, API-only voice and saved progress working. The demo illustrates verification during hands-on training in a small workshop.
+Build a complete learner-led A4 paper-dart lesson in the existing HunarSetu app. At the top-corner checkpoint a learner can say “look at mine” or use a button, explicitly allow a still photo, and ask what to do next. The coach uses visible evidence. One corner folded, both folded, and an obscured or unsupported view need distinct responses. A photo never marks a step complete. Keep the current English and Hindi lessons, button-only review, language preference, exact written reply, API-only voice and saved progress working. The demo illustrates verification during hands-on training in a small workshop.
 
 ## Phase register
 

@@ -130,7 +130,7 @@ class LessonStore:
 
 def lesson_router(directory):
     router = APIRouter()
-    if os.getenv("KRAM_FILE_SHARING_ONLY") == "1":
+    if (os.getenv("HUNARSETU_FILE_SHARING_ONLY") or os.getenv("KRAM_FILE_SHARING_ONLY")) == "1":
         @router.post("/api/lessons")
         @router.get("/api/lessons/{lesson_id}")
         async def share_by_file():

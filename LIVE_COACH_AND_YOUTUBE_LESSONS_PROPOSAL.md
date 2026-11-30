@@ -1,4 +1,4 @@
-# Kram Studio · Live visual coaching and YouTube lessons
+# HunarSetu · Live visual coaching and YouTube lessons
 
 ## Home for shop owners and new teammates
 
@@ -37,8 +37,8 @@ Home presents the selected lesson, YouTube import, Live coaching and links to th
 ## Live input verification
 
 - Camera and microphone controls request the chosen device immediately. Both work locally before starting Google Live. Closing the panel releases the media tracks.
-- Chrome on the presenter’s Windows laptop received moving 640 × 480 video in both physical-device checks. The checks counted 2,560 and 2,240 microphone samples, blocked outbound media and verified that the tracks ended. A separate browser regression verified permission recovery, busy and missing devices, and uninterrupted microphone packets when speaker playback was suspended. To repeat in a local Chrome installation with Playwright available, set `KRAM_LOCAL_DEVICES=1` and run `node tests/live-local-devices.cjs`.
-- The separate Google test used a generated camera image and the recorded Hindi question “मैं कहाँ तक पहुँचा था?” The coach answered the checkpoint question aloud and identified the blue circle on the left and the red square on the right in Hindi. To repeat with the configured Google credential and Playwright, set `KRAM_TEST_CHART=1` and run `node tests/live-coach-hindi-cloud.cjs`.
+- Chrome on the presenter’s Windows laptop received moving 640 × 480 video in both physical-device checks. The checks counted 2,560 and 2,240 microphone samples, blocked outbound media and verified that the tracks ended. A separate browser regression verified permission recovery, busy and missing devices, and uninterrupted microphone packets when speaker playback was suspended. To repeat in a local Chrome installation with Playwright available, set `HUNARSETU_LOCAL_DEVICES=1` and run `node tests/live-local-devices.cjs`.
+- The separate Google test used a generated camera image and the recorded Hindi question “मैं कहाँ तक पहुँचा था?” The coach answered the checkpoint question aloud and identified the blue circle on the left and the red square on the right in Hindi. To repeat with the configured Google credential and Playwright, set `HUNARSETU_TEST_CHART=1` and run `node tests/live-coach-hindi-cloud.cjs`.
 
 ## Learner studio revision
 
@@ -53,9 +53,9 @@ A real spoken Hindi rehearsal asked “मैं कहाँ तक पहु�
 
 Seven independent uncached readings of the short Hindi knot instruction passed transcript and waveform verification. A regression forces one wrong number and checks that only a corrected reading can reach the speaker. Both readings share the original deadline. The rehearsal of the cached Hindi paper-dart instruction measured 345,120 audio samples and three browser playbacks from one network request.
 
-## Approved implementation · Kram Studio
+## Approved implementation · HunarSetu
 
-Shubham approved both features and the proposed command-led defaults. The product is now branded Kram Studio, a voice-first guide for turning real procedures into conversations. The existing desktop folder, GitHub project, shared URLs and learner records stay compatible.
+Shubham approved both features and the proposed command-led defaults. The product is now branded HunarSetu, a voice-first guide for turning real procedures into conversations. The existing desktop folder, GitHub project, shared URLs and learner records stay compatible.
 
 | Phase | Status | Resume point |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ Shubham approved both features and the proposed command-led defaults. The produc
 
 ### Recorded verification
 
-The release passed 60 JavaScript tests and 70 backend tests. The hosted Linux job built a fresh Docker image and checked startup with no API key, timestamped transcript import and the bundled models. [Docker run for the feature release](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46282171394).
+The release passed 60 JavaScript tests and 70 backend tests. The hosted Linux job built a fresh Docker image and checked startup with no API key, timestamped transcript import and the bundled models. [Docker run for the feature release](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46282171394).
 
 - A real Google Live session in Chrome received a synthetic microphone question and a public two-corner paper-fold photograph through a file-backed camera. Chrome played native speech and displayed the matching caption. No private recording was used.
 - A full Chrome rehearsal imported “How to Sow Aubergine Seeds” from a public YouTube URL, generated five steps, opened a real Google Live session, asked about step one, and said through the typed channel “I finished this step. Please mark it complete.” The coach saved step one, and reopening the lesson showed step two. Pasting the short URL a second time used the saved lesson without another import request.
@@ -78,7 +78,7 @@ The release passed 60 JavaScript tests and 70 backend tests. The hosted Linux jo
 - The home and both dialogs passed the automated axe WCAG A/AA checks in Chrome. The responsive studio was inspected at 320, 390 and desktop widths. The media test used synthetic inputs. Manual rehearsal with the presenter's actual phone, microphone and speaker remains open.
 - The shipped English transcript fallback accepts explicit actions. Link-only analysis and live media require a supported Google project with quota. The old single-photo exercise is also available from the paper-dart lesson.
 
-[Clean-checkout Docker and keyless tests on GitHub Actions](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml?query=branch%3Amain) · [Setup and browser test instructions](PROJECT_HANDOFF.md).
+[Clean-checkout Docker and keyless tests on GitHub Actions](https://github.com/Immortal-CyberGuy/HunarSetu/actions/workflows/verify.yml?query=branch%3Amain) · [Setup and browser test instructions](PROJECT_HANDOFF.md).
 
 The following sections preserve the approved design and its original baseline. The table above tracks the implementation.
 

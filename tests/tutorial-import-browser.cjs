@@ -1,9 +1,10 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 /* Isolated browser regression for the importer. The composed studio suite covers its dashboard entry. */
 const assert=require('node:assert/strict');
-const {chromium}=require(process.env.TALIM_PLAYWRIGHT_MODULE||'playwright');
+const {chromium}=require(developerSetting('PLAYWRIGHT_MODULE')||'playwright');
 const fs=require('node:fs/promises');
 const path=require('node:path');
-const host=process.env.TALIM_STUDIO_URL||'http://127.0.0.1:3000';
+const host=developerSetting('STUDIO_URL')||'http://127.0.0.1:3000';
 const sample={
   title:'Paper sleeve',language:'en',tutorial:{kind:'captions',sourceLabel:'Supplied transcript',
     videoId:'gZQI1Z_viNg',materials:['Paper'],gaps:[],engine:'gemini'},
@@ -11,7 +12,7 @@ const sample={
     sourceEvidence:{kind:'caption',text:transcript,visualCue:'',lines:[i+1,i+1],start:5+i*10,end:9+i*10}}))
 };
 (async()=>{
-  const browser=await chromium.launch({headless:true,...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+  const browser=await chromium.launch({headless:true,...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{})});
   try{
     const ctx=await browser.newContext({viewport:{width:390,height:844}});
     // The isolated dialog test serves the current checkout even while the development backend restarts.

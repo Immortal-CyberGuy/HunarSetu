@@ -1,16 +1,17 @@
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Run against the built learner studio. Chromium supplies virtual camera and microphone devices.
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
-const app = new URL(process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000');
+const app = new URL(developerSetting('STUDIO_URL') || 'http://127.0.0.1:3000');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(app.hostname), 'Use a local studio for this test.');
 const socketUrl = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
 
 async function main() {
   const browser = await chromium.launch({
     headless: true,
-    ...(process.env.TALIM_CHROMIUM ? {executablePath: process.env.TALIM_CHROMIUM} : {}),
+    ...(developerSetting('CHROMIUM') ? {executablePath: developerSetting('CHROMIUM')} : {}),
     args: ['--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required',
       '--use-file-for-fake-audio-capture=' + path.join(__dirname, 'fixtures/conversation/hi-status.wav'),
       '--disable-renderer-backgrounding', '--disable-background-timer-throttling', '--disable-webgl']
@@ -83,12 +84,12 @@ async function main() {
     });
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
-    const control = name => page.locator('#kram-live-dialog [data-live="' + name + '"]');
+    const control = name => page.locator('#hunarsetu-live-dialog [data-live="' + name + '"]');
     const open = () => page.locator('[data-action=setup-live-mode]').first().click();
     const pressed = (key, value) => page.waitForFunction(([k, v]) =>
       document.querySelector('[data-live="' + k + '"]')?.getAttribute('aria-pressed') === String(v), [key, value]);
     const playing = () => page.waitForFunction(() => {
-      const video = document.querySelector('#kram-live-dialog video');
+      const video = document.querySelector('#hunarsetu-live-dialog video');
       return video?.srcObject?.active && video.videoWidth > 0 && video.currentTime > 0;
     });
     const sounding = () => page.waitForFunction(() => {
@@ -163,7 +164,7 @@ async function main() {
     await control('camera').click();
     await pressed('camera', false);
     await sounding();
-    await page.waitForFunction(() => document.querySelector('#kram-live-dialog video').srcObject === null &&
+    await page.waitForFunction(() => document.querySelector('#hunarsetu-live-dialog video').srcObject === null &&
       window.observedTracks.filter(t => t.kind === 'video').every(t => t.readyState === 'ended'));
     await control('end').click();
     await released();

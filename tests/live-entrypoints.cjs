@@ -1,14 +1,15 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
-const base = new URL(process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000');
+const base = new URL(developerSetting('STUDIO_URL') || 'http://127.0.0.1:3000');
 assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(base.hostname), 'Use a local studio for this fixture.');
 
 async function run() {
   const browser = await chromium.launch({
     headless: true,
-    ...(process.env.TALIM_CHROMIUM ? {executablePath: process.env.TALIM_CHROMIUM} : {}),
+    ...(developerSetting('CHROMIUM') ? {executablePath: developerSetting('CHROMIUM')} : {}),
     args: ['--disable-webgl', '--use-fake-device-for-media-stream']
   });
   try {
@@ -51,7 +52,7 @@ async function run() {
           await page.locator('#overview-title').waitFor();
           const entry=page.locator('[data-action=setup-live-mode]');
           await entry.focus();await page.keyboard.press('Enter');
-          const dialog=page.locator('#kram-live-dialog:modal');
+          const dialog=page.locator('#hunarsetu-live-dialog:modal');
           await dialog.waitFor();
           assert.ok(await dialog.locator('[data-live=step]').textContent());
           for(const key of ['camera','microphone'])assert.equal(await dialog.locator('[data-live='+key+']').getAttribute('aria-pressed'),'false');
@@ -60,9 +61,9 @@ async function run() {
           assert.ok(box.x>=0 && box.x+box.width<=width+1);
           positions.push([screen,Math.round(box.y)]);
           if(screen==='lessons' && language==='en' && width===390){
-            await page.addScriptTag({path:process.env.TALIM_AXE || require.resolve('axe-core/axe.min.js')});
+            await page.addScriptTag({path:developerSetting('AXE') || require.resolve('axe-core/axe.min.js')});
             const violations=await page.evaluate(async()=>{
-              const result=await axe.run(document.querySelector('#kram-live-dialog'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});
+              const result=await axe.run(document.querySelector('#hunarsetu-live-dialog'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa']}});
               return result.violations.map(rule=>[rule.id,rule.nodes.map(node=>node.target)]);
             });
             assert.deepEqual(violations,[],'The open Live coach must pass the automated accessibility checks.');

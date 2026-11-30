@@ -1,14 +1,15 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 // Start the local app first, then run node tests/browser-startup.cjs [http://127.0.0.1:3000/].
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
 async function main() {
   const origin = new URL(process.argv[2] || 'http://127.0.0.1:3000/');
   assert.ok(['127.0.0.1','localhost','[::1]'].includes(origin.hostname));
   const browser = await chromium.launch({
     headless:true,
-    ...(process.env.TALIM_CHROMIUM ? {executablePath:process.env.TALIM_CHROMIUM} : {})
+    ...(developerSetting('CHROMIUM') ? {executablePath:developerSetting('CHROMIUM')} : {})
   });
   let page;
   try {
@@ -83,7 +84,7 @@ async function main() {
     const old = await legacy.newPage();
     for (const route of ['/','/workshop.html']) {
       await old.goto(new URL(route,origin).href);
-      await old.getByRole('heading',{name:'Update your browser to open Kram Studio'}).waitFor();
+      await old.getByRole('heading',{name:'Update your browser to open HunarSetu'}).waitFor();
       assert.equal(await old.locator('script[type=module]').count(),0);
     }
     console.log('PASS browser '+browser.version()+': fresh dart, returning selection and attempt, explicit lesson link, temporary practice, silent text practice and reload, both shells and capability notices.');

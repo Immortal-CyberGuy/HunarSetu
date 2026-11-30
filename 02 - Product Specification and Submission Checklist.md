@@ -1,4 +1,4 @@
-# Kram Studio | Product specification and Round 2 submission checklist
+# HunarSetu | Product specification and Round 2 submission checklist
 
 **Owner and sole builder:** Shubham Garg · **Registered team:** CodeBlooded · **Planned Round 2 track:** Livelihoods and small business · **Submission deadline:** 30 November 2026, 11:59 pm as displayed on the dashboard.
 
@@ -10,7 +10,7 @@ Earlier API-only learner verification passed 42 JavaScript and 46 backend tests.
 
 ## Parent project tracker
 
-**Kram Studio release.** The current feature and verification record covers Google Live voice and camera, YouTube lesson import, and the redesigned 3D learner studio. Keep the demonstration and submitted deck aligned with these working flows. [Release tracker](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md).
+**HunarSetu release.** The current feature and verification record covers Google Live voice and camera, YouTube lesson import, and the redesigned 3D learner studio. Keep the demonstration and submitted deck aligned with these working flows. [Release tracker](LIVE_COACH_AND_YOUTUBE_LESSONS_PROPOSAL.md).
 
 **29 November 2026 · Default 3D and Gemini quota handling.** The loom and both lesson studies become interactive on their own screens. The server supports three credential slots, shares cooldowns across them, and reuses public instruction audio after restart. [Voice configuration and limits](docs/learner-coach.md) · [Studio verification](docs/studio-qa.md).
 
@@ -18,15 +18,15 @@ Earlier API-only learner verification passed 42 JavaScript and 46 backend tests.
 
 **29 November 2026 · Conversational learner controls.** The coach distinguishes reporting a finished step, hearing the next instruction and asking to repeat or explain. The learner can answer a clarification in their own words or change the request. Reading ahead preserves unfinished work. [Turn behavior](docs/learner-coach.md).
 
-**29 November 2026 · Interactive learner visuals.** The home screen has a rotatable tabletop loom. Each of the six knot calls and four Hindi paper-weaving steps has a matching 3D model and still image. Learners can inspect a step and return to the same place. The studio loads the interactive renderer when a learner opens a model. [Desktop practice](evidence/learner-practice.png) · [Paper-weaving example](evidence/weave-step-two.png).
+**29 November 2026 · Interactive learner visuals.** The home screen has a rotatable tabletop loom. Each of the six knot calls and four Hindi paper-weaving steps has a matching 3D model and still image. Learners can inspect a step and return to the same place. The studio loads the interactive renderer when a learner opens a model.
 
 **29 November 2026 · Learner studio and multilingual coach.** The learner home now opens the lesson library and practice controls. The two included lessons have independent checkpoints and eleven written languages. Every learner listening turn and spoken instruction uses the Gemini API with learner consent. The studio supports text and buttons when the service cannot speak. [Hindi lesson](http://127.0.0.1:3000/?course=hi-plain-weave) · [Coach setup](docs/learner-coach.md). The existing MP4 and pitch deck predate the learner-first redesign.
 
 **28 November 2026 · Teacher recording and conversational practice.** Open [the recorder](http://127.0.0.1:3000/#teacher). One continuous recording or upload becomes up to six editable practice steps. A teacher can publish the original voice and share the reviewed lesson. The learner can make ordinary English and Hindi requests, clarify uncertain completion, and select the listening language during practice. The local pitch PDF reflects this workflow. The existing demo MP4 predates it and needs a new recording before submission. [Release evidence](docs/validation.md).
 
-**29 November 2026 · W12 complete.** The code and [project handoff](PROJECT_HANDOFF.md) are public. A clean Linux runner built the app without credentials, opened the learner home and exercised the bundled speech tools. Next are W13, the current YouTube demo, and W14, the dashboard submission. The workshop pilot is still pending. [Verified build](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367)
+**29 November 2026 · W12 complete.** The code and [project handoff](PROJECT_HANDOFF.md) are public. A clean Linux runner built the app without credentials, opened the learner home and exercised the bundled speech tools. Next are W13, the current YouTube demo, and W14, the dashboard submission. The workshop pilot is still pending. [Verified build](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367)
 
-[Open the detailed Product Requirements Document](./03%20-%20Talim%20Saathi%20Product%20Requirements%20Document.md) for the approved planning baseline, screens, voice and data contracts, technology choices, acceptance cases, deployment and dependency graph. [Hackathon scope and status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md) holds the event context. This parent owns delivery status, decisions, blockers, evidence and submission links.
+[Open the detailed Product Requirements Document](./03%20-%20HunarSetu%20Product%20Requirements%20Document.md) for the approved planning baseline, screens, voice and data contracts, technology choices, acceptance cases, deployment and dependency graph. [Hackathon scope and status](./01%20-%20Hackathon%20Scope%20and%20Current%20Status.md) holds the event context. This parent owns delivery status, decisions, blockers, evidence and submission links.
 
 | ID | Phase / task | Depends on | Status | Evidence or next action |
 |---|---|---|---|---|
@@ -41,8 +41,8 @@ Earlier API-only learner verification passed 42 JavaScript and 46 backend tests.
 | W09 | P3 · Failure handling | W05, W06, W07 | Verified in targeted cases | Tested denied microphone and storage, writer conflict, failed media, and a quota failure during practice. Explicit temporary continuation preserved the last saved checkpoint. Reopening restored the durable one-confirmed/two-played state. See [release validation](docs/validation.md). |
 | W10 | P4 · Verify clean release build | W06, W07, W08, W09 | Native verified; Docker CI pending | See [release validation](docs/validation.md) for current JavaScript and Python suite counts. Compose config validated. Loopback-only ASR passed; decoder timing in evidence/decoder-latency.json. |
 | W11 | P4 · Impact evidence and launch narrative | W01, W06 | Engineering evidence ready; pilot pending | Software recovery proven with recorded input. Real apprentice comparison, physical observation and market adoption remain prospective. |
-| W12 | P5 · Public release candidate | W10 | Complete | Public [source revision](https://github.com/Immortal-CyberGuy/talim_sathi/commit/f58087c709d090fffd2b6d387d6872532b9020f4) and [successful Linux Docker verification](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367). |
-| W13 | P5 · Publish video and export deck | W11, W12 | Local assets verified; YouTube and state pending | Searchable release/Talim-Saathi-Pitch.pdf: 7 pages, 78,819 bytes. release/Talim-Saathi-Demo.mp4: 51.669 s, H.264/AAC, synthesized microphone identified. |
+| W12 | P5 · Public release candidate | W10 | Complete | Public [source revision](https://github.com/Immortal-CyberGuy/HunarSetu/commit/f58087c709d090fffd2b6d387d6872532b9020f4) and [successful Linux Docker verification](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367). |
+| W13 | P5 · Publish video and export deck | W11, W12 | Local assets verified; YouTube and state pending | The current release files are listed in the final sign-off record below. |
 | W14 | P6 · Verify and submit | W12, W13 | Awaiting team account | No public URLs or portal verification. One-time final submission requires team account and actual base state. |
 
 **Update convention.** Move a task through Planned, Ready, In progress, Blocked and Verified as applicable. Record a concrete blocker or a commit, test result, file or URL in the evidence column. Use §12 for final release values and the official checklist in §10 before submission. Update this table at each work session; revise the PRD when the product decision itself changes.
@@ -87,7 +87,7 @@ Earlier API-only learner verification passed 42 JavaScript and 46 backend tests.
 
 - **Final local code checkpoint** — bbe6cb648aa5. Source, tests, local MP4 and PDF are committed. Public releases pending.
 
-- **P5 · public release verified.** The [Linux run](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367) built and started the app on port 3000 without a key, checked both bundled audio files and exercised the model in the release image. W13 and W14 cover the demo and portal submission.
+- **P5 · public release verified.** The [Linux run](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367) built and started the app on port 3000 without a key, checked both bundled audio files and exercised the model in the release image. W13 and W14 cover the demo and portal submission.
 
 - **P4 · integrated release tests passed** — The recorded-input real browser and Vosk flow passed 4 confirmations, reopen, status and repeat. 13 core tests, 9 backend tests and two Chromium suites passed. The human learner comparison and OS-level Docker engine check remain open. See docs/validation.md. Next: local Git checkpoint and review release artifacts.
 
@@ -103,7 +103,7 @@ Updates below identify the last completed work and how to resume.
 
 ## 1. Product promise and acceptance scene
 
-A master weaver records the calls for a short practice pattern. At an individual loom, an apprentice repeats a call, confirms a finished group, corrects a mistake and resumes after an interruption by speaking. Ordinary audio playback remembers a position in a recording. Talim Saathi also remembers the learner's explicit confirmation of work.
+A master weaver records the calls for a short practice pattern. At an individual loom, an apprentice repeats a call, confirms a finished group, corrects a mistake and resumes after an interruption by speaking. Ordinary audio playback remembers a position in a recording. HunarSetu also remembers the learner's explicit confirmation of work.
 
 **The scene the reviewer should be able to reproduce:** Start the sample. Mark groups one through four done. Hear group five, “four blue knots,” and tie two on a practice sample. Close the app. Reopen it and ask, “Where was I?” Hear, “You marked group four complete. Group five was the last call I played.” Say “repeat.” Group five plays again. Inspect the two knots already on the sample, finish the remaining two, and say “done.” Group six starts. The app has no observation of the individual knots. The sample colours and counts are illustrative, and the demo should identify them as such.
 
@@ -202,7 +202,7 @@ For every run, record the build or commit, device/browser, input spoken, expecte
 | T08 · Permissions and failure | Deny microphone permission, retry, and exercise blocked storage or missing audio. | Accurate explanation, useful fallback and no false acknowledgement of playback or a durable save. |
 | T09 · External review | Open the public repo, video, final PDF and optional deployment in a signed-out browser. | Correct public assets, readable text and a working path from repo to app. |
 
-**Impact evidence.** Compare two short patterns of similar difficulty. Use an ordinary audio recording for one and Talim Saathi for the other. Interrupt each attempt after a call begins and before the learner finishes its group. Record correct restart, time to resume, skipped/repeated knots and requests for help. Counterbalance the order across participants when practical. A solo self-test is valid engineering evidence; label it as such. The previously proposed trial with 12 apprentices and two masters, and its target of at least 10 correct restarts, remain prospective until actually conducted.
+**Impact evidence.** Compare two short patterns of similar difficulty. Use an ordinary audio recording for one and HunarSetu for the other. Interrupt each attempt after a call begins and before the learner finishes its group. Record correct restart, time to resume, skipped/repeated knots and requests for help. Counterbalance the order across participants when practical. A solo self-test is valid engineering evidence; label it as such. The previously proposed trial with 12 apprentices and two masters, and its target of at least 10 correct restarts, remain prospective until actually conducted.
 
 ## 8. Complete product direction
 
@@ -234,7 +234,7 @@ Shubham owns all tasks. Another person's clean install is a useful optional chec
 
 - [x] Verified public access to the repository and the published handoff through the GitHub API without credentials.
 - [x] The tracked server implementation alone contains over 2,200 nonblank, non-comment lines of Python, excluding generated assets, tests and libraries. The 27–30 November commit history records the development window. The team lead confirms authorship on submission.
-- [x] The root Compose file maps host port 3000 to the learner app. [Startup and response checks](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46262854367) passed.
+- [x] The root Compose file maps host port 3000 to the learner app. [Startup and response checks](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46262854367) passed.
 - [x] The clean Ubuntu workflow started the app with no .env file and no secrets. It verified the studio, bundled speech-model readiness and keyless transcript import. Google-backed practice and live vision require an optional server credential.
 - [x] The public checkout includes a blank-key .env.example. A pre-publication scan covered tracked history and configured credential values.
 - [x] The [README](README.md) and [two-minute reviewer guide](docs/reviewer.md) cover prerequisites, startup, port, permissions, supported languages, downloads, cloud dependencies and the group-four/group-five checkpoint.
@@ -247,14 +247,14 @@ Shubham owns all tasks. Another person's clean install is a useful optional chec
 
 ### Pitch deck
 
-- [x] The Round 2 PDF has 10 pages and is under 10 MB. Text extraction was verified on every slide.
+- [x] The Round 2 PDF has six pages and is under 10 MB. Text extraction was verified on every slide.
 - [x] The deck covers the problem and solution, intended users and sourced audience context, dependencies and cost or outage fallbacks, plus a launch plan with explicit pilot targets.
 - [ ] Open the final PDF and upload that exact file to the form.
 
 ### Optional live link and submission form
 
 - [ ] If providing a live URL, open it signed out, grant microphone access and reproduce the same core flow as the repository. A working deployment earns a small bonus; omission carries no penalty.
-- [ ] Select “An extension of my Round 1 idea,” enter Kram Studio, choose Livelihoods and small business and select the actual state where the team is based.
+- [ ] Select “An extension of my Round 1 idea,” enter HunarSetu, choose Livelihoods and small business and select the actual state where the team is based.
 - [ ] Confirm all three required items are present, read the build instructions to the end and complete the dashboard attestations.
 - [ ] Submit once the items are ready. Drafts remain editable before verification. The dashboard says initial link/deck checks take about a minute; a failed check may return the submission to draft and trigger an email. Correct and resubmit before the deadline if that happens. Once verified, the submission is locked. An existing unsubmitted draft is automatically submitted at the deadline.
 - [ ] Keep required materials public or accessible through the 2 Dec results. Keep the public repository through the conclusion of Round 3 if shortlisted. Keep optional hosting reachable during evaluation. A successful initial check does not prove a later Docker run will work.
@@ -279,13 +279,13 @@ Fill these fields from the final submission and keep the evidence until the eval
 
 | Item | Enter before sign-off |
 |---|---|
-| Public GitHub repository and tested commit | [Public source](https://github.com/Immortal-CyberGuy/talim_sathi) · [Latest reviewer startup runs on main](https://github.com/Immortal-CyberGuy/talim_sathi/actions/workflows/verify.yml?query=branch%3Amain). Each run identifies the source commit it tested. |
-| Clean-clone date, operating system, browser, command and mapped URL | 30 Nov 2026. Clean GitHub-hosted Ubuntu runner used docker compose up --build --detach --wait without a .env file or secret. Host port 3000 maps to 8000. The run checks the Kram Studio page, models, bundled media, keyless import and the API test suite. [Startup evidence](https://github.com/Immortal-CyberGuy/talim_sathi/actions/runs/46375593798) |
+| Public GitHub repository and tested commit | [Public source](https://github.com/Immortal-CyberGuy/HunarSetu) · [Latest reviewer startup runs on main](https://github.com/Immortal-CyberGuy/HunarSetu/actions/workflows/verify.yml?query=branch%3Amain). Each run identifies the source commit it tested. |
+| Clean-clone date, operating system, browser, command and mapped URL | 30 Nov 2026. Clean GitHub-hosted Ubuntu runner used docker compose up --build --detach --wait without a .env file or secret. Host port 3000 maps to 8000. The run checks the HunarSetu page, models, bundled media, keyless import and the API test suite. [Startup evidence](https://github.com/Immortal-CyberGuy/HunarSetu/actions/runs/46375593798) |
 | Actual microphone languages tested and observed results | Synthesized EN and HI fixtures; English recovery commands passed. Hindi decoding was inconsistent. Native Chromium file-backed mic passed. A human speaker in the workshop remains untested. See server/SPEECH_TESTS.md. |
 | Confirmed recovery and correction test results | 10/10 tab-reopen checks, true decoder recovery 4/5 and repeat with 0 page errors. See evidence/voice-recovery.json and tests/BROWSER-RESULTS.md. |
-| YouTube URL, visibility and exact duration | [Kram Studio demo MP4](release/Kram-Studio-Demo.mp4), 2:14, H.264 with English narration and open captions. YouTube upload and signed-out link check pending. |
-| PDF filename, number of pages, size and text extraction check | [Kram-Studio-Pitch.pdf](release/Kram-Studio-Pitch.pdf), 10 pages, 468,724 bytes. All ten pages contain selectable text. [Editable PowerPoint](release/Kram-Studio-Pitch.pptx). Portal upload pending. |
-| Optional live URL and last successful check | [Public Kram Studio on Vercel](https://kram-studio.vercel.app/), checked anonymously on 30 Nov 2026. Text practice and English transcript import run without credentials. Recorded lessons transfer between devices as files on this host. The Docker build includes durable learner links. |
+| YouTube URL, visibility and exact duration | [HunarSetu demo MP4](release/HunarSetu-Demo.mp4), 2:24 (143.812 seconds), H.264 with English narration and open captions. The filmed learner example uses an A4 paper plane. YouTube upload and signed-out link check pending. |
+| PDF filename, number of pages, size and text extraction check | [HunarSetu-Pitch.pdf](release/HunarSetu-Pitch.pdf), six slides, 307,383 bytes, with selectable headings, explanations, chart labels and the audience source. [Editable PowerPoint](release/HunarSetu-Pitch.pptx). Portal upload pending. |
+| Optional live URL and last successful check | [Public HunarSetu on Vercel](https://hunarsetu-studio.vercel.app/), checked anonymously on 30 Nov 2026. Text practice and English transcript import run without credentials. Recorded lessons transfer between devices as files on this host. The Docker build includes durable learner links. |
 | Team-base state, submission time and dashboard verification | Lead enters their actual team-base state, the YouTube URL and the PDF before the one-time dashboard submission. Portal submission pending. |
 | First-user pilot, measured impact and adoption | Proposed; record evidence only after testing |
 

@@ -1,10 +1,11 @@
 'use strict';
-// Set TALIM_PLAYWRIGHT_MODULE or install Playwright, then run node tests/workshop-smoke.cjs.
+const {developerSetting} = require('../scripts/developer-settings.cjs');
+// Set HUNARSETU_PLAYWRIGHT_MODULE or install Playwright, then run node tests/workshop-smoke.cjs.
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const http = require('node:http');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 const web = path.join(__dirname,'..','web');
 
 async function main() {
@@ -19,7 +20,7 @@ async function main() {
   const url='http://127.0.0.1:'+server.address().port+'/workshop.html';
   let browser;
   try {
-    browser=await chromium.launch({headless:true,...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{})});
+    browser=await chromium.launch({headless:true,...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{})});
     const context=await browser.newContext({acceptDownloads:true});
     const page=await context.newPage();
     page.setDefaultTimeout(30000);

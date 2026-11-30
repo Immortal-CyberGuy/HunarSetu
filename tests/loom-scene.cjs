@@ -1,11 +1,12 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 
 // Uses the built, shipped bundle. Run after npm run build.
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs/promises');
 const path = require('node:path');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
 async function main() {
   const web = path.resolve(__dirname, '..', 'web');
@@ -30,7 +31,7 @@ async function main() {
     browser = await chromium.launch({
       headless:true,
       args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--enable-webgl'],
-      ...(process.env.TALIM_CHROMIUM ? {executablePath:process.env.TALIM_CHROMIUM} : {})
+      ...(developerSetting('CHROMIUM') ? {executablePath:developerSetting('CHROMIUM')} : {})
     });
     const page = await browser.newPage({viewport:{width:800,height:600},reducedMotion:'reduce'});
     page.setDefaultTimeout(30000);

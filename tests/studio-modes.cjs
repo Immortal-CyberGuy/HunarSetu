@@ -1,8 +1,9 @@
 'use strict';
+const {developerSetting} = require('../scripts/developer-settings.cjs');
 const assert = require('node:assert/strict');
-const {chromium} = require(process.env.TALIM_PLAYWRIGHT_MODULE || 'playwright');
+const {chromium} = require(developerSetting('PLAYWRIGHT_MODULE') || 'playwright');
 
-const base = new URL(process.env.TALIM_STUDIO_URL || 'http://127.0.0.1:3000');
+const base = new URL(developerSetting('STUDIO_URL') || 'http://127.0.0.1:3000');
 assert.ok(['localhost','127.0.0.1','[::1]'].includes(base.hostname));
 
 async function shelf(page) {
@@ -27,7 +28,7 @@ async function lightSurface(locator) {
 
 async function verify() {
   const browser=await chromium.launch({headless:true,
-    ...(process.env.TALIM_CHROMIUM?{executablePath:process.env.TALIM_CHROMIUM}:{}),args:['--disable-webgl']});
+    ...(developerSetting('CHROMIUM')?{executablePath:developerSetting('CHROMIUM')}:{}),args:['--disable-webgl']});
   try {
     const context=await browser.newContext({viewport:{width:390,height:844},colorScheme:'dark',reducedMotion:'reduce'});
     const events=[];
@@ -86,7 +87,7 @@ async function verify() {
     assert.ok(await link.evaluate(el=>el===document.activeElement),'Back should restore focus to the originating lesson');
     await page.keyboard.press('Enter');
     await page.locator('[data-action=setup-live-mode]').click();
-    const dialog=page.locator('#kram-live-dialog:modal');
+    const dialog=page.locator('#hunarsetu-live-dialog:modal');
     await dialog.waitFor();
     await lightSurface(dialog);
     assert.equal(await dialog.locator('[data-live=camera]').getAttribute('aria-pressed'),'false');
